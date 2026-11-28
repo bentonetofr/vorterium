@@ -17,9 +17,19 @@ export const JOHNBARD_MODEL = 'johnbard-1.4'
 /** Campos que só existem nesse modelo (têm de estar todos). */
 const SIGNATURE = ['Character Name', 'STR2', 'DEX2', 'SklAcrProf', 'SklSurVal', 'Attack1Name', 'Spells 1014', 'SlotsTotal 19', 'Class Features']
 
-export function isJohnBard(fields: readonly PdfField[]): boolean {
+/** Quantos dos campos-chave deste modelo o PDF tem (para reconhecer e para o relatório de arquivo não reconhecido). */
+export function johnBardMatch(fields: readonly PdfField[]): { found: number; total: number } {
   const names = new Set(fields.map((f) => f.name))
-  return SIGNATURE.every((n) => names.has(n))
+  return { found: SIGNATURE.filter((n) => names.has(n)).length, total: SIGNATURE.length }
+}
+
+/**
+ * É esta ficha? Outras versões e traduções dela (v1.3, v1.5...) costumam trocar um ou dois nomes de campo, então basta ter quase todos
+ * os campos-chave e o do nome do personagem. O que faltar simplesmente não é lido (a leitura devolve vazio), nunca dá erro.
+ */
+export function isJohnBard(fields: readonly PdfField[]): boolean {
+  const { found, total } = johnBardMatch(fields)
+  return found >= total - 2 && fields.some((f) => f.name === 'Character Name')
 }
 
 const ABILITY_CODES: [AbilityKey, string][] = [

@@ -8,6 +8,7 @@ import { applyImport } from './importService'
 import { runImport } from './plan'
 import type { PdfFieldsRead } from './pdfFields'
 import { readSheetFromPdf } from './readPdf'
+import { buildPdfReport } from './report'
 import type { SheetRead } from './readTypes'
 import { emptyAnswers, goBack, withAnswer } from './wizardState'
 import './DndImport.css'
@@ -32,20 +33,23 @@ interface Props {
   onClose:   () => void
 }
 
-async function readFile(file: File): Promise<{ read: SheetRead } | { refused: string }> {
+async function readFile(file: File): Promise<{ read: SheetRead } | { refused: string; report: string }> {
   const [{ loadPdfLib }, { readPdfFields }] = await Promise.all([import('./pdfLoader'), import('./pdfFields')])
   let fields: PdfFieldsRead
-  try { fields = await readPdfFields(await file.arrayBuffer(), await loadPdfLib()) } catch {
-    return { refused: 'Não consegui abrir este arquivo como PDF. Confira se ele não está protegido por senha ou corrompido.' }
+  try { fields = await readPdfFields(await file.arrayBuffer(), await loadPdfLib()) } catch (err) {
+    const message = 'Não consegui abrir este arquivo como PDF. Confira se ele não está protegido por senha ou corrompido.'
+    return { refused: message, report: buildPdfReport(null, `${message} (${err instanceof Error ? err.message : 'erro desconhecido'})`) }
   }
   const out = readSheetFromPdf(fields)
-  return out.ok ? { read: out.sheet } : { refused: out.message }
+  return out.ok ? { read: out.sheet } : { refused: out.message, report: buildPdfReport(fields, out.message) }
 }
 
 export function DndImportWizard({ sheet, data, saveSheet, lock, onClose }: Props) {
   const [stage, setStage] = useState<Stage>('pick')
   const [fileName, setFileName] = useState('')
   const [refusal, setRefusal] = useState('')
+  const [report, setReport] = useState('')
+  const [copied, setCopied] = useState<'ok' | 'manual' | null>(null)
   const [read, setRead] = useState<SheetRead | null>(null)
   const [catalog, setCatalog] = useState<readonly SpellEntry[] | null>(null)
   const [state, setState] = useState(emptyAnswers)
@@ -61,14 +65,20 @@ export function DndImportWizard({ sheet, data, saveSheet, lock, onClose }: Props
 
   async function open(file: File | undefined) {
     if (!file) return
-    if (file.size > MAX_BYTES) { setRefusal('Este arquivo é grande demais para ser uma ficha (mais de 40 MB).'); setStage('refused'); return }
+    setCopied(null)
+    if (file.size > MAX_BYTES) { setRefusal('Este arquivo é grande demais para ser uma ficha (mais de 40 MB).'); setReport(''); setStage('refused'); return }
     setFileName(file.name)
     setStage('reading')
     const result = await readFile(file)
-    if ('refused' in result) { setRefusal(result.refused); setStage('refused'); return }
+    if ('refused' in result) { setRefusal(result.refused); setReport(result.report); setStage('refused'); return }
     setRead(result.read)
     setState(emptyAnswers())
     setStage('working')
+  }
+
+  /** Copia o relatório do arquivo (só a estrutura do formulário); se o navegador não deixar, mostra o texto para copiar à mão. */
+  async function copyReport() {
+    try { await navigator.clipboard.writeText(report); setCopied('ok') } catch { setCopied('manual') }
   }
 
   const onDrop = (e: DragEvent) => { e.preventDefault(); setOver(false); void open(e.dataTransfer.files?.[0]) }
@@ -124,6 +134,15 @@ export function DndImportWizard({ sheet, data, saveSheet, lock, onClose }: Props
           <div className="dimp__card">
             <h3 className="dimp__title">Não consegui ler esta ficha</h3>
             <p className="dimp__body">{refusal}</p>
+            {report && (
+              <>
+                <p className="dimp__body">Se a sua ficha é de outro modelo, copie o relatório abaixo e mande: ele traz só os nomes dos campos do formulário, nenhum texto que você escreveu, e com ele o sistema aprende a ler a sua ficha.</p>
+                <div className="dimp__actions">
+                  <button type="button" className="dimp__go" onClick={() => void copyReport()}>{copied === 'ok' ? 'Relatório copiado' : 'Copiar o relatório do arquivo'}</button>
+                </div>
+                {copied === 'manual' && <textarea className="dimp__input dimp__input--area" readOnly rows={5} value={report} onFocus={(e) => e.currentTarget.select()} aria-label="Relatório do arquivo" />}
+              </>
+            )}
             <div className="dimp__actions"><button type="button" className="dimp__go" onClick={() => setStage('pick')}>Escolher outro PDF</button></div>
           </div>
         )}

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { dandrelisFields } from './import.fixtures'
+import { isJohnBard, johnBardMatch } from './models/johnbard'
 import { readSheetFromPdf } from './readPdf'
 import type { SheetRead } from './readTypes'
+import { buildPdfReport } from './report'
 
 function read(): SheetRead {
   const out = readSheetFromPdf(dandrelisFields())
@@ -82,5 +84,38 @@ describe('PDF modelo JohnBard 1.4 (ficha do Dandrelis)', () => {
     expect(none).toMatchObject({ ok: false, reason: 'no-form' })
     const other = readSheetFromPdf({ pageCount: 1, fields: [{ name: 'Name', kind: 'text', value: 'x', page: 1, rect: [0, 0, 1, 1] }] })
     expect(other).toMatchObject({ ok: false, reason: 'unknown-model' })
+  })
+})
+
+describe('reconhecer o modelo (versões e traduções parecidas)', () => {
+  const without = (names: string[]) => dandrelisFields().fields.filter((f) => !names.includes(f.name))
+
+  it('a ficha completa é reconhecida', () => {
+    expect(isJohnBard(dandrelisFields().fields)).toBe(true)
+    expect(johnBardMatch(dandrelisFields().fields)).toEqual({ found: 9, total: 9 })
+  })
+
+  it('uma versão que troca um ou dois campos-chave ainda é lida (o que faltar vem vazio, sem erro)', () => {
+    const near = without(['Class Features', 'Attack1Name'])
+    expect(isJohnBard(near)).toBe(true)
+    const out = readSheetFromPdf({ pageCount: 7, fields: near })
+    expect(out.ok).toBe(true)
+    if (out.ok) { expect(out.sheet.identity.characterName).toBe('Dandrelis Eldricon'); expect(out.sheet.texts.classFeatures).toBe('') }
+  })
+
+  it('um PDF de outro modelo (poucos campos-chave) continua recusado, e sem o nome do personagem também', () => {
+    expect(isJohnBard(without(['Class Features', 'Attack1Name', 'SklSurVal']))).toBe(false)
+    expect(isJohnBard(without(['Character Name']))).toBe(false)
+  })
+
+  it('o relatório de um arquivo não reconhecido traz só nomes e tipos dos campos, nunca os valores', () => {
+    const fields = without(['Class Features', 'Attack1Name', 'SklSurVal'])
+    const report = buildPdfReport({ pageCount: 7, fields }, 'modelo desconhecido')
+    expect(report).toContain('Motivo: modelo desconhecido')
+    expect(report).toContain('Campos-chave do modelo JohnBard 1.4 encontrados: 6 de 9')
+    expect(report).toContain('Character Name [texto]')
+    expect(report).not.toContain('Dandrelis')
+    expect(report).not.toContain('Eldricon')
+    expect(buildPdfReport(null, 'x')).toContain('não pôde ser aberto')
   })
 })
