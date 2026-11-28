@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import type { CampaignSystem } from '../../../shared/constants/systems'
+import { ModalOverlay } from '../../../shared/components/ModalOverlay'
 import { RulebookSlot } from '../RulebookHost'
+import { DAGGERHEART_BOOK } from '../daggerheartBook'
+import type { PageBook } from '../pageBook'
+import { PageReader } from './PageReader'
 import './RulebookPanel.css'
 
 // ────────────────────────────────────────────────────────
@@ -24,6 +28,8 @@ interface Rulebook {
   viewerUrl: string
   /** Arquivo original, qualidade total (~36 MB) — pro "Baixar PDF". (Livros grandes demais usam o mesmo arquivo do leitor.) */
   url:       string
+  /** Livro lido pelo leitor próprio (páginas em imagem, com janela ampliada) em vez do leitor de PDF do navegador. */
+  reader?:   PageBook
 }
 
 const RULEBOOKS: Partial<Record<CampaignSystem, Rulebook>> = {
@@ -33,13 +39,15 @@ const RULEBOOKS: Partial<Record<CampaignSystem, Rulebook>> = {
     viewerUrl: '/livros/altherium-livro-de-regras-2.0-leitor.pdf?v=1',
     url:       '/livros/altherium-livro-de-regras-2.0.pdf',
   },
-  // O PDF oficial em português (Jambô, 259 MB) é só imagem e não cabe no site: este é uma versão leve (~48 MB, páginas reduzidas
-  // e recomprimidas, com os marcadores do sumário), gerada à parte. Serve tanto para ler quanto para baixar.
+  // O PDF oficial em português (Jambô, 259 MB) é só imagem e não cabe no site. Para ler, as 372 páginas viram imagens AVIF
+  // (public/livros/daggerheart) no leitor próprio, que é muito mais fluido e nítido que o leitor de PDF do navegador com
+  // páginas desse tamanho; o "Baixar PDF" é uma versão leve (~48 MB, com os marcadores do sumário).
   daggerheart: {
     title:    'Livro Básico',
     subtitle:  'Daggerheart · edição brasileira (Jambô)',
     viewerUrl: '/livros/daggerheart-livro-basico-leitor.pdf?v=1',
     url:       '/livros/daggerheart-livro-basico-leitor.pdf',
+    reader:    DAGGERHEART_BOOK,
   },
 }
 
@@ -72,7 +80,44 @@ export function hasRulebook(system: CampaignSystem): boolean {
 export function RulebookPanel({ system }: { system: CampaignSystem }) {
   const book = RULEBOOKS[system]
   const canEmbed = useCanEmbedPdf()
+  const [expanded, setExpanded] = useState(false)
+  const [sync, setSync] = useState(0)
   if (!book) return null
+
+  // Livro com leitor próprio: o mesmo leitor serve na aba e numa janela grande no centro (os dois guardam onde a pessoa parou).
+  if (book.reader) {
+    const key = `vorterium:livro:${system}`
+    const name = `${book.title}: ${book.subtitle}`
+    const close = () => { setExpanded(false); setSync((n) => n + 1) }
+    return (
+      <section className="rulebook">
+        <header className="rulebook__header">
+          <div className="rulebook__titles">
+            <h4 className="rulebook__title">{book.title}</h4>
+            <span className="rulebook__subtitle">{book.subtitle}</span>
+          </div>
+          <div className="rulebook__actions">
+            <button type="button" className="btn btn-primary rulebook__btn" onClick={() => setExpanded(true)}>
+              Ampliar
+            </button>
+            <a className="btn btn-ghost rulebook__btn" href={book.url} download>
+              Baixar PDF
+            </a>
+          </div>
+        </header>
+        <div className="rulebook__viewer rulebook__viewer--reader">
+          <PageReader book={book.reader} storageKey={key} title={name} variant="inline" active={!expanded} syncSignal={sync} onExpand={() => setExpanded(true)} />
+        </div>
+        {expanded && (
+          <ModalOverlay onClose={close}>
+            <div className="pr-modal" role="dialog" aria-modal="true" aria-label={name}>
+              <PageReader book={book.reader} storageKey={key} title={name} variant="modal" onClose={close} />
+            </div>
+          </ModalOverlay>
+        )}
+      </section>
+    )
+  }
 
   return (
     <section className="rulebook">

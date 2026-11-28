@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useTabVisible } from '../TabVisible'
 import { FloatingStore, type FloatingState, type WinState } from './floatingStore'
 import './Floating.css'
 
@@ -75,9 +76,11 @@ export function useIsFront(id: string): boolean {
 function FloatingDock({ store }: { store: FloatingStore }) {
   const state = useSyncExternalStore(store.subscribe, store.getState, store.getState)
   useSyncExternalStore(store.subscribe, store.getMetaVersion, store.getMetaVersion)
+  // aba escondida (ex.: a pessoa está no Livro): a barra e as janelas esperam, com tudo como estava
+  const away = !useTabVisible()
   // só entram na barra as janelas que alguma tela está mesmo desenhando (têm título)
   const list = state.wins.filter((w) => store.getMeta(w.id))
-  if (list.length === 0) return null
+  if (list.length === 0 || away) return null
   const front = frontId(state)
   const shown = list.filter((w) => !w.min).length
 

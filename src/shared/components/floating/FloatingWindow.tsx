@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useTabVisible } from '../TabVisible'
 import { useFloatingStore, useFloatingWin, useIsFront } from './FloatingProvider'
 import { BAR_H, BOTTOM_GAP, MIN_H, MIN_W, TOP_GAP } from './floatingStore'
 
@@ -37,6 +38,7 @@ export function FloatingWindow({ id, title, subtitle, avatar, mini, badge, child
   const store = useFloatingStore()
   const win = useFloatingWin(id)
   const front = useIsFront(id)
+  const away = !useTabVisible()
   const ref = useRef<HTMLDivElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
   const winRef = useRef(win)
@@ -145,8 +147,8 @@ export function FloatingWindow({ id, title, subtitle, avatar, mini, badge, child
   const cls = ['fw', front && !win.min ? 'is-front' : '', win.col ? 'is-col' : '', win.min ? 'is-min' : '', win.pin ? 'is-pin' : '', snapping ? 'is-snap' : ''].filter(Boolean).join(' ')
 
   return createPortal(
-    <div ref={ref} className={cls} role="dialog" aria-label={title} aria-hidden={win.min || undefined} tabIndex={-1} data-fw={id}
-      style={{ left: win.x, top: win.y, width: win.w, height: win.col ? BAR_H : win.h, zIndex: (win.pin ? 760 : 600) + win.z }}
+    <div ref={ref} className={cls} role="dialog" aria-label={title} aria-hidden={win.min || away || undefined} tabIndex={-1} data-fw={id}
+      style={{ left: win.x, top: win.y, width: win.w, height: win.col ? BAR_H : win.h, zIndex: (win.pin ? 760 : 600) + win.z, display: away ? 'none' : undefined }}
       onPointerDownCapture={() => store.focus(id)} onKeyDown={onKeyDown}>
       <header className="fw__bar" onPointerDown={startDrag} onDoubleClick={(e) => { if (!(e.target as HTMLElement).closest('button')) store.dispatch({ type: 'col', id }) }}>
         <span className="fw__grip" aria-hidden="true" />

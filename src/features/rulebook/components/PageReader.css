@@ -1,0 +1,87 @@
+/* ═══ Leitor de livro por páginas em imagem ═══ */
+
+.pr {
+  display: flex; flex-direction: column; min-height: 0; width: 100%; height: 100%;
+  background: var(--bg-void, #070a14); color: var(--text-primary, #e9e7df);
+}
+
+.pr__bar {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; flex: none; padding: 8px 10px;
+  background: var(--bg-elevated, #12172a); border-bottom: 1px solid var(--border-dim, #2c3450);
+}
+.pr__nav, .pr__zoom { display: inline-flex; align-items: center; gap: 4px; }
+.pr__btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 0 12px;
+  border: 1px solid var(--border-base, #3d4560); border-radius: 8px; background: var(--bg-surface, #0e1221); color: var(--text-primary, #e9e7df);
+  font: inherit; font-size: 13px; cursor: pointer; transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.pr__btn:hover:not(:disabled) { border-color: #c9a032; color: #e0c168; }
+.pr__btn:disabled { opacity: 0.4; cursor: default; }
+.pr__btn.is-on { border-color: #c9a032; color: #e0c168; background: rgba(201, 160, 50, 0.1); }
+.pr__btn--icon { min-width: 34px; padding: 0; font-size: 18px; line-height: 1; }
+.pr__btn--accent { margin-left: auto; border-color: #c9a032; color: #e0c168; }
+.pr__btn:focus-visible, .pr__zoom-val:focus-visible, .pr__page-input input:focus-visible { outline: 2px solid #c9a032; outline-offset: 1px; }
+
+.pr__page-input { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-muted, #a0a5ba); }
+.pr__page-input input {
+  width: 3.4em; min-height: 34px; padding: 0 6px; text-align: center; font: inherit; font-weight: 600; color: var(--text-primary, #e9e7df);
+  background: var(--bg-surface, #0e1221); border: 1px solid var(--border-base, #3d4560); border-radius: 8px;
+}
+.pr__zoom-val { min-width: 54px; min-height: 34px; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--text-primary, #e9e7df); font: inherit; font-size: 13px; cursor: pointer; }
+.pr__zoom-val:hover { border-color: var(--border-base, #3d4560); }
+.pr__section { flex: 1 1 120px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--text-muted, #a0a5ba); }
+
+.pr__body { position: relative; display: flex; flex: 1 1 auto; min-height: 0; }
+
+.pr__toc {
+  flex: none; width: 260px; max-width: 70vw; overflow-y: auto; padding: 8px 6px; background: var(--bg-surface, #0e1221);
+  border-right: 1px solid var(--border-dim, #2c3450); overscroll-behavior: contain; animation: pr-toc-in 0.2s ease both;
+}
+@keyframes pr-toc-in { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+.pr__toc ul { list-style: none; margin: 0; padding: 0; }
+.pr__toc button {
+  display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 6px 10px; border: 0; border-radius: 7px; background: none;
+  color: var(--text-secondary, #cfd2e0); font: inherit; font-size: 13px; text-align: left; cursor: pointer;
+}
+.pr__toc button:hover { background: rgba(255, 255, 255, 0.05); }
+.pr__toc button[aria-current="true"] { background: rgba(201, 160, 50, 0.14); color: #e0c168; }
+.pr__toc small { flex: none; color: var(--text-muted, #a0a5ba); font-size: 11px; }
+.pr__toc-l1 button { margin-top: 6px; font-weight: 600; color: var(--text-primary, #e9e7df); }
+.pr__toc-l2 button { padding-left: 18px; }
+.pr__toc-l3 button { padding-left: 30px; font-size: 12.5px; color: var(--text-muted, #a0a5ba); }
+
+/* A área das páginas: rolagem nativa do navegador (rápida e suave); nada roda enquanto rola. */
+/* a área rolável fica dentro de uma caixa e não conta para o tamanho do painel: o zoom nunca estica o resto da página */
+.pr__scrollwrap { position: relative; flex: 1 1 0; min-width: 0; }
+.pr__scroll { position: absolute; inset: 0; overflow: auto; outline: none; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.pr__pages { display: flex; flex-direction: column; align-items: center; width: max-content; min-width: 100%; box-sizing: border-box; }
+.pr__page {
+  position: relative; flex: none; overflow: hidden; background: #f4efe3; border-radius: 2px;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.5); contain: layout paint style;
+}
+.pr__page-n { position: absolute; inset: 0; display: grid; place-items: center; font-size: 28px; font-weight: 700; color: rgba(0, 0, 0, 0.12); }
+.pr__page img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.18s ease; user-select: none; -webkit-user-drag: none; }
+.pr__page img.is-ready { opacity: 1; }
+
+/* ── ampliado: a janela grande no centro da tela ── */
+.pr-modal {
+  display: flex; width: min(1680px, 98vw); height: min(98vh, 1400px); height: min(98dvh, 1400px);
+  border: 1px solid var(--border-base, #3d4560); border-radius: 14px; overflow: hidden; background: var(--bg-void, #070a14);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.7); animation: pr-modal-in 0.26s cubic-bezier(0.34, 1.2, 0.64, 1) both;
+}
+@keyframes pr-modal-in { from { opacity: 0; transform: translateY(16px) scale(0.97); } to { opacity: 1; transform: none; } }
+
+.rulebook__viewer--reader { padding: 0; overflow: hidden; }
+
+@media (max-width: 700px) {
+  .pr__bar { gap: 6px 8px; padding: 6px 8px; }
+  .pr__btn-label { display: none; }
+  .pr__section { display: none; }
+  .pr__toc { position: absolute; z-index: 5; top: 0; bottom: 0; left: 0; width: min(300px, 86%); box-shadow: 8px 0 24px rgba(0, 0, 0, 0.5); }
+  .pr-modal { width: 100vw; height: 100dvh; border-radius: 0; border: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pr__toc, .pr-modal { animation: none; }
+  .pr__page img { transition: none; }
+}

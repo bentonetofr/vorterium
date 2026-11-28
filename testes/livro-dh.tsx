@@ -6,7 +6,7 @@ import { RulebookPanel, hasRulebook } from '../src/features/rulebook/components/
 
 createRoot(document.getElementById('root')!).render(
   <RulebookHostProvider>
-    <div style={{ padding: 16, maxWidth: 1100, margin: '0 auto' }}>
+    <div style={{ padding: 16, width: '100%', maxWidth: 1100, margin: '0 auto', boxSizing: 'border-box' }}>
       <p style={{ color: '#a0a5ba', fontSize: 13 }}>hasRulebook(daggerheart) = {String(hasRulebook('daggerheart'))}</p>
       <RulebookPanel system="daggerheart" />
     </div>

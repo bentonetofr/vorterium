@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Presence } from '../../../../shared/components/Presence'
+import { useTabVisible } from '../../../../shared/components/TabVisible'
 import type { DiceRoll, DiceRollContext } from '../../../../shared/types'
 import { parseDiceFormula, recordRoll, rollParsedFormula, type RollExtras, type RollResult } from '../../../dice/services/diceService'
 import { getMyDiceSkin, onDiceSkinChange } from '../../../dice3d/diceSkinService'
@@ -92,8 +93,10 @@ export function DndRollProvider({ ctx, children }: { ctx: SheetCtx; children: Re
   // ── Pedidos de teste do mestre: na própria ficha do jogador, o painel abre sozinho ──
   const ownerId = ctx.sheet.user_id
   const isNpc = ctx.sheet.is_npc
+  // com a aba da ficha escondida o aviso global é que cuida dos pedidos (a ficha volta a escutar quando a aba aparece)
+  const tabVisible = useTabVisible()
   useEffect(() => {
-    if (!canRoll || isNpc) return
+    if (!canRoll || isNpc || !tabVisible) return
     let alive = true
     let me: string | null = null
     const stopListening = sheetListening()
@@ -125,7 +128,7 @@ export function DndRollProvider({ ctx, children }: { ctx: SheetCtx; children: Re
       void listOpenCheckRequests(campaignId).then((list) => { const r = list.find((x) => x.id === id); if (r) void consider(r, true) })
     })
     return () => { alive = false; stopListening(); unsub(); unsubPending() }
-  }, [canRoll, isNpc, campaignId, ownerId])
+  }, [canRoll, isNpc, campaignId, ownerId, tabVisible])
 
   const closePanel = useCallback(() => {
     const cur = openRef.current

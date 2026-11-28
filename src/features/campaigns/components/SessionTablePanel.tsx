@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { useLocation } from 'react-router-dom'
 import { CampaignSheetPanel } from '../../sheets/components/CampaignSheetPanel'
 import { CampaignActivityPanel } from '../../activity/components/CampaignActivityPanel'
@@ -13,6 +13,7 @@ import { useScreenShare } from '../../mesa/screen/ScreenShareProvider'
 import type { CampaignWithRole } from '../../../shared/types'
 import type { SessionSubTabId } from '../campaignSections'
 import { TabIndicator, useStableTabPanels, useTabDirection } from '../../../shared/components/TabIndicator'
+import { TabVisibleProvider, readScroll, writeScroll } from '../../../shared/components/TabVisible'
 import { useSwipe } from '../../../shared/lib/useSwipe'
 import './SessionTablePanel.css'
 
@@ -57,7 +58,25 @@ export function SessionTablePanel({ campaign, currentUserId }: SessionTablePanel
     return available(wanted) ? wanted : mesa.live || screen.live ? 'mesa' : 'ficha'
   })
   const tabDir = useTabDirection(SUB_TAB_ORDER, activeSubTab)
-  const { tabsRef, selectTab, panelsStyle } = useStableTabPanels(setActiveSubTab)
+  const { tabsRef, selectTab: selectTabRaw, panelsStyle } = useStableTabPanels(setActiveSubTab)
+  const panelsRef = useRef<HTMLDivElement>(null)
+
+  // As abas (menos a Mesa) ficam montadas, escondidas, depois da primeira visita: ao voltar, estão exatamente onde a pessoa parou
+  // (aba interna aberta, janelas, o que digitou, a página do livro). A rolagem da página também é guardada por aba.
+  const visited = useRef(new Set<SessionSubTabId>())
+  visited.current.add(activeSubTab)
+  const kept = (tab: SessionSubTabId) => activeSubTab === tab || visited.current.has(tab)
+  const scrolls = useRef<Partial<Record<SessionSubTabId, number>>>({})
+  const selectTab = (tab: SessionSubTabId) => {
+    if (tab !== activeSubTab) scrolls.current[activeSubTab] = readScroll(panelsRef.current)
+    selectTabRaw(tab)
+  }
+  const selectTabRef = useRef(selectTab)
+  selectTabRef.current = selectTab
+  useLayoutEffect(() => {
+    const y = scrolls.current[activeSubTab]
+    if (y != null) writeScroll(panelsRef.current, y)
+  }, [activeSubTab])
 
   // Já na Sessão e chegou um novo pedido de sub-aba (ex.: "Assistir" do
   // aviso de transmissão): troca sem remontar a página.
@@ -66,8 +85,8 @@ export function SessionTablePanel({ campaign, currentUserId }: SessionTablePanel
     if (location.key === handledLocationKey.current) return
     handledLocationKey.current = location.key
     const wanted = (location.state as NavigationState | null)?.initialSessionSubTab
-    if (available(wanted)) selectTab(wanted)
-  }, [location.key, location.state, selectTab])
+    if (available(wanted)) selectTabRef.current(wanted)
+  }, [location.key, location.state]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Mestre vê a ficha de vários jogadores nessa aba — plural só faz
   // sentido na visão dele; jogador só tem a própria ficha.
@@ -85,7 +104,6 @@ export function SessionTablePanel({ campaign, currentUserId }: SessionTablePanel
 
   // Celular: deslizar o dedo pro lado vai pra sub-aba vizinha (menos em cima
   // da Mesa e de qualquer coisa que já arrasta — ver useSwipe).
-  const panelsRef = useRef<HTMLDivElement>(null)
   useSwipe(panelsRef, (direction) => {
     const index = subTabs.findIndex((t) => t.id === activeSubTab)
     const next = subTabs[index + direction]
@@ -129,12 +147,14 @@ export function SessionTablePanel({ campaign, currentUserId }: SessionTablePanel
         hidden={activeSubTab !== 'ficha'}
         className="anim-tab-panel"
       >
-        {activeSubTab === 'ficha' && (
-          <CampaignSheetPanel
-            campaign={campaign}
-            currentUserId={currentUserId}
-          />
-        )}
+        <TabVisibleProvider value={activeSubTab === 'ficha'}>
+          {kept('ficha') && (
+            <CampaignSheetPanel
+              campaign={campaign}
+              currentUserId={currentUserId}
+            />
+          )}
+        </TabVisibleProvider>
       </div>
 
       <div
@@ -143,12 +163,14 @@ export function SessionTablePanel({ campaign, currentUserId }: SessionTablePanel
         hidden={activeSubTab !== 'atividade'}
         className="anim-tab-panel"
       >
-        {activeSubTab === 'atividade' && (
-          <CampaignActivityPanel
-            campaignId={campaign.id}
-            userRole={campaign.role}
-          />
-        )}
+        <TabVisibleProvider value={activeSubTab === 'atividade'}>
+          {kept('atividade') && (
+            <CampaignActivityPanel
+              campaignId={campaign.id}
+              userRole={campaign.role}
+            />
+          )}
+        </TabVisibleProvider>
       </div>
 
       <div
@@ -157,14 +179,16 @@ export function SessionTablePanel({ campaign, currentUserId }: SessionTablePanel
         hidden={activeSubTab !== 'iniciativa'}
         className="anim-tab-panel"
       >
-        {activeSubTab === 'iniciativa' && (
-          <InitiativeTrackerPanel
-            campaignId={campaign.id}
-            currentUserId={currentUserId}
-            userRole={campaign.role}
-            campaignSystem={campaign.system}
-          />
-        )}
+        <TabVisibleProvider value={activeSubTab === 'iniciativa'}>
+          {kept('iniciativa') && (
+            <InitiativeTrackerPanel
+              campaignId={campaign.id}
+              currentUserId={currentUserId}
+              userRole={campaign.role}
+              campaignSystem={campaign.system}
+            />
+          )}
+        </TabVisibleProvider>
       </div>
 
       {showBestiary && (
@@ -174,9 +198,11 @@ export function SessionTablePanel({ campaign, currentUserId }: SessionTablePanel
           hidden={activeSubTab !== 'bestiario'}
           className="anim-tab-panel"
         >
-          {activeSubTab === 'bestiario' && (campaign.system === 'terra_devastada_adaptada'
-            ? <TdaBestiaryPanel campaignId={campaign.id} />
-            : <BestiaryPanel campaign={campaign} />)}
+          <TabVisibleProvider value={activeSubTab === 'bestiario'}>
+            {kept('bestiario') && (campaign.system === 'terra_devastada_adaptada'
+              ? <TdaBestiaryPanel campaignId={campaign.id} />
+              : <BestiaryPanel campaign={campaign} />)}
+          </TabVisibleProvider>
         </div>
       )}
 
@@ -187,7 +213,9 @@ export function SessionTablePanel({ campaign, currentUserId }: SessionTablePanel
           hidden={activeSubTab !== 'lores'}
           className="anim-tab-panel"
         >
-          {activeSubTab === 'lores' && <LoresPanel campaign={campaign} />}
+          <TabVisibleProvider value={activeSubTab === 'lores'}>
+            {kept('lores') && <LoresPanel campaign={campaign} />}
+          </TabVisibleProvider>
         </div>
       )}
 
@@ -197,7 +225,9 @@ export function SessionTablePanel({ campaign, currentUserId }: SessionTablePanel
         hidden={activeSubTab !== 'livro'}
         className="anim-tab-panel"
       >
-        {activeSubTab === 'livro' && <RulebookPanel system={campaign.system} />}
+        <TabVisibleProvider value={activeSubTab === 'livro'}>
+          {kept('livro') && <RulebookPanel system={campaign.system} />}
+        </TabVisibleProvider>
       </div>
       </div>
     </div>
