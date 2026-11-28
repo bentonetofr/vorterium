@@ -73,8 +73,11 @@ export function ScreenShareProvider({ children }: { children: ReactNode }) {
   const [shareError, setShareError] = useState<string | null>(null)
   const [viewing, setViewing]       = useState(false)
 
+  // dono fantasma: não entra na sala da tela compartilhada (a entrada avisa os outros)
+  const hidden = Boolean(campaign?.ghost)
+
   useEffect(() => {
-    if (!campaignId || !userId) return
+    if (!campaignId || !userId || hidden) return
     const session = new ScreenSession({ campaignId, userId, name, isMaster, onChange: setSnap })
     sessionRef.current = session
     void session.connect()
@@ -87,7 +90,7 @@ export function ScreenShareProvider({ children }: { children: ReactNode }) {
     }
     // O nome só vai no aviso de entrada — não reconecta se mudar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [campaignId, userId, isMaster])
+  }, [campaignId, userId, isMaster, hidden])
 
   // Fechou a aba/navegador: avisa os outros na hora (sem esperar o timeout do WebRTC).
   useEffect(() => {

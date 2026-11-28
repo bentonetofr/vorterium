@@ -3,6 +3,8 @@ import { Presence } from '../../shared/components/Presence'
 import { useFloatingPanel } from '../../shared/lib/floatingPanels'
 import { useIsSiteOwner } from '../control/siteFeatures'
 import { OwnerPlayersTab } from './OwnerPlayersTab'
+import { OwnerGhostTab } from './OwnerGhostTab'
+import { useGhostEnabled } from './ghost'
 import {
   OWNER_HIDE_SHORTCUT, diceForced, isHideShortcut, setOwnerHidden, setOwnerTools, toggleOwnerHidden, useOwnerHidden, useOwnerTools,
   type DieForce,
@@ -22,8 +24,8 @@ const MODES: { id: DieForce; label: string; hint: string }[] = [
   { id: 'fixed', label: 'Número',  hint: 'Todo dado cai neste número (o mais perto que ele tem).' },
 ]
 
-type Tab = 'dados' | 'jogadores'
-const TABS: { id: Tab; label: string }[] = [{ id: 'dados', label: 'Dados' }, { id: 'jogadores', label: 'Jogadores' }]
+type Tab = 'dados' | 'jogadores' | 'fantasma'
+const TABS: { id: Tab; label: string }[] = [{ id: 'dados', label: 'Dados' }, { id: 'jogadores', label: 'Jogadores' }, { id: 'fantasma', label: 'Fantasma' }]
 
 /** Tem teclado de verdade? No celular o atalho não existe, então o botão não oferece esconder (senão não voltaria). */
 const hasKeyboard = () => typeof window !== 'undefined' && !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches
@@ -33,6 +35,7 @@ export function OwnerToolsFab() {
   const isOwner = useIsSiteOwner()
   const tools = useOwnerTools()
   const hidden = useOwnerHidden()
+  const ghost = useGhostEnabled()
   const [isOpen, setIsOpen] = useState(false)
   const [tab, setTab] = useState<Tab>('dados')
   const close = useCallback(() => setIsOpen(false), [])
@@ -67,7 +70,7 @@ export function OwnerToolsFab() {
       {!hidden && (isOpen || !instant) && (
         <Presence show={isOpen} exitMs={180}>
           {(state) => (
-            <div className="owner-panel fab-panel fab-panel--fit anim-pop" data-state={state} data-fab-panel="owner" role="dialog" aria-label="Ferramentas do dono">
+            <div className="owner-panel fab-panel fab-panel--fit anim-pop" data-state={state} data-fab-panel="owner" data-observer-free role="dialog" aria-label="Ferramentas do dono">
               <div className="owner-panel__head">
                 <SparkIcon />
                 <div className="owner-panel__titles">
@@ -82,7 +85,7 @@ export function OwnerToolsFab() {
                   <button
                     key={t.id} type="button" role="tab" aria-selected={tab === t.id}
                     className={`owner-panel__tab${tab === t.id ? ' owner-panel__tab--on' : ''}`} onClick={() => setTab(t.id)}
-                  >{t.label}{t.id === 'dados' && on && <i className="owner-panel__dot" aria-label="ligado" />}</button>
+                  >{t.label}{((t.id === 'dados' && on) || (t.id === 'fantasma' && ghost)) && <i className="owner-panel__dot" aria-label="ligado" />}</button>
                 ))}
               </div>
 
@@ -120,8 +123,10 @@ export function OwnerToolsFab() {
                     </label>
                     <p className="owner-panel__note">Vale pra tudo o que você rolar: dados do site, fichas, iniciativa e dado de vida. Os outros veem a rolagem como qualquer outra, e ela não conta pras conquistas.</p>
                   </section>
-                ) : (
+                ) : tab === 'jogadores' ? (
                   <section className="owner-panel__section" aria-label="Jogadores"><OwnerPlayersTab /></section>
+                ) : (
+                  <section className="owner-panel__section" aria-label="Fantasma"><OwnerGhostTab /></section>
                 )}
               </div>
 

@@ -64,8 +64,11 @@ export function MesaStreamProvider({ children, announce = false }: { children: R
   // quem escuta a conversa do multiplayer: fica no provedor, então sobrevive a trocar de sessão
   const signalHandlers = useRef(new Set<(payload: Record<string, unknown>) => void>())
 
+  // dono fantasma: nem entra na sala da Mesa (a entrada avisa os outros e o "mestre" que ele finge ser poderia mexer na sessão)
+  const hidden = Boolean(campaign?.ghost)
+
   useEffect(() => {
-    if (!campaignId || !userId) return
+    if (!campaignId || !userId || hidden) return
     const session = new MesaSession({
       campaignId, userId, name, isMaster, announce: announce && isMaster, onChange: setSnap, report: announce,
       // o mestre que pega a sessão de quem a largou continua do mesmo estado (ao vivo, cena, regras)
@@ -82,7 +85,7 @@ export function MesaStreamProvider({ children, announce = false }: { children: R
     }
     // O nome só vai no aviso de entrada — não reconecta se mudar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [campaignId, userId, isMaster, announce, generation])
+  }, [campaignId, userId, isMaster, announce, generation, hidden])
 
   // Fechou a aba ou recarregou: os outros ficam sabendo na hora (o mestre ao vivo só "sai um instante":
   // se ele voltar em até 90 s, a sessão continua). Voltou do cache do navegador: conecta de novo.

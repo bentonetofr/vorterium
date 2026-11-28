@@ -60,6 +60,8 @@ export interface CampaignWithRole extends Campaign {
   role: 'master' | 'player'
   /** Conta de desenvolvedor vendo a campanha com a visão do mestre, só leitura (não é membro dela). */
   observer?: boolean
+  /** O dono do site vendo a campanha escondido (modo fantasma): também só leitura, mas ninguém na campanha sabe. */
+  ghost?: boolean
 }
 
 export interface CharacterSheet {

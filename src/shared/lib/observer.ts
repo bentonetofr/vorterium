@@ -9,21 +9,36 @@ import { useSyncExternalStore } from 'react'
 // navegador. Sem React além do hook: o pedaço que decide roda nos testes.
 // ────────────────────────────────────────────────────────
 
-let on = false
+// Dois jeitos de ligar a mesma trava: a conta dev (sempre) e o dono no modo fantasma (só enquanto uma campanha alheia está aberta,
+// ver features/owner/ghost.ts). Nos dois, o site só lê.
+let devOn = false
+let ghostOn = false
 const listeners = new Set<() => void>()
+const notify = () => listeners.forEach((l) => l())
 
-export function isObserver(): boolean { return on }
+export function isObserver(): boolean { return devOn || ghostOn }
 
+/** A conta dev é observadora o tempo todo. */
 export function setObserver(value: boolean): void {
-  if (on === value) return
-  on = value
-  listeners.forEach((l) => l())
+  if (devOn === value) return
+  devOn = value
+  notify()
 }
+
+/** O dono no modo fantasma: ligada enquanto uma campanha de que ele não é membro está aberta. */
+export function setGhostLock(value: boolean): void {
+  if (ghostOn === value) return
+  ghostOn = value
+  notify()
+}
+
+/** Quem está barrado é o dono fantasma (e não a conta dev)? */
+export function isGhostLock(): boolean { return ghostOn }
 
 export function useObserver(): boolean {
   return useSyncExternalStore(
     (l) => { listeners.add(l); return () => { listeners.delete(l) } },
-    () => on,
+    isObserver,
     () => false,
   )
 }
@@ -51,6 +66,8 @@ export function isAllowedRequest(method: string, rawUrl: string): boolean {
   const rpc = path.match(/^\/rest\/v1\/rpc\/([a-z0-9_]+)$/)
   if (rpc) return READ_ONLY_RPC.has(rpc[1])
   if (path === '/rest/v1/site_feedback' && m === 'PATCH') return true
+  // ajuste do próximo dado de um jogador (ferramenta do dono, rollNudge.ts): o banco só deixa o dono gravar; pra conta dev dá 403 lá
+  if (path === '/rest/v1/roll_nudges') return true
   // link assinado de arquivo é POST, mas só lê
   if (path.startsWith('/storage/v1/object/sign/') || path.startsWith('/storage/v1/object/list/')) return true
   return false
@@ -89,7 +106,7 @@ function showToast(): void {
 
 /** O fetch do cliente do banco: no modo observador barra o que escreve com um 403 em vez de mandar. */
 export function observerFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  if (on) {
+  if (isObserver()) {
     const req = typeof Request !== 'undefined' && input instanceof Request ? input : null
     const method = init?.method ?? req?.method ?? 'GET'
     const url = req ? req.url : String(input instanceof URL ? input.href : input)

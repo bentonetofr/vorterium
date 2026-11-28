@@ -25,6 +25,7 @@ import { BoardPanel }             from '../../board/components/BoardPanel'
 import './CampaignPages.css'
 import { Loader } from '../../../shared/components/Loader'
 import { rememberCampaign } from '../../../shared/lib/lastCampaign'
+import { setGhostLock } from '../../../shared/lib/observer'
 import { visibleInterval } from '../../../shared/lib/visibleInterval'
 
 // ────────────────────────────────────────────────────────
@@ -71,17 +72,20 @@ export function CampaignAreaLayout() {
   }, [campaign, user, section])
 
   // Fecha o submenu da barra lateral ao sair da campanha.
-  useEffect(() => () => setCampaign(null), [setCampaign])
+  // (sair da campanha também solta a trava do dono fantasma)
+  useEffect(() => () => { setCampaign(null); setGhostLock(false) }, [setCampaign])
 
   // ── Heartbeat de presença — atualiza a cada 60 segundos ──
   useEffect(() => {
     if (!campaign?.id) return
+    const watching = !!campaign.observer
+    // quem só observa (conta dev ou dono fantasma) não bate presença: não pode aparecer online pra ninguém, só olha se a sessão está aberta
     // depois de cada batida, pergunta ao banco se a sessão está aberta (mestre e jogador online juntos, ou horário marcado)
-    const beat = () => { void touchCampaignPresence(campaign.id).catch(() => {}).then(() => refreshLiveSession(campaign.id)) }
+    const beat = () => { void (watching ? Promise.resolve() : touchCampaignPresence(campaign.id).catch(() => {})).then(() => refreshLiveSession(campaign.id)) }
     beat()
     // Só com a aba à vista (aba escondida não gasta chamada); ao voltar, avisa na hora.
     return visibleInterval(beat, 60_000)
-  }, [campaign?.id])
+  }, [campaign?.id, campaign?.observer])
 
   // ── Selo de chat não lido — some só com o chat aberto de fato. O
   // CampaignChatPanel marca como lida ao abrir e ao sair; aqui é só o

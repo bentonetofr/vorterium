@@ -19,7 +19,7 @@ function lock(root: ParentNode) {
   root.querySelectorAll<HTMLElement>('[contenteditable="true"]').forEach((el) => el.setAttribute('contenteditable', 'false'))
 }
 
-export function ObserverGuard() {
+export function ObserverGuard({ ghost = false }: { ghost?: boolean }) {
   useEffect(() => {
     document.documentElement.setAttribute('data-observer', 'on')
     lock(document.body)
@@ -36,6 +36,18 @@ export function ObserverGuard() {
       document.documentElement.removeAttribute('data-observer')
     }
   }, [])
+
+  // dono no modo fantasma (botão de trapaças): a mesma tela, só que escondida; a faixa só ele vê
+  if (ghost) {
+    return (
+      <div className="observer-bar" role="status">
+        <span className="observer-bar__dot" aria-hidden="true" />
+        <strong>Modo fantasma</strong>
+        <span className="observer-bar__text">Ninguém desta campanha vê você. Só leitura, menos o ajuste dos dados dos jogadores (botão de trapaças, aba Jogadores).</span>
+        <Link to="/campanhas" className="observer-bar__link">Sair da campanha</Link>
+      </div>
+    )
+  }
 
   return (
     <div className="observer-bar" role="status">

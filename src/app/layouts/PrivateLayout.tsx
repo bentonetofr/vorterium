@@ -305,7 +305,7 @@ function PrivateLayoutContent() {
       </header>
 
       <main className="private-layout__main">
-        {observer && <ObserverGuard />}
+        {observer && <ObserverGuard ghost={!!campaign?.ghost} />}
         <div key={pageKey} className="private-layout__page anim-page">
           {/* a página chega sob demanda; enquanto isso a barra lateral fica no lugar */}
           <Suspense fallback={<PageFallback />}>
@@ -374,7 +374,8 @@ function PrivateLayoutContent() {
       )}
       {!observer && <GameDockSlot />}
       {!observer && <ControlFab />}
-      {!observer && <OwnerToolsFab />}
+      {/* o botão do dono fica também no modo observador (dono fantasma); pra qualquer outra conta ele nem existe (OwnerToolsFab confere no banco) */}
+      <OwnerToolsFab />
       {!observer && <NudgeSync />}
       {!observer && <NotificationBell />}
       {!observer && <VortableFab mode="enter" />}

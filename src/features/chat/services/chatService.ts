@@ -1,4 +1,5 @@
 import { supabase } from '../../../shared/lib/supabase'
+import { isObserver } from '../../../shared/lib/observer'
 import { pcOnly } from '../../sheets/services/npcService'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 
@@ -165,6 +166,7 @@ export function subscribeToMessages(
 
   return {
     sendTyping: (payload) => {
+      if (isObserver()) return // quem só observa (conta dev, dono fantasma) não avisa que está digitando
       void channel.send({ type: 'broadcast', event: 'typing', payload })
     },
     unsubscribe: () => { supabase.removeChannel(channel) },

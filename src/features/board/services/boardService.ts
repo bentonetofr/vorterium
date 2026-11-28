@@ -1,6 +1,7 @@
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { supabase } from '../../../shared/lib/supabase'
 import { signedUrls } from '../../../shared/lib/signedUrls'
+import { isObserver } from '../../../shared/lib/observer'
 
 // ────────────────────────────────────────────────────────
 // Quadro da campanha — quadro infinito que a mesa monta junta (post-its,
@@ -230,13 +231,14 @@ export function connectBoard(campaignId: string, board: BoardId, me: BoardPeer, 
   }
   channel.subscribe((status) => {
     if (status !== 'SUBSCRIBED') return
-    if (shared) void channel.track(me)
+    // quem só observa (conta dev, dono fantasma) assiste sem aparecer: não entra na lista de presentes nem manda cursor
+    if (shared && !isObserver()) void channel.track(me)
     handlers.onResync()
   })
 
   return {
-    sendCursor: (msg) => { if (shared) void channel.send({ type: 'broadcast', event: 'cursor', payload: msg }) },
-    sendLive:   (msg) => { if (shared) void channel.send({ type: 'broadcast', event: 'live', payload: msg }) },
+    sendCursor: (msg) => { if (shared && !isObserver()) void channel.send({ type: 'broadcast', event: 'cursor', payload: msg }) },
+    sendLive:   (msg) => { if (shared && !isObserver()) void channel.send({ type: 'broadcast', event: 'live', payload: msg }) },
     close:      () => { void supabase.removeChannel(channel) },
   }
 }

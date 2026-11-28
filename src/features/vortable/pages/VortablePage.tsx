@@ -64,7 +64,7 @@ function VortablePageContent() {
   useEffect(() => {
     if (!campaignId || !user) return
     let dead = false
-    getCampaignWithRole(campaignId, user.id)
+    getCampaignWithRole(campaignId, user.id, { allowGhost: false })
       .then((c) => {
         if (dead) return
         if (c) { setCampaign(c); shareCampaign(c) }

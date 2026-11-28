@@ -1,5 +1,6 @@
 import { supabase } from '../../../shared/lib/supabase'
-import { isObserver } from '../../../shared/lib/observer'
+import { isObserver, setGhostLock } from '../../../shared/lib/observer'
+import { isGhostEnabled } from '../../owner/ghost'
 import { ensureProfile } from '../../users/services/profileService'
 import { logActivity } from '../../activity/services/activityService'
 import { isSupportedSystem } from '../../../shared/constants/systems'
@@ -260,8 +261,12 @@ export async function leaveCampaign(campaignId: string): Promise<void> {
  */
 export async function getCampaignWithRole(
   campaignId: string,
-  userId: string
+  userId: string,
+  /** O Vortable (tela cheia) fica fechado pro dono fantasma: lá ele apareceria pros outros. */
+  opts: { allowGhost?: boolean } = {},
 ): Promise<CampaignWithRole | null> {
+  // cada campanha que se abre recomeça sem a trava do modo fantasma; ela só volta se a campanha for de fora
+  setGhostLock(false)
   const { data, error } = await supabase
     .from('campaign_members')
     .select('role, campaigns(*)')
@@ -276,6 +281,13 @@ export async function getCampaignWithRole(
         const { data: found, error: foundError } = await supabase.from('campaigns').select('*').eq('id', campaignId).maybeSingle()
         if (foundError || !found) return null
         return { ...(found as Campaign), role: 'master', observer: true }
+      }
+      // dono com o Fantasma ligado: entra escondido (a leitura é liberada pela migration 20240243 só pra ele; pra outra conta o banco não devolve nada)
+      if (opts.allowGhost !== false && isGhostEnabled()) {
+        const { data: found, error: foundError } = await supabase.from('campaigns').select('*').eq('id', campaignId).maybeSingle()
+        if (foundError || !found) return null
+        setGhostLock(true)
+        return { ...(found as Campaign), role: 'master', observer: true, ghost: true }
       }
       return null // sem acesso ou não existe
     }
