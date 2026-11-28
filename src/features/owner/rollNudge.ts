@@ -1,5 +1,6 @@
 import { supabase, uniqueChannel } from '../../shared/lib/supabase'
 import type { DieForce } from './ownerTools'
+import { isDualityForce, type DualityForce } from './dualityForce'
 
 // ────────────────────────────────────────────────────────
 // Ajuste do PRÓXIMO dado de um jogador (ferramenta privada do dono; tabela roll_nudges, migration 20240230).
@@ -10,7 +11,8 @@ import type { DieForce } from './ownerTools'
 // Nenhum erro aqui atrapalha uma rolagem: sem a migration ou sem rede, o dado sai normal.
 // ────────────────────────────────────────────────────────
 
-export type NudgeMode = Exclude<DieForce, 'off'>
+/** Os modos genéricos (máximo, mínimo, número) valem pro próximo dado; os de Dualidade só pro próximo teste de Dualidade do DaggerHeart. */
+export type NudgeMode = Exclude<DieForce, 'off'> | DualityForce
 
 export interface Nudge {
   campaign_id: string
@@ -93,8 +95,9 @@ function spend(n: Nudge): void {
  * `bonus`: o dado extra do 6 (Terra Devastada) nunca vira 6, senão o sorteio extra não acabaria.
  */
 export function takeNudgedDie(min: number, max: number, bonus = false): number | null {
-  const n = active ?? mine.find((m) => m.campaign_id === currentCampaign)
-  if (!n) return null
+  // (os ajustes de Dualidade não são de dado solto: esses só o teste de Dualidade do DaggerHeart gasta)
+  const n = active ?? mine.find((m) => m.campaign_id === currentCampaign && !isDualityForce(m.mode))
+  if (!n || isDualityForce(n.mode)) return null
   // "só nos d20": o ajuste espera um d20 (não é gasto por dado de dano ou outro)
   if (n.d20_only && max !== 20) return null
   if (n !== active) spend(n)
@@ -102,6 +105,19 @@ export function takeNudgedDie(min: number, max: number, bonus = false): number |
   if (n.mode === 'max') return max
   if (n.mode === 'min') return min
   return Math.min(max, Math.max(min, n.fixed))
+}
+
+/**
+ * DaggerHeart: o ajuste do próximo TESTE DE DUALIDADE desta conta (null = sorteio normal). Gasta o ajuste: a linha some da lista
+ * e é apagada do banco. Só vale na campanha aberta.
+ */
+export function takeNudgedDuality(): DualityForce | null {
+  const n = mine.find((m) => m.campaign_id === currentCampaign && isDualityForce(m.mode))
+  if (!n || !isDualityForce(n.mode)) return null
+  mine = mine.filter((m) => m !== n)
+  void Promise.resolve(supabase.from('roll_nudges').delete().eq('campaign_id', n.campaign_id).eq('target_user_id', n.target_user_id))
+    .then(() => undefined, () => undefined)
+  return n.mode
 }
 
 /** Só pros testes. */

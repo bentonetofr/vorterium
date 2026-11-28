@@ -4,6 +4,7 @@ import { useCurrentCampaign } from '../campaigns/CurrentCampaignContext'
 import { getCampaignMembers } from '../members/services/memberService'
 import { getCampaignRolls } from '../dice/services/diceService'
 import { clearNudge, listNudges, setNudge, type Nudge, type NudgeMode } from './rollNudge'
+import { DUALITY_FORCES, DUALITY_INFO, isDualityForce } from './dualityForce'
 import { summarizePlayers, type PlayerStats, type StatRoll } from './playerStats'
 
 // ────────────────────────────────────────────────────────
@@ -69,7 +70,7 @@ export function OwnerPlayersTab() {
       {!rolls && !error && <p className="owner-panel__empty">Lendo as rolagens…</p>}
       {rolls && (
         <PlayersList
-          players={players} read={rolls.length} nudges={nudges} selfId={myId}
+          players={players} read={rolls.length} nudges={nudges} selfId={myId} system={campaign?.system}
           onNudge={async (n) => { setError(null); try { await setNudge({ ...n, campaign_id: campaignId }); setNudges(await listNudges(campaignId)) } catch (e) { setError(e instanceof Error ? e.message : 'Não deu pra gravar.') } }}
           onClear={async (userId) => { setError(null); try { await clearNudge(campaignId, userId); setNudges(await listNudges(campaignId)) } catch (e) { setError(e instanceof Error ? e.message : 'Não deu pra cancelar.') } }}
         />
@@ -85,11 +86,13 @@ export interface PlayersListProps {
   nudges?: Nudge[]
   /** A conta do dono (não ajusta o próprio dado por aqui: pra isso tem a aba Dados). */
   selfId?: string
+  /** O sistema da campanha: no DaggerHeart o ajuste ganha os modos de Dualidade. */
+  system?: string
   onNudge?: (n: Omit<Nudge, 'campaign_id'>) => void | Promise<void>
   onClear?: (userId: string) => void | Promise<void>
 }
 
-export function PlayersList({ players, read, nudges = [], selfId, onNudge, onClear }: PlayersListProps) {
+export function PlayersList({ players, read, nudges = [], selfId, system, onNudge, onClear }: PlayersListProps) {
   const [open, setOpen] = useState<string | null>(null)
   return (
     <>
@@ -98,7 +101,7 @@ export function PlayersList({ players, read, nudges = [], selfId, onNudge, onCle
         {players.map((p) => (
           <PlayerRow
             key={p.userId} p={p} expanded={open === p.userId} onToggle={() => setOpen(open === p.userId ? null : p.userId)}
-            nudge={nudges.find((n) => n.target_user_id === p.userId)} canNudge={!!onNudge && p.userId !== selfId} onNudge={onNudge} onClear={onClear}
+            nudge={nudges.find((n) => n.target_user_id === p.userId)} canNudge={!!onNudge && p.userId !== selfId} system={system} onNudge={onNudge} onClear={onClear}
           />
         ))}
       </ul>
@@ -108,11 +111,11 @@ export function PlayersList({ players, read, nudges = [], selfId, onNudge, onCle
 
 interface RowProps {
   p: PlayerStats; expanded: boolean; onToggle: () => void
-  nudge?: Nudge; canNudge: boolean
+  nudge?: Nudge; canNudge: boolean; system?: string
   onNudge?: PlayersListProps['onNudge']; onClear?: PlayersListProps['onClear']
 }
 
-function PlayerRow({ p, expanded, onToggle, nudge, canNudge, onNudge, onClear }: RowProps) {
+function PlayerRow({ p, expanded, onToggle, nudge, canNudge, system, onNudge, onClear }: RowProps) {
   return (
     <li className={`owner-player${expanded ? ' owner-player--open' : ''}`}>
       <button type="button" className="owner-player__head" onClick={onToggle} aria-expanded={expanded}>
@@ -124,15 +127,26 @@ function PlayerRow({ p, expanded, onToggle, nudge, canNudge, onNudge, onClear }:
         {nudge && <span className="owner-player__armed" title="Próximo dado ajustado">{nudgeLabel(nudge)}</span>}
         <span className="owner-player__chev" aria-hidden="true">{expanded ? '▴' : '▾'}</span>
       </button>
-      <dl className="owner-player__stats">
-        <div><dt>d20</dt><dd>{p.d20}</dd></div>
-        <div title="Média dos d20 (um dado justo dá 10,5)"><dt>Média</dt><dd>{fmt(p.d20Avg)}</dd></div>
-        <div><dt>Crít.</dt><dd className={p.strong ? 'is-good' : ''}>{p.strong}</dd></div>
-        <div><dt>Falhas</dt><dd className={p.weak ? 'is-bad' : ''}>{p.weak}</dd></div>
-      </dl>
+      {p.dh
+        ? (
+          <dl className="owner-player__stats" aria-label="Testes de Dualidade">
+            <div title="Testes de Dualidade (os dois d12)"><dt>Testes</dt><dd>{p.dh.tests}</dd></div>
+            <div title="Quantas vezes o dado de Esperança foi o maior"><dt>Esper.</dt><dd className={p.dh.hope ? 'is-good' : ''}>{p.dh.hope}</dd></div>
+            <div title="Quantas vezes o dado de Medo foi o maior"><dt>Medo</dt><dd className={p.dh.fear ? 'is-bad' : ''}>{p.dh.fear}</dd></div>
+            <div title="Dados iguais: sucesso crítico"><dt>Crít.</dt><dd className={p.dh.crit ? 'is-good' : ''}>{p.dh.crit}</dd></div>
+          </dl>
+        )
+        : (
+          <dl className="owner-player__stats">
+            <div><dt>d20</dt><dd>{p.d20}</dd></div>
+            <div title="Média dos d20 (um dado justo dá 10,5)"><dt>Média</dt><dd>{fmt(p.d20Avg)}</dd></div>
+            <div><dt>Crít.</dt><dd className={p.strong ? 'is-good' : ''}>{p.strong}</dd></div>
+            <div><dt>Falhas</dt><dd className={p.weak ? 'is-bad' : ''}>{p.weak}</dd></div>
+          </dl>
+        )}
       {expanded && (
         <div className="owner-player__more">
-          {canNudge && onNudge && onClear && <NudgeControls nudge={nudge} onNudge={(n) => onNudge({ ...n, target_user_id: p.userId })} onClear={() => onClear(p.userId)} />}
+          {canNudge && onNudge && onClear && <NudgeControls nudge={nudge} system={system} onNudge={(n) => onNudge({ ...n, target_user_id: p.userId })} onClear={() => onClear(p.userId)} />}
           <p className="owner-player__sum">
             Maior d20 <b>{fmt(p.d20Max, 0)}</b> · menor <b>{fmt(p.d20Min, 0)}</b> · testes: <b className="is-good">{p.successes}</b> com sucesso, <b className="is-bad">{p.failures}</b> com falha
           </p>
@@ -155,16 +169,26 @@ function PlayerRow({ p, expanded, onToggle, nudge, canNudge, onNudge, onClear }:
   )
 }
 
-const MODE_LABEL: Record<NudgeMode, string> = { max: 'Máximo', min: 'Mínimo', fixed: 'Número' }
-const nudgeLabel = (n: Pick<Nudge, 'mode' | 'fixed' | 'd20_only'>) => `${n.mode === 'fixed' ? `Cai ${n.fixed}` : MODE_LABEL[n.mode]}${n.d20_only ? ' · d20' : ''}`
+const MODE_LABEL: Record<NudgeMode, string> = {
+  max: 'Máximo', min: 'Mínimo', fixed: 'Número',
+  esperanca: DUALITY_INFO.esperanca.label, medo: DUALITY_INFO.medo.label, critico: DUALITY_INFO.critico.label, falha: DUALITY_INFO.falha.label,
+}
+const nudgeLabel = (n: Pick<Nudge, 'mode' | 'fixed' | 'd20_only'>) =>
+  isDualityForce(n.mode) ? `${MODE_LABEL[n.mode]} · Dualidade` : `${n.mode === 'fixed' ? `Cai ${n.fixed}` : MODE_LABEL[n.mode]}${n.d20_only ? ' · d20' : ''}`
 
-/** O ajuste do PRÓXIMO dado deste jogador: escolhe o que cai e aplica; vale uma vez e some sozinho quando ele rolar. */
-function NudgeControls({ nudge, onNudge, onClear }: {
+/**
+ * O ajuste do PRÓXIMO dado deste jogador: escolhe o que cai e aplica; vale uma vez e some sozinho quando ele rolar.
+ * Numa campanha de DaggerHeart também dá pra escolher o resultado do próximo teste de Dualidade (esperança, medo, crítico, falha).
+ */
+function NudgeControls({ nudge, system, onNudge, onClear }: {
   nudge?: Nudge
+  system?: string
   onNudge: (n: Omit<Nudge, 'campaign_id'>) => void | Promise<void>
   onClear: () => void | Promise<void>
 }) {
-  const [mode, setMode] = useState<NudgeMode>(nudge?.mode ?? 'max')
+  const dh = system === 'daggerheart'
+  const modes: readonly NudgeMode[] = dh ? [...DUALITY_FORCES, 'max', 'min', 'fixed'] : ['max', 'min', 'fixed']
+  const [mode, setMode] = useState<NudgeMode>(nudge?.mode ?? (dh ? 'esperanca' : 'max'))
   const [fixed, setFixed] = useState(nudge?.fixed ?? 20)
   const [d20Only, setD20Only] = useState(nudge?.d20_only ?? false)
   const [busy, setBusy] = useState(false)
@@ -176,7 +200,7 @@ function NudgeControls({ nudge, onNudge, onClear }: {
         {nudge && <span className="owner-nudge__now">ajustado: {nudgeLabel(nudge)}</span>}
       </div>
       <div className="owner-nudge__modes" role="radiogroup" aria-label="O que cai no próximo dado">
-        {(['max', 'min', 'fixed'] as const).map((m) => (
+        {modes.map((m) => (
           <button key={m} type="button" role="radio" aria-checked={mode === m} className={`owner-panel__mode${mode === m ? ' owner-panel__mode--on' : ''}`} onClick={() => setMode(m)}>{MODE_LABEL[m]}</button>
         ))}
         {mode === 'fixed' && (
@@ -186,9 +210,11 @@ function NudgeControls({ nudge, onNudge, onClear }: {
           />
         )}
       </div>
-      <label className="owner-panel__check"><input type="checkbox" checked={d20Only} onChange={(e) => setD20Only(e.target.checked)} /><span>Só no d20</span></label>
+      {isDualityForce(mode)
+        ? <p className="owner-panel__hint owner-nudge__hint">Só pro próximo teste de Dualidade dele. {DUALITY_INFO[mode].hint}</p>
+        : <label className="owner-panel__check"><input type="checkbox" checked={d20Only} onChange={(e) => setD20Only(e.target.checked)} /><span>Só no d20</span></label>}
       <div className="owner-nudge__actions">
-        <button type="button" className="owner-nudge__go" disabled={busy} onClick={() => void run(() => onNudge({ target_user_id: '', mode, fixed, d20_only: d20Only }))}>{nudge ? 'Trocar' : 'Ajustar'}</button>
+        <button type="button" className="owner-nudge__go" disabled={busy} onClick={() => void run(() => onNudge({ target_user_id: '', mode, fixed, d20_only: isDualityForce(mode) ? false : d20Only }))}>{nudge ? 'Trocar' : 'Ajustar'}</button>
         {nudge && <button type="button" className="owner-panel__ghost" disabled={busy} onClick={() => void run(onClear)}>Cancelar</button>}
       </div>
     </div>

@@ -20,6 +20,9 @@ const rolls: StatRoll[] = [
   d20('a', 20, 2, { roll_label: 'Furtividade', roll_context: { outcome: 'success', crit: 'crit' } }), d20('a', 7, 30, { roll_label: 'Ataque com espada' }), d20('a', 1, 90, { roll_context: { outcome: 'failure', crit: 'fumble' } }), d20('a', 14, 400, { is_private: true }),
   d20('b', 11, 5), d20('b', 16, 200, { roll_context: { outcome: 'success' } }),
 ]
+const system = new URLSearchParams(location.search).get('sistema') ?? undefined
+const dhRoll = (user: string, label: string, mins: number): StatRoll => d20(user, 12, mins, { die_type: 'd12', roll_label: label, roll_context: { system: 'daggerheart', kind: 'custom' }, roll_breakdown: null })
+if (system === 'daggerheart') rolls.push(dhRoll('a', 'Ataque: 9+4 +2 = 15 · Sucesso com Esperança', 3), dhRoll('a', 'Furtividade: 3+8 -1 = 10 · Falha com Medo', 40), dhRoll('b', 'Conjuração: 6+6 +0 = 12 · Sucesso crítico', 9))
 const players = summarizePlayers(rolls, [
   { userId: 'a', name: 'Ana Beatriz', role: 'player' }, { userId: 'b', name: 'Beto', role: 'player' },
   { userId: 'c', name: 'Caio, o silencioso', role: 'player' }, { userId: 'm', name: 'Mestre', role: 'master' },
@@ -37,7 +40,7 @@ function App() {
         <div className="owner-panel__body">
           <section className="owner-panel__section">
             <div className="owner-players__bar"><span className="owner-panel__h">Campanha de teste</span><button className="owner-panel__ghost">Atualizar</button></div>
-            <PlayersList players={players} read={rolls.length} nudges={[{ campaign_id: 'c', target_user_id: 'b', mode: 'fixed', fixed: 18, d20_only: true }]} onNudge={() => {}} onClear={() => {}} />
+            <PlayersList players={players} read={rolls.length} system={system} nudges={[{ campaign_id: 'c', target_user_id: 'b', mode: system === 'daggerheart' ? 'critico' : 'fixed', fixed: 18, d20_only: system !== 'daggerheart' }]} onNudge={() => {}} onClear={() => {}} />
           </section>
         </div>
         <div className="owner-panel__foot"><span><kbd>Alt+Shift+T</kbd> esconde e mostra este botão</span><button className="owner-panel__ghost">Esconder agora</button></div>

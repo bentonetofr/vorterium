@@ -16,6 +16,21 @@ export interface StatRoll extends RollLite {
 
 export interface PlayerRef { userId: string; name: string; role: 'master' | 'player' }
 
+/** DaggerHeart: como saíram os testes de Dualidade do jogador (quem foi maior, e os dados iguais = crítico). */
+export interface DualityStats {
+  tests: number
+  hope: number
+  fear: number
+  crit: number
+}
+
+/** Os dois d12 de um teste de Dualidade gravado ("Ataque: 7+5 +2 = 14 · Sucesso com Esperança"); null se a rolagem não é uma. */
+export function dualityDice(r: Pick<StatRoll, 'roll_context' | 'roll_label'>): { hope: number; fear: number } | null {
+  if (r.roll_context?.system !== 'daggerheart') return null
+  const m = (r.roll_label ?? '').match(/: (\d+)\+(\d+) [+-]\d+/)
+  return m ? { hope: Number(m[1]), fear: Number(m[2]) } : null
+}
+
 export interface PlayerStats {
   userId: string
   name: string
@@ -34,6 +49,8 @@ export interface PlayerStats {
   /** Testes com sucesso e com falha (só as rolagens que a ficha classificou). */
   successes: number
   failures: number
+  /** DaggerHeart: os testes de Dualidade (null se ele não fez nenhum). */
+  dh: DualityStats | null
   /** A rolagem mais recente. */
   lastAt: string | null
   /** As rolagens mais recentes primeiro (até `recent`). */
@@ -57,6 +74,13 @@ export function summarizePlayers(rolls: readonly StatRoll[], members: readonly P
   return refs.map((m) => {
     const mine = (byUser.get(m.userId) ?? []).slice().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
     const d20s = mine.flatMap((r) => (diceGroups(r) ?? []).filter((g) => g.sides === 20).flatMap((g) => g.results))
+    const tests = mine.flatMap((r) => { const d = dualityDice(r); return d ? [d] : [] })
+    const dh: DualityStats | null = tests.length === 0 ? null : {
+      tests: tests.length,
+      hope: tests.filter((t) => t.hope > t.fear).length,
+      fear: tests.filter((t) => t.fear > t.hope).length,
+      crit: tests.filter((t) => t.hope === t.fear).length,
+    }
     return {
       userId: m.userId, name: m.name, role: m.role,
       rolls: mine.length,
@@ -68,6 +92,7 @@ export function summarizePlayers(rolls: readonly StatRoll[], members: readonly P
       weak: mine.filter(isWeak).length,
       successes: mine.filter((r) => r.roll_context?.outcome === 'success').length,
       failures: mine.filter((r) => r.roll_context?.outcome === 'failure').length,
+      dh,
       lastAt: mine[0]?.created_at ?? null,
       recent: mine.slice(0, recent),
     }

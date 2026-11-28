@@ -3,6 +3,9 @@ import { CONDITIONS, DEATH_MOVES, LONG_REST, SHORT_REST } from '../catalog/rules
 import { hopeSlots, hpSlots, isDown, stressSlots, tierOf } from '../model/derive'
 import { rollDie } from '../model/dice'
 import type { DhSheetData } from '../model/types'
+import { rollDieOwner } from '../services/dhRolls'
+import { takeDualityForce } from '../../../owner/ownerTools'
+import { forceDuality } from '../../../owner/dualityForce'
 import { Banner } from './DhUi'
 
 // ────────────────────────────────────────────────────────
@@ -34,15 +37,15 @@ export function DhRestTab({ data, update, canEdit }: Props) {
       let n = { ...d }
       for (const key of moves) {
         if (key === 'tend') {
-          const v = kind === 'curto' ? rollDie(4) + tier : n.hpMarked
+          const v = kind === 'curto' ? rollDieOwner(4) + tier : n.hpMarked
           n = { ...n, hpMarked: Math.max(0, n.hpMarked - v) }
           out.push(kind === 'curto' ? `Cuidar dos Ferimentos: −${v} PV marcados` : 'Cuidar de Todos os Ferimentos: todos os PV recuperados')
         } else if (key === 'stress') {
-          const v = kind === 'curto' ? rollDie(4) + tier : n.stressMarked
+          const v = kind === 'curto' ? rollDieOwner(4) + tier : n.stressMarked
           n = { ...n, stressMarked: Math.max(0, n.stressMarked - v) }
           out.push(kind === 'curto' ? `Aliviar a Fadiga: −${v} Fadiga` : 'Aliviar Toda a Fadiga')
         } else if (key === 'armor') {
-          const v = kind === 'curto' ? rollDie(4) + tier : n.armorMarked
+          const v = kind === 'curto' ? rollDieOwner(4) + tier : n.armorMarked
           n = { ...n, armorMarked: Math.max(0, n.armorMarked - v) }
           out.push(kind === 'curto' ? `Consertar a Armadura: −${v} marcados` : 'Consertar Toda a Armadura')
         } else if (key === 'prepare') {
@@ -66,8 +69,11 @@ export function DhRestTab({ data, update, canEdit }: Props) {
 
   function deathMove(key: string) {
     if (key === 'risk') {
-      const hope = rollDie(12)
-      const fear = rollDie(12)
+      // ferramenta privada do dono: o Arriscar Tudo é um teste de Dualidade, então também sai como ela mandar
+      const force = takeDualityForce()
+      const forced = force ? forceDuality(force) : null
+      const hope = forced?.hope ?? rollDie(12)
+      const fear = forced?.fear ?? rollDie(12)
       if (hope === fear) {
         update((d) => ({ ...d, hpMarked: 0, stressMarked: 0 }))
         setLog([`Arriscar Tudo: ${hope} e ${fear}, sucesso crítico! Você se levanta e recupera todos os PV e toda a Fadiga.`])
@@ -76,7 +82,7 @@ export function DhRestTab({ data, update, canEdit }: Props) {
         setLog([`Arriscar Tudo: Esperança ${hope} × Medo ${fear}. Você se levanta e recupera até ${hope} entre Vida e Fadiga (aqui foi tudo para a Vida; ajuste à mão se preferir dividir).`])
       } else setLog([`Arriscar Tudo: Esperança ${hope} × Medo ${fear}. Seu personagem atravessa o véu da morte.`])
     } else if (key === 'avoid') {
-      const d = rollDie(12)
+      const d = rollDieOwner(12)
       setLog([`Evitar a Morte: seu personagem fica inconsciente. Dado de Esperança: ${d} — ${d <= data.level ? 'ele ganha uma cicatriz (risque uma casa de Esperança no ajuste).' : 'sem cicatriz.'}`])
     } else setLog(['Chama de Glória: uma ação com sucesso crítico, e então seu personagem atravessa o véu.'])
   }

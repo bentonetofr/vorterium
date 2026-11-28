@@ -57,4 +57,23 @@ describe('painel do dono: jogadores', () => {
     const out = summarizePlayers([d20('x', 7, { profile: { display_name: 'Cris' } }), d20('y', 7)], members)
     expect(out.slice(3).map((p) => [p.name, p.rolls])).toEqual([['Cris', 1], ['Ex-membro', 1]])
   })
+
+  it('DaggerHeart: conta os testes de Dualidade (esperança, medo e dados iguais) pelo que ficou gravado', () => {
+    const dh = (user: string, label: string): StatRoll => d20(user, 12, { die_type: 'd12', roll_label: label, roll_context: { system: 'daggerheart', kind: 'custom' }, roll_breakdown: null })
+    const rolls = [
+      dh('a', 'Ataque: 9+4 +2 = 15 · Sucesso com Esperança'),
+      dh('a', 'Furtividade: 3+8 -1 = 10 · Falha com Medo'),
+      dh('a', 'Conjuração: 6+6 +0 = 12 · Sucesso crítico'),
+      dh('a', 'Ataque: 20+5 +2 = 27 · Sucesso com Esperança'), // Dado de Esperança d20
+      d20('a', 15),                                              // um d20 qualquer: não é Dualidade
+      dh('b', 'Dano: 1d8+3 = 7'),                                // rolagem do DaggerHeart que não é teste
+    ]
+    const [ana, beto] = summarizePlayers(rolls, members)
+    expect(ana.dh).toEqual({ tests: 4, hope: 2, fear: 1, crit: 1 })
+    expect(beto.dh).toBeNull()
+  })
+
+  it('sem testes de Dualidade, o resumo do jogador não tem o bloco do DaggerHeart', () => {
+    expect(summarizePlayers([d20('a', 15)], members)[0].dh).toBeNull()
+  })
 })

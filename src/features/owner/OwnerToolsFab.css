@@ -128,3 +128,5 @@
 .owner-ghost__item--here { border-color: #6a47b8; }
 .owner-ghost__name { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); font-weight: 600; color: var(--text-primary); }
 .owner-ghost__meta { font-size: 11px; color: var(--text-muted); }
+.owner-panel__h--sub { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--border-dim); }
+.owner-nudge__hint { min-height: 0; }

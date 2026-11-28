@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
-import { takeNudgedDie } from './rollNudge'
+import { takeNudgedDie, takeNudgedDuality } from './rollNudge'
+import { isDualityForce, type DualityForce } from './dualityForce'
 
 // ────────────────────────────────────────────────────────
 // Ferramentas privadas do dono do site (botão acima do sino). Não é recurso do site: não vai nas Novidades.
@@ -18,10 +19,12 @@ export interface OwnerTools {
   fixed: number
   /** Só mexe nos d20 (o dano e os outros dados saem no sorteio). */
   d20Only: boolean
+  /** DaggerHeart: o resultado dos Dados de Dualidade (esperança, medo, crítico ou falha); 'off' = sorteio normal (ou o modo `dice` acima). */
+  dh: DualityForce | 'off'
 }
 
 const KEY = 'owner-tools'
-const DEFAULTS: OwnerTools = { armed: false, dice: 'off', fixed: 20, d20Only: false }
+const DEFAULTS: OwnerTools = { armed: false, dice: 'off', fixed: 20, d20Only: false, dh: 'off' }
 
 function load(): OwnerTools {
   try {
@@ -29,7 +32,7 @@ function load(): OwnerTools {
     if (!raw) return DEFAULTS
     const dice = raw.dice === 'max' || raw.dice === 'min' || raw.dice === 'fixed' ? raw.dice : 'off'
     const fixed = typeof raw.fixed === 'number' && Number.isFinite(raw.fixed) ? Math.max(1, Math.min(1000, Math.round(raw.fixed))) : 20
-    return { armed: false, dice, fixed, d20Only: raw.d20Only === true }
+    return { armed: false, dice, fixed, d20Only: raw.d20Only === true, dh: isDualityForce(raw.dh) ? raw.dh : 'off' }
   } catch {
     return DEFAULTS
   }
@@ -41,7 +44,7 @@ const listeners = new Set<() => void>()
 function emit(next: OwnerTools) {
   state = next
   listeners.forEach((l) => l())
-  try { localStorage.setItem(KEY, JSON.stringify({ dice: next.dice, fixed: next.fixed, d20Only: next.d20Only })) } catch { /* guardar é extra */ }
+  try { localStorage.setItem(KEY, JSON.stringify({ dice: next.dice, fixed: next.fixed, d20Only: next.d20Only, dh: next.dh })) } catch { /* guardar é extra */ }
 }
 
 export function getOwnerTools(): OwnerTools {
@@ -74,6 +77,15 @@ export function forcedDie(min: number, max: number, bonus = false): number | nul
   if (s.dice === 'max') return max
   if (s.dice === 'min') return min
   return Math.min(max, Math.max(min, s.fixed))
+}
+
+/**
+ * DaggerHeart: como o próximo teste de Dualidade deve sair (null = sorteio normal). Vale o modo do dono (se armado e escolhido) ou,
+ * sem ele, o ajuste que o dono deixou pro próximo dado desta conta (rollNudge.ts). Quem rola marca a rolagem como forçada.
+ */
+export function takeDualityForce(): DualityForce | null {
+  if (state.armed && state.dh !== 'off') return state.dh
+  return takeNudgedDuality()
 }
 
 // Uma rolagem forçada não conta pras conquistas: quem rola avisa (resetForceUsed antes, takeForceUsed depois) e a rolagem gravada
@@ -115,7 +127,7 @@ export const isHideShortcut = (e: Pick<KeyboardEvent, 'code' | 'altKey' | 'shift
   e.code === 'KeyT' && e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey
 
 /** Está mexendo nos dados agora? (pro botão avisar) */
-export const diceForced = (s: OwnerTools) => s.armed && s.dice !== 'off'
+export const diceForced = (s: OwnerTools) => s.armed && (s.dice !== 'off' || s.dh !== 'off')
 
 /** Só pros testes. */
 export function resetOwnerTools() {

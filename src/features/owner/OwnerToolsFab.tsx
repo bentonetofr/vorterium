@@ -5,6 +5,8 @@ import { useIsSiteOwner } from '../control/siteFeatures'
 import { OwnerPlayersTab } from './OwnerPlayersTab'
 import { OwnerGhostTab } from './OwnerGhostTab'
 import { useGhostEnabled } from './ghost'
+import { DUALITY_FORCES, DUALITY_INFO, type DualityForce } from './dualityForce'
+import { useCurrentCampaign } from '../campaigns/CurrentCampaignContext'
 import {
   OWNER_HIDE_SHORTCUT, diceForced, isHideShortcut, setOwnerHidden, setOwnerTools, toggleOwnerHidden, useOwnerHidden, useOwnerTools,
   type DieForce,
@@ -36,6 +38,7 @@ export function OwnerToolsFab() {
   const tools = useOwnerTools()
   const hidden = useOwnerHidden()
   const ghost = useGhostEnabled()
+  const { campaign } = useCurrentCampaign()
   const [isOpen, setIsOpen] = useState(false)
   const [tab, setTab] = useState<Tab>('dados')
   const close = useCallback(() => setIsOpen(false), [])
@@ -122,6 +125,23 @@ export function OwnerToolsFab() {
                       <span>Só nos d20 (o dano e os outros dados saem no sorteio)</span>
                     </label>
                     <p className="owner-panel__note">Vale pra tudo o que você rolar: dados do site, fichas, iniciativa e dado de vida. Os outros veem a rolagem como qualquer outra, e ela não conta pras conquistas.</p>
+                    {campaign?.system === 'daggerheart' && (
+                      <>
+                        <h3 className="owner-panel__h owner-panel__h--sub">Dados de Dualidade (DaggerHeart)</h3>
+                        <div className="owner-panel__modes" role="radiogroup" aria-label="Resultado dos Dados de Dualidade">
+                          {([{ id: 'off', label: 'Normal' }, ...DUALITY_FORCES.map((f) => ({ id: f, label: DUALITY_INFO[f].label }))] as { id: DualityForce | 'off'; label: string }[]).map((m) => (
+                            <button
+                              key={m.id} type="button" role="radio" aria-checked={tools.dh === m.id}
+                              className={`owner-panel__mode${tools.dh === m.id ? ' owner-panel__mode--on' : ''}`}
+                              onClick={() => setOwnerTools({ dh: m.id })}
+                              title={m.id === 'off' ? 'Os dois d12 saem no sorteio (ou como o modo de cima mandar).' : DUALITY_INFO[m.id].hint}
+                            >{m.label}</button>
+                          ))}
+                        </div>
+                        <p className="owner-panel__hint">{tools.dh === 'off' ? 'Escolhe como o teste sai: Esperança, Medo, Crítico ou Falha. Os modos de cima (máximo, mínimo, número) deixam os dois d12 iguais, ou seja, sempre crítico.' : DUALITY_INFO[tools.dh].hint}</p>
+                        <p className="owner-panel__note">Vale pros seus testes de Dualidade e pro Arriscar Tudo, e manda também no d6 de vantagem e desvantagem. O dano e os outros dados seguem o modo de cima.</p>
+                      </>
+                    )}
                   </section>
                 ) : tab === 'jogadores' ? (
                   <section className="owner-panel__section" aria-label="Jogadores"><OwnerPlayersTab /></section>

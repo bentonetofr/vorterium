@@ -7,6 +7,13 @@ import type { DiceRoll } from '../../../../shared/types'
 import type { StageDie } from '../../../dice3d/DiceStage'
 import { stageDiceFor } from '../../dnd/rolls/diceKinds'
 import { gainFear } from './dhFearService'
+import { takeDualityForce, forcedDie } from '../../../owner/ownerTools'
+import { forceDuality } from '../../../owner/dualityForce'
+
+/** Um dado solto do DaggerHeart (descanso, Movimento de Morte): o sorteio de sempre, ou o que a ferramenta do dono mandar. */
+export function rollDieOwner(sides: number): number {
+  return forcedDie(1, sides) ?? rollDie(sides)
+}
 
 // ────────────────────────────────────────────────────────
 // Rolagens do DaggerHeart na mesa: os Dados de Dualidade (2d12: o primeiro é o Dado de Esperança, o segundo o de Medo)
@@ -49,9 +56,26 @@ export async function rollDualityStaged(a: DualityArgs): Promise<DualityRolled> 
   const first = rolled.breakdown[0]
   const results = first && 'results' in first && Array.isArray(first.results) ? (first.results as number[]) : [rollDie(12), rollDie(12)]
   let hope = results[0] ?? rollDie(12)
-  const fear = results[1] ?? rollDie(12)
+  let fear = results[1] ?? rollDie(12)
   if (a.hopeSides && a.hopeSides !== 12) hope = rollDie(a.hopeSides)
-  const advDie = a.advantage ? rollDie(6) : 0
+  let advDie = a.advantage ? rollDie(6) : 0
+  // ferramenta privada do dono: escolhe como o teste sai (ownerTools.ts / rollNudge.ts); vira rolagem forçada, que não conta pras conquistas
+  const force = takeDualityForce()
+  if (force) {
+    const f = forceDuality(force, { hopeSides: a.hopeSides, advantage: a.advantage ?? null })
+    hope = f.hope
+    fear = f.fear
+    if (a.advantage && f.advDie !== null) advDie = f.advDie
+    // o histórico guarda os mesmos dados que o teste mostra (o Dado de Esperança d20 guarda o d12 que o sorteio gravou, como sempre)
+    const stored = [Math.min(hope, 12), fear]
+    if (first && 'results' in first && Array.isArray(first.results)) {
+      first.results = stored
+      if ('subtotal' in first) first.subtotal = stored[0] + stored[1]
+    }
+    rolled.total = stored[0] + stored[1]
+    rolled.legacyIndividualResults = stored
+    rolled.forced = true
+  }
   const res = duality({ hope, fear, modifier: a.modifier, advantage: a.advantage ?? null, advantageDie: advDie, difficulty: a.difficulty ?? null })
 
   const sign = a.modifier >= 0 ? `+${a.modifier}` : `${a.modifier}`
