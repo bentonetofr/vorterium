@@ -54,6 +54,7 @@ export function DhSheetPanel({ campaignId, userRole, campaignName }: Props) {
               const cls = dhClass(d.classKey)
               return {
                 badge: `PV ${hpSlots(d) - d.hpMarked}/${hpSlots(d)}`,
+                portrait: d.portraitUrl || null,
                 line: cls ? `${cls.name} · Nível ${d.level}` : 'Sem classe',
                 bars: <div className="dh-minibars"><span>PV {hpSlots(d) - d.hpMarked}/{hpSlots(d)}</span><span>Fadiga {stressSlots(d) - d.stressMarked}/{stressSlots(d)}</span></div>,
               }
@@ -124,7 +125,7 @@ function MasterView({ campaignId }: { campaignId: string }) {
           return (
             <button key={s.id} type="button" className={`sheet-card ${openIds.includes(`${WIN}${s.id}`) ? 'sheet-card--active' : ''}`} onClick={() => fw.open(`${WIN}${s.id}`)} aria-pressed={openIds.includes(`${WIN}${s.id}`)}>
               <div className="sheet-card__top">
-                <span className="sheet-card__avatar">{(s.data.name || s.profile?.display_name || '?').charAt(0).toUpperCase()}</span>
+                <span className="sheet-card__avatar">{s.data.portraitUrl ? <img src={s.data.portraitUrl} alt="" loading="lazy" /> : (s.data.name || s.profile?.display_name || '?').charAt(0).toUpperCase()}</span>
                 <span className="sheet-card__player">{s.data.name || 'Sem nome'}</span>
               </div>
               <span className="sheet-card__char">{cls ? `${cls.name} · Nível ${s.data.level}` : 'Sem classe'}{s.profile?.display_name ? ` · ${s.profile.display_name}` : ''}</span>
@@ -141,7 +142,7 @@ function MasterView({ campaignId }: { campaignId: string }) {
         const hp = hpSlots(s.data), st = stressSlots(s.data)
         return (
           <FloatingWindow key={wid} id={wid} title={s.data.name || 'Sem nome'} subtitle={`${cls ? `${cls.name} · Nível ${s.data.level}` : 'Sem classe'}${s.profile?.display_name ? ` · ${s.profile.display_name}` : ''}`}
-            avatar={name.charAt(0).toUpperCase()} badge={`PV ${hp - s.data.hpMarked}/${hp}`}
+            avatar={s.data.portraitUrl ? <img src={s.data.portraitUrl} alt="" /> : name.charAt(0).toUpperCase()} badge={`PV ${hp - s.data.hpMarked}/${hp}`}
             mini={<div className="dh-minibars"><span>PV {hp - s.data.hpMarked}/{hp}</span><span>Fadiga {st - s.data.stressMarked}/{st}</span><span>Esperança {s.data.hope}</span></div>}>
             <DhSheet key={s.id} sheet={s} canEdit playerName={s.profile?.display_name ?? undefined} />
           </FloatingWindow>

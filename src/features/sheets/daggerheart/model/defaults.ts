@@ -2,6 +2,7 @@ import { dhClass } from '../catalog/classes'
 import type { DhClassKey, DhCompanion, DhModifiers, DhSheetData, DhTrait, DhTrackers, DhWeaponSlot } from './types'
 import { DH_TRAITS } from './types'
 import { normalizeCardCounters, normalizeCounters } from './counters'
+import { cleanPortraitUrl } from './portrait'
 
 // ────────────────────────────────────────────────────────
 // Ficha em branco e normalização do que vem do banco (a ficha inteira mora em uma coluna jsonb,
@@ -44,6 +45,7 @@ export function emptySheet(classKey: DhClassKey | null = null): DhSheetData {
     manual: {},
     name: '',
     pronouns: '',
+    portraitUrl: '',
     level: 1,
     classKey,
     subclassKey: null,
@@ -143,6 +145,7 @@ export function normalizeSheet(raw: unknown): DhSheetData {
     manual: normalizeManual(r.manual),
     name: str(r.name, 120),
     pronouns: str(r.pronouns, 60),
+    portraitUrl: cleanPortraitUrl(r.portraitUrl),
     level: num(r.level, 1, 1, MAX_LEVEL),
     classKey,
     subclassKey: strOrNull(r.subclassKey),

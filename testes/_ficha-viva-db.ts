@@ -88,6 +88,6 @@ async function fakeStorage(url: URL, init?: RequestInit): Promise<Response> {
     for (const p of prefixes) files.delete(`${bucket}/${p}`)
     return json(200, [])
   }
-  const blob = files.get(rest.replace(/^authenticated\//, ''))
+  const blob = files.get(rest.replace(/^(authenticated|public)\//, ''))
   return blob ? new Response(blob, { status: 200 }) : json(404, { message: 'arquivo não existe na prévia' })
 }

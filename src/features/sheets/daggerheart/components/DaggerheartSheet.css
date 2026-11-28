@@ -42,7 +42,7 @@
 .dh-box .dh-hint, .dh-dialog .dh-hint, .dh-box .dh-empty { color: var(--dh-ink-soft); }
 .dh-box small { color: var(--dh-ink-soft); font-weight: 400; }
 
-.dh-head { display: grid; grid-template-columns: minmax(150px, 220px) 1fr auto; gap: 14px; align-items: center; background: var(--dh-band); color: #f3f1ea; padding: 12px 16px; }
+.dh-head { display: grid; grid-template-columns: minmax(150px, auto) 1fr auto; gap: 14px; align-items: center; background: var(--dh-band); color: #f3f1ea; padding: 12px 16px; }
 .dh-head__class h2 { margin: 0; font-size: 24px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 800; }
 .dh-head__class p { margin: 0; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
 .dh-head__dots { display: flex; gap: 6px; margin-top: 4px; }
@@ -1013,3 +1013,26 @@ span.dh-ctr__name { width: auto; padding: 0; color: var(--dh-ink); }
 .dh-mng__confirm input:not(:placeholder-shown) { border-color: #d46a6a; }
 .dh-mng__save { margin: 2px 0; }
 @media (prefers-reduced-motion: reduce) { .dh-mng__item { animation: none; } .dh-mng__opt { transition: none; } }
+
+/* ═══ Imagem do personagem (no cabeçalho da ficha) ═══ */
+.dh-head__class { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.dh-head__classtext { min-width: 0; }
+.dh-portrait { position: relative; flex: none; width: 84px; }
+.dh-portrait__img { position: relative; display: grid; place-items: center; width: 84px; height: 84px; padding: 0; overflow: hidden; border: 2px solid rgba(255, 255, 255, 0.4); border-radius: 16px; background: rgba(255, 255, 255, 0.08); color: #f3f1ea; font: inherit; cursor: pointer; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35); transition: border-color 0.2s, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s; }
+.dh-portrait__img img { width: 100%; height: 100%; object-fit: cover; display: block; animation: dh-portrait-in 0.5s ease-out backwards; }
+button.dh-portrait__img:hover:not(:disabled) { border-color: var(--dh-hope, #c9a032); transform: translateY(-2px) scale(1.03); box-shadow: 0 10px 22px rgba(0, 0, 0, 0.45); }
+button.dh-portrait__img:active:not(:disabled) { transform: scale(0.96); }
+.dh-portrait__img:disabled { cursor: progress; }
+.dh-portrait__img--static { cursor: default; }
+.dh-portrait__empty { display: grid; justify-items: center; line-height: 1; opacity: 0.85; font-size: 30px; font-weight: 800; }
+.dh-portrait__empty b { font-size: 28px; font-weight: 500; }
+.dh-portrait__empty small { margin-top: 2px; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 700; }
+.dh-portrait__busy { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, 0.55); }
+.dh-portrait__remove { position: absolute; top: -7px; right: -7px; width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.5); background: #1b1f2e; color: #f3f1ea; font-size: 15px; line-height: 1; cursor: pointer; opacity: 0; transform: scale(0.7); transition: opacity 0.18s, transform 0.18s, background 0.18s; }
+.dh-portrait:hover .dh-portrait__remove, .dh-portrait__remove:focus-visible { opacity: 1; transform: scale(1); }
+.dh-portrait__remove:hover { background: #8e2f2f; }
+@media (hover: none) { .dh-portrait__remove { opacity: 1; transform: scale(1); width: 30px; height: 30px; } }
+.dh-portrait__error { position: absolute; top: calc(100% + 4px); left: 0; z-index: 3; width: max-content; max-width: 220px; margin: 0; padding: 4px 8px; border-radius: 8px; background: #3a1a1a; color: #ffb4b4; font-size: 11.5px; line-height: 1.35; cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); }
+@keyframes dh-portrait-in { from { opacity: 0; transform: scale(1.08); } to { opacity: 1; transform: none; } }
+@media (max-width: 560px) { .dh-portrait, .dh-portrait__img { width: 68px; } .dh-portrait__img { height: 68px; } }
+@media (prefers-reduced-motion: reduce) { .dh-portrait__img img { animation: none; } .dh-portrait__img, .dh-portrait__remove { transition: none; } }

@@ -18,6 +18,7 @@ import { DhGearPicker } from './DhGearPicker'
 import { DhRollDialog, type RollSpec } from './DhRollDialog'
 import { Banner, Inline, RuleText, Slots, Stepper, signed, DhSelect } from './DhUi'
 import { DhCounters } from './DhCounters'
+import { DhPortrait } from './DhPortrait'
 
 // ────────────────────────────────────────────────────────
 // A ficha no desenho do livro: faixa da classe, escudos de Evasão e Armadura, seis atributos, Dano e Saúde com os
@@ -133,9 +134,12 @@ export function DhSheetMain({ data, update, target, canEdit, onOpenTab }: Props)
       {/* ── faixa da classe ── */}
       <header className="dh-head">
         <div className="dh-head__class">
-          <h2>{cls?.name ?? 'Sem classe'}</h2>
-          <p>{doms.map((d) => DOMAINS[d].name).join(' & ')}</p>
-          <span className="dh-head__dots">{doms.map((d) => <DomainIcon key={d} domain={d} size={40} />)}</span>
+          {target.sheetId && (ed || data.portraitUrl) && <DhPortrait sheetId={target.sheetId} url={data.portraitUrl} canEdit={ed} initial={cls?.name?.charAt(0)} onChange={(url) => set('portraitUrl', url)} />}
+          <div className="dh-head__classtext">
+            <h2>{cls?.name ?? 'Sem classe'}</h2>
+            <p>{doms.map((d) => DOMAINS[d].name).join(' & ')}</p>
+            <span className="dh-head__dots">{doms.map((d) => <DomainIcon key={d} domain={d} size={40} />)}</span>
+          </div>
         </div>
         <div className="dh-head__fields">
           <label className="dh-field dh-field--name"><span>Nome</span><Inline value={data.name} onChange={(v) => set('name', v)} disabled={!ed} maxLength={120} aria-label="Nome do personagem" /></label>

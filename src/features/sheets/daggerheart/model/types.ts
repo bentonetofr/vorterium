@@ -220,6 +220,8 @@ export interface DhSheetData {
   manual: Record<string, number>
   name: string
   pronouns: string
+  /** Endereço da imagem do personagem (bucket dh-portraits); vazio = sem imagem. */
+  portraitUrl: string
   level: number
   classKey: DhClassKey | null
   subclassKey: string | null
