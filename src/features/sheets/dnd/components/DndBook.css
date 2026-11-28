@@ -1,0 +1,178 @@
+/* ═══════════════════════════════════════════════════════
+   Ficha de D&D no jeito da ficha de papel: molduras arredondadas de linha dupla (como as caixas desenhadas a tinta), rótulos em
+   letras romanas de livro (Cinzel), o rótulo embaixo do número como na folha, a CA num escudo, o valor do atributo num círculo e os
+   textos corridos numa serifa de livro (EB Garamond). Fundo escuro quente, com a "tinta" cor de pergaminho; o vermelho continua
+   sendo a cor do D&D. É só uma camada por cima de DndSheet.css: troca cores, formas e fontes, sem mexer na estrutura nem no lugar
+   de nada.
+   ═══════════════════════════════════════════════════════ */
+
+.dsh-sheet {
+  --dsb-title: 'Cinzel', 'Fraunces', Georgia, serif;
+  --dsb-text: 'EB Garamond', Georgia, 'Times New Roman', serif;
+  --dsb-band: #0f0d10;
+  --dsb-paper: #1c1a1e;
+  --dsb-paper2: #26232a;
+  --dsb-field: #131114;
+  --dsb-hover: #302c34;
+  --dsb-ink: #efe6d2;
+  --dsb-soft: #b3a892;
+  --dsb-line: #4f4755;
+  --dsh-bone: var(--dsb-ink);
+  --dsh-bone-dim: var(--dsb-soft);
+  /* títulos, números e rótulos da ficha usam as letras de livro */
+  --font-display: var(--dsb-title);
+  --font-label: var(--dsb-title);
+}
+
+/* moldura de linha dupla (a folha desenha as caixas com um traço fino por fora do traço principal) */
+.dsh-sheet .dsh-hero, .dsh-sheet .dsh-card {
+  border: 1px solid var(--dsb-line); box-shadow: inset 0 0 0 3px var(--dsb-paper), inset 0 0 0 4px var(--dsb-line);
+}
+
+/* ── Cabeçalho ── */
+.dsh-sheet .dsh-hero { gap: 0; padding: 0; overflow: hidden; background: var(--dsb-paper); border-radius: 12px; }
+.dsh-sheet .dsh-hero__id { padding: 18px 22px 16px; background: var(--dsb-band); border-bottom: 1px solid var(--dsb-line); }
+.dsh-sheet .dsh-hero__name {
+  font-size: 34px; font-weight: 700; letter-spacing: 0.04em; color: var(--dsb-ink);
+  border-bottom: 2px solid var(--dsb-line);
+}
+.dsh-sheet .dsh-hero__name:focus { border-bottom-color: var(--dsh-accent); }
+.dsh-sheet .dsh-hero__line { font-family: var(--dsb-title); font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dsb-soft); }
+.dsh-sheet .dsh-hero__stats { padding: 18px 22px 8px; gap: 10px; }
+.dsh-sheet .dsh-hero > .dsh-hp { margin: 8px 22px 20px; }
+
+/* retrato quadrado de cantos arredondados */
+.dsh-sheet .dsh-portrait { width: 96px; }
+.dsh-sheet .dsh-portrait__img {
+  width: 96px; height: 96px; border-radius: 14px; border: 2px solid var(--dsb-ink);
+  background: var(--dsb-paper2); box-shadow: 0 0 0 3px var(--dsb-band), 0 0 0 4px var(--dsb-line);
+}
+.dsh-sheet .dsh-portrait__img:hover:not(:disabled) { border-color: var(--dsh-accent); box-shadow: 0 0 0 3px var(--dsb-band), 0 0 0 4px var(--dsh-accent); }
+.dsh-sheet .dsh-portrait__empty { font-size: 40px; line-height: 92px; color: var(--dsb-ink); opacity: 0.8; }
+.dsh-sheet .dsh-portrait__remove { top: -7px; right: -7px; }
+
+/* ── Botões em caixa ── */
+.dsh-sheet .dsh-chip, .dsh-sheet .dsh-mini {
+  border: 1.5px solid var(--dsb-line); border-radius: 8px; color: var(--dsb-ink); background: var(--dsb-paper2);
+  font-family: var(--dsb-title); font-weight: 600; letter-spacing: 0.04em;
+}
+.dsh-sheet .dsh-chip:hover:not(:disabled), .dsh-sheet .dsh-mini:hover:not(:disabled) { background: var(--dsb-hover); border-color: var(--dsh-accent); color: var(--dsb-ink); }
+.dsh-sheet .dsh-chip--primary { background: var(--dsh-accent); border-color: var(--dsh-accent); color: #fff; box-shadow: none; }
+.dsh-sheet .dsh-chip--primary:hover:not(:disabled) { background: #e84a52; border-color: #e84a52; box-shadow: none; }
+
+/* ── Números da mesa (CA, iniciativa, deslocamento...): caixa arredondada com o número em cima e o rótulo embaixo, como na folha ── */
+.dsh-sheet .dsh-stat {
+  min-height: 98px; padding: 10px 6px 8px; gap: 6px; background: var(--dsb-paper2); border: 2px solid var(--dsb-ink); border-radius: 16px;
+  box-shadow: 0 0 0 3px var(--dsb-paper), 0 0 0 4px var(--dsb-line);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s, background 0.2s;
+}
+.dsh-sheet .dsh-stat > .dsh-derived, .dsh-sheet .dsh-stat > .dsh-stat__value { order: 1; }
+.dsh-sheet .dsh-stat > .dsh-stat__check { order: 2; }
+.dsh-sheet .dsh-stat > .dsh-stat__label { order: 3; margin-top: auto; padding-top: 5px; border-top: 1px solid var(--dsb-line); align-self: stretch; }
+.dsh-sheet .dsh-stat:hover { transform: translateY(-2px); border-color: var(--dsh-accent); }
+.dsh-sheet .dsh-stat__label { font-size: 9px; font-weight: 700; letter-spacing: 0.1em; color: var(--dsb-soft); }
+.dsh-sheet .dsh-stat--click:hover:not(:disabled) { background: var(--dsb-hover); }
+.dsh-sheet .dsh-stat--click.is-on { border-color: var(--dsh-accent); background: var(--dsh-accent-soft); }
+/* a CA (primeiro número) é um escudo, como na folha */
+.dsh-sheet .dsh-hero__stats > .dsh-stat:first-child {
+  min-height: 104px; padding: 12px 8px 20px; border: 0; border-radius: 0; box-shadow: none; background-color: transparent;
+  background-repeat: no-repeat; background-size: 100% 100%; background-position: center;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20100%20112%27%20preserveAspectRatio=%27none%27%3E%3Cpath%20d=%27M7%202H93Q98%202%2098%207V68Q98%2075%2092%2079L55%20107Q50%20111%2045%20107L8%2079Q2%2075%202%2068V7Q2%202%207%202Z%27%20fill=%27%2326232a%27%20stroke=%27%23efe6d2%27%20stroke-width=%272.6%27%20stroke-linejoin=%27round%27%20vector-effect=%27non-scaling-stroke%27/%3E%3C/svg%3E");
+}
+.dsh-sheet .dsh-hero__stats > .dsh-stat:first-child > .dsh-stat__label { border-top: 0; padding-top: 0; }
+.dsh-sheet .dsh-hero__stats > .dsh-stat:first-child:hover { border-color: transparent; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.45)); }
+
+/* ── Vida ── */
+.dsh-sheet .dsh-hp { padding: 12px 16px 6px; background: var(--dsb-field); border: 1px solid var(--dsb-line); border-radius: 12px; }
+.dsh-sheet .dsh-hp--down { border-color: rgba(255, 122, 122, 0.6); box-shadow: none; }
+.dsh-sheet .dsh-hp__title { font-weight: 700; letter-spacing: 0.14em; color: var(--dsb-ink); }
+.dsh-sheet .dsh-hp__track { height: 14px; background: var(--dsb-band); border: 1px solid var(--dsb-line); border-radius: 999px; }
+.dsh-sheet .dsh-hp__fill { background: #b34a4a; box-shadow: none; }
+.dsh-sheet .dsh-hp__temp { background: #5d8db0; box-shadow: none; }
+
+/* ── Cartões: caixa de linha dupla com o título em letras de livro e um traço duplo embaixo ── */
+.dsh-sheet .dsh-card { gap: 12px; padding: 16px 18px 18px; background: var(--dsb-paper); border-radius: 12px; }
+.dsh-sheet .dsh-card:hover { border-color: var(--dsb-line); }
+.dsh-sheet .dsh-card__header { padding-bottom: 8px; border-bottom: 3px double var(--dsb-line); }
+.dsh-sheet .dsh-card__title { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dsb-ink); }
+
+/* ── Campos: rótulo pequeno em letras de livro e caixa escura embutida ── */
+.dsh-sheet .dsh-label { font-size: 9px; font-weight: 700; letter-spacing: 0.12em; color: var(--dsb-soft); }
+.dsh-sheet .dsh-input, .dsh-sheet .select-trigger { background: var(--dsb-field); border: 1px solid var(--dsb-line); border-radius: 8px; }
+
+/* ── Atributos: moldura grande, rótulo em cima, modificador enorme e o valor num círculo, como na coluna da folha ── */
+.dsh-sheet .dsh-ability {
+  gap: 10px; padding: 10px 12px 12px; background: var(--dsb-paper2); border: 2px solid var(--dsb-ink); border-radius: 18px;
+  box-shadow: 0 0 0 3px var(--dsb-paper), 0 0 0 4px var(--dsb-line);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s;
+}
+.dsh-sheet .dsh-ability:hover { transform: translateY(-2px); border-color: var(--dsh-accent); }
+.dsh-sheet .dsh-ability.is-prof { border-color: var(--dsh-accent); box-shadow: 0 0 0 3px var(--dsb-paper), 0 0 0 4px var(--dsh-accent-line); }
+.dsh-sheet .dsh-ability__head { padding-bottom: 6px; border-bottom: 1px solid var(--dsb-line); }
+.dsh-sheet .dsh-ability__name { font-weight: 700; letter-spacing: 0.12em; color: var(--dsb-ink); }
+.dsh-sheet .dsh-ability.is-prof .dsh-ability__name { color: var(--dsb-ink); }
+.dsh-sheet .dsh-ability__short { color: var(--dsb-soft); }
+.dsh-sheet .dsh-ability__mod small { color: var(--dsb-soft); }
+.dsh-sheet .dsh-ability__scorebox {
+  width: 74px; height: 74px; min-width: 0; padding: 0; justify-content: center; border: 2px solid var(--dsb-ink); border-radius: 50%; background: var(--dsb-field);
+}
+.dsh-sheet .dsh-ability__scorebox:focus-within { border-color: var(--dsh-accent); box-shadow: none; }
+.dsh-sheet .dsh-ability__save { background: var(--dsb-field); border: 1px solid var(--dsb-line); border-radius: 10px; }
+.dsh-sheet .dsh-ability__save.is-on { background: var(--dsh-accent-soft); border-color: var(--dsh-accent-line); }
+
+/* ── CD e ataque de magia ── */
+.dsh-sheet .dsh-spellstat {
+  background: var(--dsb-paper2); border: 2px solid var(--dsb-ink); border-radius: 16px; box-shadow: 0 0 0 3px var(--dsb-paper), 0 0 0 4px var(--dsb-line);
+}
+.dsh-sheet .dsh-spellstat__label { color: var(--dsb-soft); font-weight: 700; }
+
+/* ── Defesa: a CA no escudo ── */
+.dsh-sheet .dsh-defense__ac {
+  min-height: 118px; padding: 14px 0 24px; border: 0; background-color: transparent; background-repeat: no-repeat; background-size: 100% 100%; background-position: center; box-shadow: none;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20100%20112%27%20preserveAspectRatio=%27none%27%3E%3Cpath%20d=%27M7%202H93Q98%202%2098%207V68Q98%2075%2092%2079L55%20107Q50%20111%2045%20107L8%2079Q2%2075%202%2068V7Q2%202%207%202Z%27%20fill=%27%2326232a%27%20stroke=%27%23efe6d2%27%20stroke-width=%272.6%27%20stroke-linejoin=%27round%27%20vector-effect=%27non-scaling-stroke%27/%3E%3C/svg%3E");
+}
+.dsh-sheet .dsh-defense__ac .dsh-defense__label { color: var(--dsb-soft); font-weight: 700; letter-spacing: 0.1em; }
+.dsh-sheet .dsh-defense__tile, .dsh-sheet .dsh-death__box, .dsh-sheet .dsh-hitdice__row, .dsh-sheet .dsh-hpadjust__btn { background: var(--dsb-field); border: 1px solid var(--dsb-line); border-radius: 10px; }
+.dsh-sheet .dsh-death__box--good { border-left: 2px solid var(--dsh-good); }
+.dsh-sheet .dsh-death__box--bad { border-left: 2px solid var(--dsh-bad); }
+
+/* ── Linhas das listas (classes, ataques, itens, magias, características) ── */
+.dsh-sheet .dsh-class, .dsh-sheet .dsh-attack, .dsh-sheet .dsh-item, .dsh-sheet .dsh-resource, .dsh-sheet .dsh-spell, .dsh-sheet .dsh-feature {
+  background: var(--dsb-paper2); border-color: var(--dsb-line); border-radius: 10px;
+}
+.dsh-sheet .dsh-class:hover, .dsh-sheet .dsh-attack:hover, .dsh-sheet .dsh-item:hover, .dsh-sheet .dsh-resource:hover, .dsh-sheet .dsh-spell:hover, .dsh-sheet .dsh-feature:hover { border-color: var(--dsh-accent-line); }
+.dsh-sheet .dsh-class, .dsh-sheet .dsh-attack, .dsh-sheet .dsh-feature { border-left: 3px solid var(--dsh-accent); }
+.dsh-sheet .dsh-lore { background: var(--dsb-field); border-radius: 0 10px 10px 0; }
+.dsh-sheet .dsh-book__head, .dsh-book__head { background: var(--dsb-band); }
+
+/* ── Textos corridos na serifa de livro (descrições, anotações, história, magias) ── */
+.dsh-sheet .dsh-note, .dsh-sheet .dsh-lore p, .dsh-sheet .dsh-feature__body, .dsh-sheet .dsh-spelltext, .dsh-sheet .dsh-itemdesc,
+.dsh-sheet .dsh-attack__desctext, .dsh-sheet .dsh-textarea, .dsh-sheet .dsh-notearea, .dsh-sheet .dsh-notepage, .dsh-sheet .dsh-skills__note {
+  font-family: var(--dsb-text); font-size: 16px; line-height: 1.5; letter-spacing: 0;
+}
+.dsh-sheet .dsh-lore p { font-size: 15px; }
+.dsh-sheet .dsh-lore strong { font-weight: 600; }
+
+/* ── Medidas com unidade (7,5 m, 18 m): o Cinzel não tem letra minúscula e o "m" viraria "M", então esses valores ficam na fonte antiga ── */
+.dsh-sheet .dsh-hero__stats .dsh-derived__value, .dsh-sheet .dsh-hero__stats .dsh-stat__value, .dsh-sheet .dsh-hero__stats .dsh-stat__edit,
+.dsh-sheet .dsh-derived__unit, .dsh-sheet .dsh-bonus strong { font-family: 'Fraunces', Georgia, serif; text-transform: none; }
+
+/* ── Pequenos acertos ── */
+.dsh-sheet .dsh-stat__check { white-space: normal; text-align: center; justify-content: center; padding: 0 6px; line-height: 1.2; }
+.dsh-sheet .dsh-ability__head .dsh-rollbtn { border-radius: 8px; }
+
+/* abas numa ficha estreita: o Cinzel é mais largo que a fonte antiga, então o rótulo encolhe um pouco para não quebrar a palavra */
+@container dsh (max-width: 560px) {
+  .dsh-sheet .dsh-tabs .campaign-tab__label { font-size: 0.54rem; letter-spacing: 0; overflow-wrap: normal; hyphens: none; }
+}
+
+@container dsh (max-width: 440px) {
+  /* a Inspiração fica numa linha só (rótulo e valor lado a lado), como já era */
+  .dsh-sheet .dsh-hero__stats > .dsh-stat--click { padding: 8px 14px; }
+  .dsh-sheet .dsh-hero__stats > .dsh-stat--click > .dsh-stat__label { order: 0; margin: 0; padding: 0; border: 0; align-self: center; }
+  .dsh-sheet .dsh-hero__stats > .dsh-stat--click > .dsh-stat__value { order: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dsh-sheet .dsh-stat, .dsh-sheet .dsh-ability { transition: none; }
+}

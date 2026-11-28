@@ -32,6 +32,7 @@ const DndNarrativeWizard = lazy(() => import('../create/DndNarrativeWizard').the
 import { Presence } from '../../../../shared/components/Presence'
 import './DndSheet.css'
 import './DndMotion.css'
+import './DndBook.css'
 import { LoreEditor } from '../../../lore/LoreEditor'
 import { isBlankSheet } from '../create/blank'
 
