@@ -18,6 +18,39 @@
 -- O momento da abertura fica em campaign_session_live.opened_at (só estas funções escrevem nela).
 -- ────────────────────────────────────────────────────────
 
+-- ── 0. O que as migrations 20240233 a 20240236 criam: tudo "se não existir", então pode rodar com ou sem elas ──
+
+alter table public.campaign_sessions
+  add column if not exists session_time time,
+  add column if not exists duration_min integer not null default 240;
+
+alter table public.campaign_sessions drop constraint if exists campaign_sessions_duration_check;
+alter table public.campaign_sessions
+  add constraint campaign_sessions_duration_check check (duration_min between 30 and 1440);
+
+alter table public.dice_rolls
+  add column if not exists session_open boolean not null default false;
+
+create table if not exists public.campaign_session_override (
+  campaign_id uuid        primary key references public.campaigns(id) on delete cascade,
+  mode        text        not null check (mode in ('open', 'closed')),
+  set_by      uuid        references public.profiles(id) on delete set null,
+  set_at      timestamptz not null default now(),
+  expires_at  timestamptz not null
+);
+
+alter table public.campaign_session_override enable row level security;
+
+create table if not exists public.campaign_session_live (
+  campaign_id  uuid        primary key references public.campaigns(id) on delete cascade,
+  last_open_at timestamptz,
+  snooze_until timestamptz
+);
+
+alter table public.campaign_session_live enable row level security;
+
+-- ── 1. Colunas novas ──
+
 alter table public.campaign_session_live
   add column if not exists opened_at          timestamptz,
   add column if not exists last_active_at     timestamptz,
@@ -262,3 +295,42 @@ end;
 $$;
 
 grant execute on function public.set_campaign_session(uuid, text) to authenticated;
+
+-- ── Carimbo da rolagem e aviso de sessão aberta (as mesmas funções das migrations 20240233 e 20240235, apontando para as regras novas) ──
+
+create or replace function public.set_roll_session_open()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  new.session_open := public._campaign_session_reason(new.campaign_id) is not null;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_dice_rolls_session_open on public.dice_rolls;
+create trigger trg_dice_rolls_session_open
+  before insert on public.dice_rolls
+  for each row execute function public.set_roll_session_open();
+
+create or replace function public.my_open_sessions()
+returns table (campaign_id uuid, campaign_name text, role text, reason text)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select t.campaign_id, t.campaign_name, t.role, t.reason
+  from (
+    select c.id as campaign_id, c.name as campaign_name, m.role::text as role, public._campaign_session_reason(c.id) as reason
+    from public.campaign_members m
+    join public.campaigns c on c.id = m.campaign_id
+    where m.user_id = auth.uid()
+  ) t
+  where t.reason is not null;
+$$;
+
+revoke all on function public.my_open_sessions() from public;
+grant execute on function public.my_open_sessions() to authenticated;
