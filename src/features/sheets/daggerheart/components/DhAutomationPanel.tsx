@@ -101,7 +101,7 @@ export function DhAutomationPanel({ data, update, onClose }: Props) {
         </div>
 
         <h4>Bônus que somam ao automático</h4>
-        <p className="dh-hint">Para efeitos de cartas e habilidades que o site não calcula sozinho (Vitalidade, Armadura Corporal, feitiços de proteção…).</p>
+        <p className="dh-hint">Para efeitos de cartas e habilidades que o site não calcula sozinho (Vitalidade, Armadureiro, Tocado pelo Valor, feitiços de proteção…).</p>
         <div className="dh-auto__grid">
           <label>Evasão<Stepper value={data.evasionBonus} min={-10} max={10} label="Bônus de Evasão" format={signed} onChange={(v) => update((d) => ({ ...d, evasionBonus: v }))} /></label>
           <label>Armadura<Stepper value={data.armorBonus} min={-10} max={10} label="Bônus de Armadura" format={signed} onChange={(v) => update((d) => ({ ...d, armorBonus: v }))} /></label>

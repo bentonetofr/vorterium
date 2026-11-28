@@ -188,14 +188,22 @@ export function evasion(s: DhSheetData): number {
   return Math.max(0, n)
 }
 
+/**
+ * A carta Pele Dura (Valor) na mão de quem não usa armadura: a Armadura base vira 3 + Força e os limiares base são os da carta
+ * (9/19, 11/24, 13/31 e 15/38 por patamar). O nível entra por cima, como em qualquer armadura.
+ */
+export function bareBonesActive(s: DhSheetData): boolean {
+  return !s.armor && s.loadout.includes('bare-bones')
+}
+
+const BARE_BONES_THRESHOLDS: Record<DhTier, readonly [number, number]> = { 1: [9, 19], 2: [11, 24], 3: [13, 31], 4: [15, 38] }
+
 export function armorScore(s: DhSheetData): number {
   const m = manualOf(s, 'armor')
   if (m !== undefined) return Math.max(0, Math.min(ARMOR_SCORE_MAX, m))
-  if (!s.armor) {
-    // sem armadura o personagem não tem Pontos de Armadura (a carta Armadura Corporal é tratada à parte pelo bônus manual)
-    return Math.max(0, Math.min(ARMOR_SCORE_MAX, s.armorBonus))
-  }
-  let n = s.armor.score + s.armorBonus
+  // a base vem da armadura (ou da Pele Dura, sem armadura); o bônus do escudo e o que foi anotado à mão somam por cima
+  let n = s.armor ? s.armor.score : bareBonesActive(s) ? 3 + traitValue(s, 'strength') : 0
+  n += s.armorBonus
   for (const w of [s.primary, s.secondary]) n += w?.catalogId ? (weaponMods(w).armor ?? 0) : 0
   return Math.max(0, Math.min(ARMOR_SCORE_MAX, n))
 }
@@ -207,8 +215,9 @@ export interface Thresholds {
 
 /** Limiares de dano: base da armadura + nível + bônus. Sem armadura: nível e o dobro do nível. */
 export function thresholds(s: DhSheetData): Thresholds {
-  let major = s.armor ? s.armor.major + s.level : s.level
-  let severe = s.armor ? s.armor.severe + s.level : s.level * 2
+  const bare = bareBonesActive(s) ? BARE_BONES_THRESHOLDS[tierOf(s.level)] : null
+  let major = s.armor ? s.armor.major + s.level : bare ? bare[0] + s.level : s.level
+  let severe = s.armor ? s.armor.severe + s.level : bare ? bare[1] + s.level : s.level * 2
   const stage = subclassStage(s)
   const sub = currentSubclass(s)
   if (sub?.key === 'baluarte') {
