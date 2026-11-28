@@ -12,14 +12,14 @@ import { deleteDhSheet, type DhSheet as DhSheetRecord } from '../services/dhShee
 // e Excluir ficha (só depois de escrever "excluir ficha" e o nome da campanha).
 // ────────────────────────────────────────────────────────
 
-type View = 'menu' | 'backups' | 'restart' | 'delete'
+type View = 'menu' | 'backups' | 'copypaste' | 'restart' | 'delete'
 
 interface Props {
   data: DhSheetData
   sheet: DhSheetRecord
   campaignName: string
-  /** Por onde abrir: o menu com as três opções ou direto nos backups (ficha em branco: só dá para usar um backup). */
-  startAt?: 'menu' | 'backups'
+  /** Por onde abrir: o menu com as opções ou direto nos backups / no colar (ficha em branco: só dá para usar um backup ou colar uma ficha). */
+  startAt?: 'menu' | 'backups' | 'copypaste'
   onClose: () => void
   /** Zera a ficha e abre as 3 opções de criação. */
   onRestart: () => void
@@ -35,8 +35,8 @@ const message = (e: unknown, fallback: string) => (e instanceof Error ? e.messag
 export function DhSheetManage({ data, sheet, campaignName, startAt = 'menu', onClose, onRestart, onRestore, onDeleted }: Props) {
   const [view, setView] = useState<View>(startAt)
   const hasContent = sheetHasContent(data)
-  const onlyBackups = startAt === 'backups'
-  const title = { menu: 'Gerenciar ficha', backups: 'Backup de ficha', restart: 'Refazer ficha', delete: 'Excluir ficha' }[view]
+  const onlyBackups = startAt !== 'menu'
+  const title = { menu: 'Gerenciar ficha', backups: 'Backup de ficha', copypaste: 'Copiar e colar ficha', restart: 'Refazer ficha', delete: 'Excluir ficha' }[view]
 
   return (
     <ModalOverlay onClose={onClose}>
@@ -55,6 +55,10 @@ export function DhSheetManage({ data, sheet, campaignName, startAt = 'menu', onC
               <b>Backup de ficha</b>
               <span>Guarda uma cópia da ficha na sua conta. Dá para copiar e colar numa ficha futura, mesmo depois de excluir esta.</span>
             </button>
+            <button type="button" className="dh-mng__opt" onClick={() => setView('copypaste')}>
+              <b>Copiar e colar ficha</b>
+              <span>Copia esta ficha como um texto para levar a outra campanha ou mandar a um amigo, ou cola aqui o texto de uma ficha copiada.</span>
+            </button>
             <button type="button" className="dh-mng__opt" onClick={() => setView('restart')}>
               <b>Refazer ficha</b>
               <span>Zera esta ficha e volta às três formas de criar: manual, rápida ou por narrativa.</span>
@@ -68,6 +72,11 @@ export function DhSheetManage({ data, sheet, campaignName, startAt = 'menu', onC
 
         {view === 'backups' && (
           <BackupsView data={data} campaignId={sheet.campaign_id} campaignName={campaignName} hasContent={hasContent}
+            onUse={(d) => { onRestore(d); onClose() }} />
+        )}
+
+        {view === 'copypaste' && (
+          <CopyPasteView data={data} campaignId={sheet.campaign_id} campaignName={campaignName} hasContent={hasContent}
             onUse={(d) => { onRestore(d); onClose() }} />
         )}
 
@@ -183,6 +192,79 @@ function BackupsView({ data, campaignId, campaignName, hasContent, onUse }: { da
       <textarea className="dh-mng__paste" rows={3} value={paste} placeholder="DHFICHA1:…" aria-label="Código de backup" onChange={(e) => setPaste(e.target.value)} />
       <div className="dh-dialog__foot">
         <button type="button" className="btn" disabled={busy || paste.trim() === ''} onClick={importCode}>Guardar este código</button>
+      </div>
+    </div>
+  )
+}
+
+// ── Copiar e colar ──
+
+function CopyPasteView({ data, campaignId, campaignName, hasContent, onUse }: { data: DhSheetData; campaignId: string; campaignName: string; hasContent: boolean; onUse: (d: DhSheetData) => void }) {
+  const [paste, setPaste] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [note, setNote] = useState<string | null>(null)
+  const [manual, setManual] = useState<string | null>(null)
+  const [backup, setBackup] = useState(true)
+
+  async function copy() {
+    const code = encodeBackupCode(data)
+    setError(null)
+    try { await navigator.clipboard.writeText(code); setNote('Ficha copiada! Agora é só colar (Ctrl+V) onde quiser, ou em “Colar uma ficha” de outra ficha.'); setManual(null) } catch { setManual(code); setNote(null) }
+  }
+
+  /** Confere o texto, pede confirmação e troca a ficha atual por ele (guardando antes uma cópia, se a pessoa quiser). */
+  async function apply(text: string) {
+    setError(null); setNote(null)
+    const d = decodeBackupCode(text)
+    if (!d) { setError('Esse texto não é de uma ficha de DaggerHeart. Copie o texto inteiro, começando por DHFICHA1:.'); return }
+    setBusy(true)
+    try {
+      const ok = await confirmDialog({
+        title: 'Colar esta ficha?',
+        message: hasContent ? `A ficha atual será substituída por “${backupTitle(d)}”.${backup ? ' Antes, guardo uma cópia da atual nos seus backups.' : ''}` : `A ficha será montada como “${backupTitle(d)}”.`,
+        confirmLabel: 'Colar a ficha',
+      })
+      if (!ok) { setBusy(false); return }
+      if (hasContent && backup) { try { await createBackup({ campaignId, campaignName, label: 'Antes de colar uma ficha', data }) } catch { /* sem espaço para a cópia: segue, a pessoa já confirmou */ } }
+      onUse(d)
+    } catch (e) { setError(message(e, 'Não foi possível colar a ficha.')); setBusy(false) }
+  }
+
+  /** Cola direto da área de transferência; se o navegador não deixar ler, a pessoa cola no campo abaixo. */
+  async function pasteFromClipboard() {
+    let text = ''
+    try { text = await navigator.clipboard.readText() } catch { setError('O navegador não deixou ler a área de transferência. Cole o texto (Ctrl+V) no campo abaixo.'); return }
+    if (!text.trim()) { setError('A área de transferência está vazia. Copie uma ficha primeiro.'); return }
+    setPaste(text)
+    await apply(text)
+  }
+
+  return (
+    <div className="dh-mng__body">
+      <h4>Copiar</h4>
+      <p className="dh-hint">Copia a ficha inteira como um texto (começa com DHFICHA1:). Dá para colar numa ficha de qualquer campanha de DaggerHeart, a sua ou a de um amigo.</p>
+      <div className="dh-mng__row">
+        <button type="button" className="btn btn-primary" disabled={!hasContent} onClick={() => void copy()}>Copiar esta ficha</button>
+        {!hasContent && <small className="dh-hint">A ficha ainda está em branco: não há o que copiar.</small>}
+      </div>
+      {manual && (
+        <label className="dh-mng__manual">Não consegui copiar sozinho. Selecione e copie este texto:
+          <textarea readOnly rows={3} value={manual} onFocus={(e) => e.currentTarget.select()} />
+        </label>
+      )}
+      {note && <p className="dh-notice" role="status" onClick={() => setNote(null)}>{note}</p>}
+
+      <h4>Colar</h4>
+      <p className="dh-hint">{hasContent ? 'Cola o texto de uma ficha copiada e troca esta ficha por ela.' : 'Cola o texto de uma ficha copiada para montar esta ficha.'}</p>
+      <div className="dh-mng__row">
+        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void pasteFromClipboard()} title="Lê o que você copiou e já troca a ficha">Colar uma ficha</button>
+      </div>
+      <textarea className="dh-mng__paste" rows={3} value={paste} placeholder="Ou cole o texto aqui: DHFICHA1:…" aria-label="Texto da ficha copiada" onChange={(e) => setPaste(e.target.value)} />
+      <SaveFirst hasContent={hasContent} checked={backup} onChange={setBackup} label="Guardar um backup da ficha atual antes de colar (recomendado)" />
+      {error && <p className="sheet-feedback sheet-feedback--error" role="alert">{error}</p>}
+      <div className="dh-dialog__foot">
+        <button type="button" className="btn" disabled={busy || paste.trim() === ''} onClick={() => void apply(paste)}>Colar o texto acima</button>
       </div>
     </div>
   )

@@ -41,7 +41,7 @@ export function DhSheet({ sheet, canEdit, playerName, manage }: Props) {
   /** A janela de subir de nível (o botão no fim da barra de abas). */
   const [levelOpen, setLevelOpen] = useState(false)
   /** A janela de gerenciar a ficha: o menu (excluir, refazer, backup) ou direto nos backups. */
-  const [manageOpen, setManageOpen] = useState<null | 'menu' | 'backups'>(null)
+  const [manageOpen, setManageOpen] = useState<null | 'menu' | 'backups' | 'copypaste'>(null)
   /** Respostas montadas pela narrativa, entregues ao formulário rápido para conferir ou ajustar. */
   const [fromNarrative, setFromNarrative] = useState<{ answers: QuickAnswers; startAt: 'classe' | 'resumo' } | null>(null)
   const started = data.started || !!data.classKey
@@ -70,7 +70,7 @@ export function DhSheet({ sheet, canEdit, playerName, manage }: Props) {
   }
   const manageDialog = manage && canEdit && manageOpen && (
     <DhSheetManage
-      data={data} sheet={sheet} campaignName={manage.campaignName} startAt={manageOpen === 'backups' ? 'backups' : 'menu'}
+      data={data} sheet={sheet} campaignName={manage.campaignName} startAt={manageOpen}
       onClose={() => setManageOpen(null)} onRestart={restartSheet} onRestore={(d) => { update(() => d); setTab('ficha') }} onDeleted={manage.onDeleted}
     />
   )
@@ -84,6 +84,7 @@ export function DhSheet({ sheet, canEdit, playerName, manage }: Props) {
             <p>Escolha como montar a ficha.</p>
             <button type="button" className="btn-primary" onClick={() => setChoosing(true)}>Criar ficha</button>
             {manage && <button type="button" className="btn" onClick={() => setManageOpen('backups')}>Usar um backup</button>}
+            {manage && <button type="button" className="btn" onClick={() => setManageOpen('copypaste')}>Colar uma ficha</button>}
           </div>
         )}
         {manageDialog}
