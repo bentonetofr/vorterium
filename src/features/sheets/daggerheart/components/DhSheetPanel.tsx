@@ -21,11 +21,13 @@ import { FloatingProvider, useFloatingStore, useOpenIds } from '../../../../shar
 interface Props {
   campaignId: string
   userRole: 'master' | 'player'
+  /** O nome da campanha: o jogador escreve "excluir ficha" e esse nome para confirmar a exclusão. */
+  campaignName?: string
 }
 
 const WIN = 'dhs:'
 
-export function DhSheetPanel({ campaignId, userRole }: Props) {
+export function DhSheetPanel({ campaignId, userRole, campaignName }: Props) {
   const feature = useFeature(DH_FEATURE)
   return (
     <FloatingProvider scope={campaignId}>
@@ -39,7 +41,7 @@ export function DhSheetPanel({ campaignId, userRole }: Props) {
       <div className="sheet-panel__body">
         {!feature.visible
           ? <p className="sheet-empty">A ficha de DaggerHeart ainda não foi liberada. Volte em breve.</p>
-          : userRole === 'player' ? <PlayerView campaignId={campaignId} /> : <MasterView campaignId={campaignId} />}
+          : userRole === 'player' ? <PlayerView campaignId={campaignId} campaignName={campaignName ?? ''} /> : <MasterView campaignId={campaignId} />}
         {feature.visible && <DhGmSection campaignId={campaignId} isMaster={userRole === 'master'} />}
         {feature.visible && (
           <NpcSection<DhSheetRecord>
@@ -65,9 +67,11 @@ export function DhSheetPanel({ campaignId, userRole }: Props) {
   )
 }
 
-function PlayerView({ campaignId }: { campaignId: string }) {
+function PlayerView({ campaignId, campaignName }: { campaignId: string; campaignName: string }) {
   const [sheet, setSheet] = useState<DhSheetRecord | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [reload, setReload] = useState(0)
   useEffect(() => {
     let alive = true
     setSheet(null)
@@ -75,10 +79,18 @@ function PlayerView({ campaignId }: { campaignId: string }) {
       .then((s) => { if (alive) { setSheet(s); setError(null) } })
       .catch((e) => { if (alive) setError(e instanceof Error ? e.message : 'Não foi possível carregar a ficha.') })
     return () => { alive = false }
-  }, [campaignId])
+  }, [campaignId, reload])
   if (error) return <div className="sheet-feedback sheet-feedback--error" role="alert">{error}</div>
   if (!sheet) return <div className="sheet-loading"><Loader small /></div>
-  return <DhSheet key={sheet.id} sheet={sheet} canEdit />
+  return (
+    <>
+      {notice && <div className="sheet-feedback" role="status" onClick={() => setNotice(null)}>{notice}</div>}
+      <DhSheet
+        key={sheet.id} sheet={sheet} canEdit
+        manage={{ campaignName, onDeleted: () => { setNotice('Ficha excluída. Criei uma ficha nova e vazia para você; os seus backups continuam salvos.'); setReload((n) => n + 1) } }}
+      />
+    </>
+  )
 }
 
 function MasterView({ campaignId }: { campaignId: string }) {

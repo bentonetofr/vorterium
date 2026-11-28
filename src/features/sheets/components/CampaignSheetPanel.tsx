@@ -96,6 +96,7 @@ export function CampaignSheetPanel({ campaign }: CampaignSheetPanelProps) {
       return (
         <DhSheetPanel
           campaignId={campaign.id}
+          campaignName={campaign.name}
           userRole={campaign.role}
         />
       )

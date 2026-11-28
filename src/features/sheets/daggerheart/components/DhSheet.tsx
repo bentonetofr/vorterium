@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { TabIndicator, useStableTabPanels, useTabDirection } from '../../../../shared/components/TabIndicator'
 import { armorScore, currentClass, evasion, hopeSlots, hpSlots, stressSlots } from '../model/derive'
+import { emptySheet } from '../model/defaults'
 import type { DhSheetData } from '../model/types'
 import type { DhSheet as DhSheetRecord } from '../services/dhSheetService'
 import { useDhSheet } from '../services/useDhSheet'
@@ -14,6 +15,7 @@ import { DhLevelDialog } from './DhLevelTab'
 import { DhPersonTab, Notes } from './DhPersonTab'
 import { DhRestTab } from './DhRestTab'
 import { DhSheetMain } from './DhSheetMain'
+import { DhSheetManage } from './DhSheetManage'
 
 // ────────────────────────────────────────────────────────
 // A ficha aberta: sem classe ainda, o assistente de criação; com ela, as abas (Ficha no desenho do livro, Cartas,
@@ -24,11 +26,13 @@ interface Props {
   sheet: DhSheetRecord
   canEdit: boolean
   playerName?: string
+  /** Só na ficha do próprio jogador (nunca do mestre): excluir, refazer e backup da ficha. */
+  manage?: { campaignName: string; onDeleted: () => void }
 }
 
 type Tab = 'ficha' | 'cartas' | 'personagem' | 'descanso' | 'extras' | 'notas'
 
-export function DhSheet({ sheet, canEdit, playerName }: Props) {
+export function DhSheet({ sheet, canEdit, playerName, manage }: Props) {
   const { data, update, status, error } = useDhSheet(sheet)
   const [tab, setTab] = useState<Tab>('ficha')
   const [quick, setQuick] = useState(false)
@@ -36,6 +40,8 @@ export function DhSheet({ sheet, canEdit, playerName }: Props) {
   const [choosing, setChoosing] = useState(false)
   /** A janela de subir de nível (o botão no fim da barra de abas). */
   const [levelOpen, setLevelOpen] = useState(false)
+  /** A janela de gerenciar a ficha: o menu (excluir, refazer, backup) ou direto nos backups. */
+  const [manageOpen, setManageOpen] = useState<null | 'menu' | 'backups'>(null)
   /** Respostas montadas pela narrativa, entregues ao formulário rápido para conferir ou ajustar. */
   const [fromNarrative, setFromNarrative] = useState<{ answers: QuickAnswers; startAt: 'classe' | 'resumo' } | null>(null)
   const started = data.started || !!data.classKey
@@ -55,6 +61,20 @@ export function DhSheet({ sheet, canEdit, playerName }: Props) {
   const { tabsRef, selectTab, panelsStyle } = useStableTabPanels(setTab)
   const target = { campaignId: sheet.campaign_id, sheetId: sheet.id, character: data.name.trim() || currentClass(data)?.name || 'Personagem' }
 
+  /** Zera a ficha e volta às três formas de criar. */
+  function restartSheet() {
+    update(() => emptySheet())
+    setTab('ficha')
+    setQuick(false); setNarrative(false); setFromNarrative(null)
+    setChoosing(true)
+  }
+  const manageDialog = manage && canEdit && manageOpen && (
+    <DhSheetManage
+      data={data} sheet={sheet} campaignName={manage.campaignName} startAt={manageOpen === 'backups' ? 'backups' : 'menu'}
+      onClose={() => setManageOpen(null)} onRestart={restartSheet} onRestore={(d) => { update(() => d); setTab('ficha') }} onDeleted={manage.onDeleted}
+    />
+  )
+
   if (!started) {
     if (!mine) return <p className="sheet-empty">{playerName ?? 'O jogador'} ainda não montou o personagem.</p>
     return (
@@ -63,8 +83,10 @@ export function DhSheet({ sheet, canEdit, playerName }: Props) {
           <div className="sheet-empty">
             <p>Escolha como montar a ficha.</p>
             <button type="button" className="btn-primary" onClick={() => setChoosing(true)}>Criar ficha</button>
+            {manage && <button type="button" className="btn" onClick={() => setManageOpen('backups')}>Usar um backup</button>}
           </div>
         )}
+        {manageDialog}
         {choosing && (
           <DhStartChoice
             onManual={() => { update((d) => ({ ...d, started: true })); setChoosing(false) }}
@@ -111,8 +133,17 @@ export function DhSheet({ sheet, canEdit, playerName }: Props) {
             <span className="campaign-tab__label">Subir de nível</span>
           </button>
         )}
+        {manage && canEdit && (
+          <button type="button" className="campaign-tab dh-tabs__manage" onClick={() => setManageOpen('menu')} title="Backup, refazer ou excluir a ficha">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+              <path d="M3.5 6h13M3.5 10h13M3.5 14h13" /><circle cx="7" cy="6" r="1.6" fill="currentColor" /><circle cx="13" cy="10" r="1.6" fill="currentColor" /><circle cx="8.5" cy="14" r="1.6" fill="currentColor" />
+            </svg>
+            <span className="campaign-tab__label">Gerenciar ficha</span>
+          </button>
+        )}
         <TabIndicator activeKey={tab} />
       </nav>
+      {manageDialog}
       {levelOpen && <DhLevelDialog data={data} update={update} canEdit={canEdit} onClose={() => setLevelOpen(false)} />}
 
       <div style={panelsStyle}>
