@@ -79,7 +79,7 @@ export function SessionTablePanel({ campaign, currentUserId }: SessionTablePanel
     // Bestiário — só o mestre, em Altherium (as contas usam as fichas) e em Terra Devastada Adaptada.
     ...(showBestiary ? [{ id: 'bestiario' as const, label: 'Bestiário' }] : []),
     ...(showLores ? [{ id: 'lores' as const, label: 'Lores' }] : []),
-    // Livro de regras — só nos sistemas que têm um (hoje, Altherium).
+    // Livro de regras — só nos sistemas que têm um (hoje, Altherium e DaggerHeart).
     ...(hasRulebook(campaign.system) ? [{ id: 'livro' as const, label: 'Livro' }] : []),
   ]
 

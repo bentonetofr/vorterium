@@ -26,6 +26,8 @@ import type { CampaignWithRole } from '../../../shared/types'
 import '../../../shared/theme/toolPage.css'
 import './LibraryPage.css'
 import { Loader } from '../../../shared/components/Loader'
+import { useFeature } from '../../control/siteFeatures'
+import { DH_FEATURE } from '../../sheets/daggerheart/constants/daggerheart'
 
 // ────────────────────────────────────────────────────────
 // Biblioteca — uma estante (card em forma de livro) por campanha, mais a
@@ -93,6 +95,8 @@ export function LibraryPage() {
   const [loading, setLoading]     = useState(true)
   const [error, setError]         = useState<string | null>(null)
   const [params, setParams]       = useSearchParams()
+  // o livro de um sistema guardado no Painel de controle só aparece para quem já pode ver o sistema
+  const dhVisible = useFeature(DH_FEATURE).visible
 
   const load = useCallback(async () => {
     const [camps, list, released] = await Promise.all([getMyCampaigns(), listMyDocuments(), listMyReleasedDocuments()])
@@ -108,7 +112,7 @@ export function LibraryPage() {
   }, [load])
 
   const shelves = useMemo<Shelf[]>(() => {
-    const books = rulebookSystems()
+    const books = rulebookSystems().filter((b) => b.system !== 'daggerheart' || dhVisible)
     const rulebookItem = (b: (typeof books)[number]): ShelfItem => ({
       type: 'rulebook', key: RULEBOOK_PREFIX + b.system, system: b.system, title: b.title, subtitle: b.subtitle,
     })
@@ -140,7 +144,7 @@ export function LibraryPage() {
       ? [{ key: RULES_SHELF, name: 'Livros de regras', kicker: 'Vorterium', campaign: null, items: books.map(rulebookItem) }]
       : []
     return [...rules, ...campaignShelves]
-  }, [campaigns, docs, mesaDocs])
+  }, [campaigns, docs, mesaDocs, dhVisible])
 
   const shelf = shelves.find((s) => s.key === params.get('estante')) ?? null
   const item = shelf?.items.find((i) => i.key === params.get('doc')) ?? null

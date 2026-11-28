@@ -22,7 +22,7 @@ interface Rulebook {
    *  cada rolagem. Gerada com scripts/flatten-rulebook.py. O ?v= força baixar
    *  de novo quando o arquivo muda. */
   viewerUrl: string
-  /** Arquivo original, qualidade total (~36 MB) — pro "Baixar PDF". */
+  /** Arquivo original, qualidade total (~36 MB) — pro "Baixar PDF". (Livros grandes demais usam o mesmo arquivo do leitor.) */
   url:       string
 }
 
@@ -32,6 +32,14 @@ const RULEBOOKS: Partial<Record<CampaignSystem, Rulebook>> = {
     subtitle:  'Altherium · versão 2.0',
     viewerUrl: '/livros/altherium-livro-de-regras-2.0-leitor.pdf?v=1',
     url:       '/livros/altherium-livro-de-regras-2.0.pdf',
+  },
+  // O PDF oficial em português (Jambô, 259 MB) é só imagem e não cabe no site: este é uma versão leve (~48 MB, páginas reduzidas
+  // e recomprimidas, com os marcadores do sumário), gerada à parte. Serve tanto para ler quanto para baixar.
+  daggerheart: {
+    title:    'Livro Básico',
+    subtitle:  'Daggerheart · edição brasileira (Jambô)',
+    viewerUrl: '/livros/daggerheart-livro-basico-leitor.pdf?v=1',
+    url:       '/livros/daggerheart-livro-basico-leitor.pdf',
   },
 }
 
