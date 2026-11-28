@@ -89,6 +89,8 @@ export class DiceStage {
   private raf = 0
   private resizeObs: ResizeObserver
   private disposed = false
+  /** O navegador tirou o contexto WebGL deste palco: ele não serve mais (o palco guardado não é reaproveitado). */
+  private contextLost = false
   private idleMesh: THREE.Mesh | null = null
   private idleRay = new THREE.Raycaster()
 
@@ -112,8 +114,8 @@ export class DiceStage {
     el.style.pointerEvents = 'none'
     host.appendChild(el)
     // contexto perdido (o navegador tira de quem passa do limite): some, em vez de ficar um retângulo em branco por cima da tela
-    el.addEventListener('webglcontextlost', (e) => { e.preventDefault(); el.style.visibility = 'hidden' })
-    el.addEventListener('webglcontextrestored', () => { el.style.visibility = ''; this.render() })
+    el.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.contextLost = true; el.style.visibility = 'hidden' })
+    el.addEventListener('webglcontextrestored', () => { this.contextLost = false; el.style.visibility = ''; this.render() })
 
     const pmrem = new THREE.PMREMGenerator(this.renderer)
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
@@ -420,6 +422,31 @@ export class DiceStage {
       const edge = d.mesh.position.clone().add(new THREE.Vector3(DIE_RADIUS[d.mesh.userData.kind as DieKind] ?? 1, 0, 0)).project(this.camera)
       return { x: (p.x + 1) / 2 * w, y: (1 - p.y) / 2 * h, r: Math.abs(edge.x - p.x) / 2 * w }
     })
+  }
+
+  /** Serve para reaproveitar? (não foi destruído nem perdeu o contexto) */
+  get usable(): boolean { return !this.disposed && !this.contextLost }
+
+  /**
+   * Tira o palco da tela SEM destruí-lo: apaga os dados, para de desenhar e solta o elemento. Montar um palco novo (renderizador,
+   * mapa de ambiente, sombras) trava a página por uns 150 ms, e com vários jogadores rolando juntos isso se repetia a cada rolagem;
+   * o palco guardado volta com `attach` (ver stagePool.ts).
+   */
+  park(): void {
+    if (this.disposed) return
+    for (const t of this.throws) t.resolve()
+    this.clear()
+    this.resizeObs.disconnect()
+    this.renderer.domElement.remove()
+  }
+
+  /** Põe um palco guardado (`park`) de volta numa tela. */
+  attach(host: HTMLElement): void {
+    if (this.disposed) return
+    this.host = host
+    host.appendChild(this.renderer.domElement)
+    this.resizeObs.observe(host)
+    this.resize()
   }
 
   dispose(): void {
