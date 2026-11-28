@@ -1,11 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { confirmDialog } from '../../../shared/components/dialogs'
-import { endPromptCopy, setCampaignSession, useLiveSession } from '../services/liveSession'
+import { endPromptCopy, setCampaignSession, startPromptCopy, useLiveSession } from '../services/liveSession'
 
 // ────────────────────────────────────────────────────────
-// A pergunta ao mestre antes de a sessão fechar: "a sessão acabou?". O banco manda ask_end quando os jogadores foram saindo (a mesa deixou de
-// estar reunida) ou quando chegou o horário de término da sessão marcada. "Sim" encerra; "Não" segue aberta por mais 30 minutos e a pergunta
-// só volta depois disso. Fechar a janela sem escolher conta como "não" (o mais seguro: a sessão continua). Só o mestre vê.
+// As duas perguntas ao mestre sobre a sessão (só ele vê):
+//  • "A sessão começou?": quando 2 ou mais jogadores estão online com ele e a sessão está fechada (o banco manda ask_start). "Sim" abre a
+//    sessão; "Ainda não" (ou fechar a janela sem escolher) adia a pergunta por 30 minutos.
+//  • "A sessão acabou?": só depois de 6 horas de sessão aberta e quando não há mais ninguém ativo (o banco manda ask_end). "Sim" encerra;
+//    "Não" segue aberta e a pergunta só volta depois de 30 minutos. Fechar a janela sem escolher conta como "não" (o mais seguro).
 // ────────────────────────────────────────────────────────
 
 export function SessionEndPrompt({ campaignId }: { campaignId: string }) {
@@ -13,14 +15,18 @@ export function SessionEndPrompt({ campaignId }: { campaignId: string }) {
   const asking = useRef(false)
 
   useEffect(() => {
-    if (!s.askEnd || asking.current) return
+    if (asking.current) return
+    // a pergunta de começar vem primeiro (sessão fechada); a de acabar só existe com a sessão aberta, então nunca as duas juntas
+    const start = s.askStart
+    const end = !start && s.askEnd !== null
+    if (!start && !end) return
     asking.current = true
-    const copy = endPromptCopy(s.askEnd)
+    const copy = start ? startPromptCopy(s.playersOnline) : endPromptCopy('leaving')
     void confirmDialog({ title: copy.title, message: copy.message, confirmLabel: copy.yes, cancelLabel: copy.no })
-      .then((acabou) => setCampaignSession(campaignId, acabou ? 'close' : 'continue'))
+      .then((sim) => setCampaignSession(campaignId, start ? (sim ? 'open' : 'not_yet') : (sim ? 'close' : 'continue')))
       .catch(() => { /* sem resposta do banco: a pergunta volta no próximo estado */ })
       .finally(() => { asking.current = false })
-  }, [s.askEnd, campaignId])
+  }, [s.askStart, s.askEnd, s.playersOnline, campaignId])
 
   return null
 }

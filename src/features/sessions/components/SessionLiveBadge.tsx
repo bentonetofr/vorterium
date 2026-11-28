@@ -5,15 +5,16 @@ import { formatStart } from '../utils/sessionTime'
 import './SessionLiveBadge.css'
 
 // ────────────────────────────────────────────────────────
-// O selo "Sessão aberta" do cabeçalho da campanha. A sessão só abre com o mestre ativo: ele abre ou encerra pelo botão, e o site também
-// reconhece sozinho (horário marcado, ou pelo menos a metade dos jogadores online). Jogador vê o selo, mas não tem botão.
+// O selo "Sessão aberta" do cabeçalho da campanha. A sessão só abre com o mestre ativo: ele abre ou encerra pelo botão, responde "a sessão
+// começou?" (que o site pergunta quando 2 ou mais jogadores estão online) ou ela abre no horário marcado. Depois de aberta só fecha sozinha
+// passadas 6 horas, sem ninguém ativo. Jogador vê o selo, mas não tem botão.
 // ────────────────────────────────────────────────────────
 
 const WHY: Record<SessionReason, { label: string; tip: string }> = {
-  manual: { label: 'aberta pelo mestre', tip: 'O mestre abriu a sessão' },
+  manual: { label: 'aberta pelo mestre', tip: 'O mestre abriu a sessão (ela só fecha sozinha depois de 6 horas)' },
   scheduled: { label: 'horário marcado', tip: 'No horário marcado da sessão' },
-  together: { label: 'mesa reunida', tip: 'O mestre e pelo menos a metade dos jogadores estão online' },
-  ending: { label: 'encerrando?', tip: 'A mesa deixou de estar reunida e o mestre ainda não confirmou o fim da sessão' },
+  together: { label: 'mesa reunida', tip: 'A sessão passou de 6 horas e ainda há jogador ativo' },
+  ending: { label: 'encerrando?', tip: 'A sessão passou de 6 horas, não há mais ninguém ativo e o mestre ainda não confirmou o fim' },
 }
 
 export function SessionLiveBadge({ campaignId, isMaster = false }: { campaignId: string; isMaster?: boolean }) {
@@ -30,7 +31,7 @@ export function SessionLiveBadge({ campaignId, isMaster = false }: { campaignId:
 
   const need = playersNeeded(s.playersTotal)
   const why = closedReason(s)
-  const crowd = s.playersTotal > 0 ? ` Jogadores online: ${s.playersOnline} de ${s.playersTotal} (a mesa conta como reunida com ${need}).` : ''
+  const crowd = s.playersTotal > 0 ? ` Jogadores online: ${s.playersOnline} de ${s.playersTotal} (o site pergunta ao mestre se a sessão começou com ${need} online).` : ''
 
   if (s.open && s.reason) {
     return (
@@ -57,7 +58,7 @@ export function SessionLiveBadge({ campaignId, isMaster = false }: { campaignId:
   if (isMaster) {
     return (
       <span className="live-wrap">
-        <span className="live-badge live-badge--closed" title={`A sessão abre sozinha no horário marcado ou quando pelo menos a metade dos jogadores estiver online com você.${crowd}`}>
+        <span className="live-badge live-badge--closed" title={`A sessão abre no horário marcado, ou quando você confirma que começou (o site pergunta quando 2 ou mais jogadores estão online com você).${crowd}`}>
           {s.override === 'closed' ? 'Sessão encerrada' : 'Sessão fechada'}
           {why && s.override !== 'closed' && <small>{why}</small>}
           {s.nextAt && <small>próxima: {formatStart(s.nextAt)}</small>}
@@ -70,7 +71,7 @@ export function SessionLiveBadge({ campaignId, isMaster = false }: { campaignId:
 
   // jogador: o selo fica sempre, pra ele saber em que pé está (fechada, e por quê)
   return (
-    <span className="live-badge live-badge--closed" title={`Só o mestre abre a sessão. Ela abre quando o mestre está online e pelo menos a metade dos jogadores também (ou no horário marcado).${crowd} As rolagens só contam pras conquistas com a sessão aberta.`}>
+    <span className="live-badge live-badge--closed" title={`Só o mestre abre a sessão: ela abre quando ele confirma que começou (o site pergunta quando 2 ou mais jogadores estão online com ele) ou no horário marcado.${crowd} As rolagens só contam pras conquistas com a sessão aberta.`}>
       Sessão fechada
       {why && <small>{why}</small>}
       {s.nextAt && <small>próxima: {formatStart(s.nextAt)}</small>}
