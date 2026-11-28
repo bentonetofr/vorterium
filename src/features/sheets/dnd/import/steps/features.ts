@@ -118,6 +118,7 @@ function texts(c: Ctx): void {
     if (dest === 'history') history.push(`${label}\n${text}`)
     else if (dest === 'notes') notes.push(`${label}\n${text}`)
   }
+  if (t.backstory) place('dest:backstory', 'Onde coloco a "História do personagem"?', 'História do personagem (PDF)', t.backstory)
   if (t.appearance) place('dest:appearance', 'Onde coloco o texto de "Aparência do personagem"?', 'Aparência / anotações do PDF', t.appearance)
   const physical = [bio.age && `Idade: ${bio.age}`, bio.height && `Altura: ${bio.height}`, bio.weight && `Peso: ${bio.weight}`, bio.eyes && `Olhos: ${bio.eyes}`, bio.skin && `Pele: ${bio.skin}`, bio.hair && `Cabelo: ${bio.hair}`, bio.faction && `Facção: ${bio.faction}`].filter(Boolean).join(' · ')
   if (physical) place('dest:bio', 'Onde coloco a idade, a altura e os outros dados físicos?', 'Dados do personagem', physical)

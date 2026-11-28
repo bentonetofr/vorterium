@@ -64,7 +64,7 @@ function skills(c: Ctx): void {
 // ── Armaduras, armas, ferramentas e idiomas ─────────────
 
 /** Os idiomas do livro, para escrever o nome certo ("Comun" → "Comum"). */
-const LANGUAGES = ['Comum', 'Anão', 'Élfico', 'Gigante', 'Gnômico', 'Goblin', 'Halfling', 'Orc', 'Abissal', 'Celestial', 'Dracônico', 'Língua Profunda', 'Infernal', 'Primordial', 'Silvestre', 'Subcomum']
+export const LANGUAGES = ['Comum', 'Anão', 'Élfico', 'Gigante', 'Gnômico', 'Goblin', 'Halfling', 'Orc', 'Abissal', 'Celestial', 'Dracônico', 'Língua Profunda', 'Infernal', 'Primordial', 'Silvestre', 'Subcomum']
 
 function tokens(text: string): string[] {
   return text.split(/[,;\n]|\s+e\s+/i).map((t) => t.replace(/[.]+$/, '').trim()).filter(Boolean)

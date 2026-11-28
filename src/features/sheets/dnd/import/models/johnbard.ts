@@ -111,7 +111,7 @@ export function readJohnBard(fields: readonly PdfField[]): SheetRead {
     },
     texts: {
       feats: text('Feats'), racialTraits: text('Racial Traits'), classFeatures: text('Class Features'), backgroundFeature: text('Background Feature'),
-      additionalFeatures: text('Additional Features & Traits'), appearance: text('Character Appearance'),
+      additionalFeatures: text('Additional Features & Traits'), appearance: text('Character Appearance'), backstory: '',
       equipment: text('Treasure 1'), equipment2: text('Treasure 2'), allies: text('Allies & Organizations 1'),
       personality: text('Personality Traits'), ideals: text('Ideals'), bonds: text('Bonds'), flaws: text('Flaws'), madness: text('Madness Flaws'),
     },

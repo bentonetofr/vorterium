@@ -119,7 +119,7 @@ export function DndImportWizard({ sheet, data, saveSheet, lock, onClose }: Props
         {stage === 'pick' && (
           <div className="dimp__card">
             <h3 className="dimp__title">Escolha o PDF da ficha</h3>
-            <p className="dimp__body">O sistema lê o arquivo aqui no seu computador (ele não é enviado a lugar nenhum), faz algumas perguntas quando não tiver certeza de onde algo vai e só grava depois que você confirmar o resumo. Funciona com a ficha preenchível <strong>JohnBard.com DnD 5e CS</strong>, em português ou inglês.</p>
+            <p className="dimp__body">O sistema lê o arquivo aqui no seu computador (ele não é enviado a lugar nenhum), faz algumas perguntas quando não tiver certeza de onde algo vai e só grava depois que você confirmar o resumo. Funciona com a ficha preenchível <strong>JohnBard.com DnD 5e CS</strong> (português ou inglês) e com a <strong>ficha oficial de 3 páginas em português</strong>.</p>
             <div className={`dimp__drop${over ? ' is-over' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)} onDrop={onDrop}>
               <button type="button" className="dimp__go" onClick={() => fileRef.current?.click()}>Escolher o PDF</button>
               <span>ou arraste o arquivo para cá</span>

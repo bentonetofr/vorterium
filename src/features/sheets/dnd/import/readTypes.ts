@@ -70,7 +70,7 @@ export interface SheetRead {
   /** Textos livres, do jeito que estão no PDF. */
   texts: {
     feats: string; racialTraits: string; classFeatures: string; backgroundFeature: string; additionalFeatures: string
-    appearance: string; equipment: string; equipment2: string; allies: string
+    appearance: string; backstory: string; equipment: string; equipment2: string; allies: string
     personality: string; ideals: string; bonds: string; flaws: string; madness: string
   }
   bio: { age: string; height: string; weight: string; eyes: string; skin: string; hair: string; faction: string }

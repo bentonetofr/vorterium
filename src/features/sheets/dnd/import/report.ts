@@ -1,4 +1,5 @@
 import { johnBardMatch } from './models/johnbard'
+import { oficialPtMatch } from './models/oficialPt'
 import type { PdfFieldsRead } from './pdfFields'
 
 // ────────────────────────────────────────────────────────
@@ -16,7 +17,8 @@ export function buildPdfReport(read: PdfFieldsRead | null, reason: string): stri
     return lines.join('\n')
   }
   const m = johnBardMatch(read.fields)
-  lines.push(`Páginas: ${read.pageCount} · Campos de formulário: ${read.fields.length} · Campos-chave do modelo JohnBard 1.4 encontrados: ${m.found} de ${m.total}`)
+  const o = oficialPtMatch(read.fields)
+  lines.push(`Páginas: ${read.pageCount} · Campos de formulário: ${read.fields.length} · Campos-chave do modelo JohnBard 1.4 encontrados: ${m.found} de ${m.total} · da ficha oficial em português: ${o.found} de ${o.total}`)
   const byPage = new Map<number, string[]>()
   for (const f of read.fields.slice(0, MAX_NAMES)) {
     const list = byPage.get(f.page) ?? []
