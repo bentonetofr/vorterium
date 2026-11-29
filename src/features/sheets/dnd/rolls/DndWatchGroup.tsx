@@ -9,6 +9,7 @@ import { groupRows, groupSummary, spreadTags, watchedCheck, type GroupRow } from
 import '../components/DndSheet.css'
 import '../components/DndMotion.css'
 import './DndRolls.css'
+import './DndRollsBook.css'
 
 // ────────────────────────────────────────────────────────
 // Vários jogadores rolando o mesmo tipo de teste ao mesmo tempo (o mestre pediu um teste para a mesa): em vez de um painel 3D novo

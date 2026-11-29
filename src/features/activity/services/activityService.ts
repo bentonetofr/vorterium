@@ -1,4 +1,5 @@
 import { supabase, uniqueChannel } from '../../../shared/lib/supabase'
+import { createRevealScope } from '../../dice/utils/reveal'
 import type { CampaignActivity, CampaignPresenceRecord } from '../../../shared/types'
 
 // ────────────────────────────────────────────────────────
@@ -465,6 +466,8 @@ export function subscribeToNewRollsGlobally(
   currentUserId: string,
   onRoll: (rollId: string) => void,
 ): () => void {
+  // o aviso traz o resultado: espera o dado de quem rolou parar (dice3d/timing.ts)
+  const reveal = createRevealScope()
   const channel = supabase
     .channel(uniqueChannel('global-dice-notifications'))
     .on(
@@ -474,12 +477,12 @@ export function subscribeToNewRollsGlobally(
         const row = payload.new as { id: string; user_id: string; is_private: boolean }
         if (row.user_id === currentUserId) return
         if (row.is_private) return
-        onRoll(row.id)
+        reveal.later(() => onRoll(row.id))
       },
     )
     .subscribe()
 
-  return () => { supabase.removeChannel(channel) }
+  return () => { reveal.cancelAll(); supabase.removeChannel(channel) }
 }
 
 /**

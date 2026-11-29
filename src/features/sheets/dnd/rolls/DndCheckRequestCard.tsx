@@ -13,6 +13,7 @@ import { judge } from './checkModel'
 import '../components/DndSheet.css'
 import '../components/DndMotion.css'
 import './DndRolls.css'
+import './DndRollsBook.css'
 
 // ────────────────────────────────────────────────────────
 // Mestre: um botão "Pedir teste" no topo da lista de fichas. Ele abre uma

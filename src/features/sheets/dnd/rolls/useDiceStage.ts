@@ -20,13 +20,43 @@ export function useDiceStage(host: RefObject<HTMLElement | null>, style: ThrowSt
     if (!enabled) { setStage(null); return }
     let alive = true
     let release: (() => void) | null = null
-    void Promise.all([import('../../../dice3d/DiceStage'), import('../../../dice3d/stagePool')]).then(([m, pool]) => {
-      if (!alive || !host.current) return
-      if (!m.diceStageSupported()) { setSimple(true); return }
-      // o palco vem do reaproveitamento (stagePool.ts): montar um novo a cada painel travava a página quando vários jogadores rolavam juntos
-      try { const lease = pool.leaseStage(host.current, style); release = lease.release; setStage(lease.stage) } catch { setSimple(true) }
-    }).catch(() => { if (alive) setSimple(true) })
-    return () => { alive = false; release?.() }
+    let timer = 0
+
+    // Pega um palco. Só cai no modo simples (só o número) quando o aparelho realmente não tem WebGL ou pediu menos movimento:
+    // se faltou contexto na hora (o navegador só aguenta uns 16), tenta de novo depois de soltar os palcos guardados, e se o
+    // navegador derrubar o contexto do palco em uso, troca por um novo em vez de deixar a mesa vazia.
+    const acquire = (attempt: number) => {
+      void Promise.all([import('../../../dice3d/DiceStage'), import('../../../dice3d/stagePool')]).then(([m, pool]) => {
+        if (!alive || !host.current) return
+        if (!m.diceMotionAllowed()) { setSimple(true); return }
+        try {
+          const lease = pool.leaseStage(host.current, style)
+          release = lease.release
+          setSimple(false)
+          setStage(lease.stage)
+          lease.stage.onContextLost = () => {
+            // dá um instante para o navegador devolver o contexto sozinho; se não voltar, troca o palco
+            window.clearTimeout(timer)
+            timer = window.setTimeout(() => {
+              if (!alive || lease.stage.usable) return
+              lease.release()
+              release = null
+              setStage(null)
+              acquire(0)
+            }, 400)
+          }
+        } catch {
+          if (attempt < 4) { window.clearTimeout(timer); timer = window.setTimeout(() => acquire(attempt + 1), 400 * (attempt + 1)); return }
+          setSimple(true)
+        }
+      }).catch(() => {
+        if (!alive) return
+        if (attempt < 2) { window.clearTimeout(timer); timer = window.setTimeout(() => acquire(attempt + 1), 800); return }
+        setSimple(true)
+      })
+    }
+    acquire(0)
+    return () => { alive = false; window.clearTimeout(timer); release?.() }
   }, [host, style, enabled])
 
   return { stage, simple }

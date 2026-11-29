@@ -14,6 +14,7 @@ import '../components/DndSheet.css'
 import '../components/DndMotion.css'
 import './DndRolls.css'
 import './DndDiceWindow.css'
+import './DndRollsBook.css'
 
 // ────────────────────────────────────────────────────────
 // O cartão de dados das campanhas de D&D: abre no centro da tela ao clicar na

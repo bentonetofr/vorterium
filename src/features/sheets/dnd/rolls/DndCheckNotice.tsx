@@ -10,6 +10,7 @@ import { dismiss, isDismissed, isSheetListening, requestOpen } from './checkRequ
 import '../components/DndSheet.css'
 import '../components/DndMotion.css'
 import './DndRolls.css'
+import './DndRollsBook.css'
 
 // ────────────────────────────────────────────────────────
 // Aviso de pedido de teste para o jogador que não está com a ficha aberta:

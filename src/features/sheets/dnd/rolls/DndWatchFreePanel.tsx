@@ -8,6 +8,7 @@ import { useDiceStage } from './useDiceStage'
 import '../components/DndSheet.css'
 import '../components/DndMotion.css'
 import './DndRolls.css'
+import './DndRollsBook.css'
 
 // ────────────────────────────────────────────────────────
 // O cartão de uma rolagem que não é teste (dano, dado de vida, rolagem livre):

@@ -2,6 +2,7 @@ import { supabase, uniqueChannel } from '../../../shared/lib/supabase'
 import { logActivity } from '../../activity/services/activityService'
 import { forcedDie, markForcedRoll, resetForceUsed, takeForceUsed } from '../../owner/ownerTools'
 import { noteRoll } from '../../collection/collectionService'
+import { createRevealScope } from '../utils/reveal'
 import type { DiceRoll, DiceRollContext, DiceRollWithProfile, DieType, RollBreakdownItem, RollMode } from '../../../shared/types'
 
 // ────────────────────────────────────────────────────────
@@ -365,7 +366,8 @@ export async function recordRoll(
   // Rolagem privada não gera rastro na aba Atividade — nem pro autor, nem pro mestre.
   if (!isPrivate) {
     const what = roll.roll_label ? `${roll.roll_label} (${roll.formula ?? roll.die_type})` : (roll.formula ?? roll.die_type)
-    logActivity(campaignId, 'dice_rolled', `Rolagem registrada: ${what}, resultado ${roll.result}.`)
+    // o rastro traz o resultado: só sai depois de o dado de quem rolou parar (os outros veem a atividade e o sino)
+    createRevealScope().later(() => logActivity(campaignId, 'dice_rolled', `Rolagem registrada: ${what}, resultado ${roll.result}.`))
   }
   return roll
 }
@@ -518,14 +520,16 @@ export function subscribeToRolls(
   campaignId: string,
   onInsert: (row: DiceRoll) => void,
 ): () => void {
+  // a rolagem chega ao banco antes de o dado de quem rolou parar: espera ele parar (dice3d/timing.ts)
+  const reveal = createRevealScope()
   const channel = supabase
     .channel(uniqueChannel(`dice_rolls:${campaignId}`))
     .on(
       'postgres_changes',
       { event: 'INSERT', schema: 'public', table: 'dice_rolls', filter: `campaign_id=eq.${campaignId}` },
-      (payload) => onInsert(payload.new as DiceRoll),
+      (payload) => reveal.later(() => onInsert(payload.new as DiceRoll)),
     )
     .subscribe()
 
-  return () => { supabase.removeChannel(channel) }
+  return () => { reveal.cancelAll(); supabase.removeChannel(channel) }
 }

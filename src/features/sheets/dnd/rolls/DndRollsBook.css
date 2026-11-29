@@ -1,0 +1,164 @@
+/* ═══════════════════════════════════════════════════════
+   Os painéis de rolagem no mesmo jeito da ficha (DndBook.css): fundo escuro quente em vez do roxo, "tinta" cor de pergaminho no lugar
+   do dourado, molduras de linha dupla, letras de livro (Cinzel nos rótulos e números, EB Garamond nos textos) e o vermelho do D&D
+   como cor de destaque. É uma camada por cima de DndRolls.css e DndDiceWindow.css: só troca cores, molduras e fontes, nada muda de
+   lugar. As cores vêm de variáveis próprias para funcionar também fora da ficha (os painéis aparecem no site todo).
+   ═══════════════════════════════════════════════════════ */
+
+.dcp, .dcnotice, .dcq, .ddw {
+  --dsb-title: 'Cinzel', 'Fraunces', Georgia, serif;
+  --dsb-text: 'EB Garamond', Georgia, 'Times New Roman', serif;
+  --dsb-band: #0f0d10;
+  --dsb-paper: #1c1a1e;
+  --dsb-paper2: #26232a;
+  --dsb-field: #131114;
+  --dsb-hover: #302c34;
+  --dsb-ink: #efe6d2;
+  --dsb-soft: #b3a892;
+  --dsb-line: #4f4755;
+  --dsb-gold: #e6c97a;
+  --dsb-bad: #ee6a70;
+  --font-display: var(--dsb-title);
+  --font-label: var(--dsb-title);
+}
+
+/* ── Cartão do teste ── */
+.dcp {
+  background: radial-gradient(ellipse at 50% 0%, rgba(217, 54, 62, 0.10), transparent 60%), linear-gradient(180deg, var(--dsb-paper2), var(--dsb-band));
+  border: 1px solid var(--dsb-line); border-radius: 18px;
+  box-shadow: 0 0 0 3px var(--dsb-band), 0 0 0 4px var(--dsb-line), 0 30px 80px rgba(0, 0, 0, 0.7);
+  font-family: var(--dsb-text);
+}
+.dcp__close { background: var(--dsb-paper2); border: 1px solid var(--dsb-line); color: var(--dsb-ink); }
+.dcp__close:hover { border-color: var(--dsh-accent, #d9363e); }
+
+/* a moldura do palco: a janela em arco, de linha dupla, com a mesa de dados escura por dentro */
+.dcp__frame {
+  background: radial-gradient(circle at 50% 55%, #2d2832, #141216 74%);
+  border: 1px solid var(--dsb-line);
+  box-shadow: inset 0 0 0 3px var(--dsb-paper), inset 0 0 0 4px var(--dsb-line), inset 0 0 60px rgba(0, 0, 0, 0.55);
+}
+.dcp__frame::before, .dcp__frame::after { background: linear-gradient(90deg, transparent, var(--dsb-soft)); opacity: 0.55; }
+
+.dcp__dc small { color: var(--dsb-soft); }
+.dcp__dc strong { color: var(--dsb-ink); text-shadow: 0 0 18px rgba(230, 201, 122, 0.25); }
+.dcp__dc strong.is-hidden { color: var(--dsb-soft); }
+.dcp__title { color: var(--dsb-ink); letter-spacing: 0.06em; }
+.dcp__title span { color: var(--dsb-soft); }
+.dcp__simple { color: var(--dsb-ink); text-shadow: 0 0 30px rgba(230, 201, 122, 0.3); }
+.dcp__stage:focus-visible { outline-color: var(--dsb-ink); }
+
+/* o recado em cima da mesa */
+.dcp__hint {
+  max-width: calc(100% - 28px); white-space: normal; text-align: center; line-height: 1.25;
+  font-family: var(--dsb-title); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dsb-ink);
+  background: var(--dsb-paper); border: 1px solid var(--dsb-line); box-shadow: 0 0 0 2px var(--dsb-band), 0 0 0 3px var(--dsb-line);
+}
+@keyframes dcp-pulse { 50% { box-shadow: 0 0 0 2px var(--dsb-band), 0 0 0 3px var(--dsh-accent, #d9363e), 0 0 18px rgba(217, 54, 62, 0.3); } }
+
+/* o resultado */
+.dcp__natural { color: var(--dsb-soft); font-size: 16px; }
+.dcp__natural strong, .dcp__total strong, .dcp__bonus strong { color: var(--dsb-ink); }
+.dcp__total { color: var(--dsb-soft); }
+.dcp__bonus { color: var(--dsb-ink); }
+.dcp__outcome--success { color: var(--dsb-gold); text-shadow: 0 0 22px rgba(230, 201, 122, 0.4); }
+.dcp__outcome--failure { color: var(--dsb-bad); text-shadow: 0 0 22px rgba(238, 106, 112, 0.4); }
+.dcp__critlabel { color: var(--dsb-gold); }
+.dcp__critlabel--bad { color: var(--dsb-bad); }
+.dcp__rollnote { color: var(--dsb-soft); font-size: 15px; }
+.dcp.is-success .dcp__frame, .dcp--watch.is-success .dcp__frame { border-color: var(--dsb-gold); }
+.dcp.is-failure .dcp__frame, .dcp--watch.is-failure .dcp__frame { border-color: var(--dsb-bad); }
+
+/* ── Fichas pequenas (bônus, reações) e campos ── */
+.dcp__tile {
+  background: var(--dsb-paper2); border: 1.5px solid var(--dsb-line); border-radius: 12px;
+  box-shadow: 0 0 0 2px var(--dsb-paper), 0 0 0 3px var(--dsb-line);
+}
+.dcp__tile-value, .dcp__tile-label { color: var(--dsb-ink); }
+.dcp__tile-badge {
+  color: #2a2115; background: radial-gradient(circle at 35% 30%, #fbf1d6, #c5b48b 72%); border: 2px solid var(--dsb-band); box-shadow: 0 0 0 1px var(--dsb-line);
+}
+.dcp__tile--reaction .dcp__tile-badge { color: #fff; background: radial-gradient(circle at 35% 30%, #ff8a90, var(--dsh-accent, #d9363e) 72%); }
+.dcp__situ-label { color: var(--dsb-soft); }
+.dcp__situ-input { color: var(--dsb-ink); background: var(--dsb-field); border: 1.5px solid var(--dsb-line); border-radius: 8px; }
+.dcp__situ-input:focus { border-color: var(--dsh-accent, #d9363e); }
+.dcp__nodcnote { color: var(--dsb-soft); }
+
+/* ── Cartão dos outros jogadores (antes azul): a mesma moldura, com uma etiqueta no alto dizendo quem rola ── */
+.dcp--watch { border-color: var(--dsb-line); box-shadow: 0 0 0 3px var(--dsb-band), 0 0 0 4px var(--dsb-line), 0 30px 80px rgba(0, 0, 0, 0.7); }
+.dcp--watch .dcp__frame { border-color: var(--dsb-line); }
+.dcp--watch .dcp__hint { border-color: var(--dsb-line); }
+.dwatch { background: rgba(8, 6, 9, 0.4); }
+.dcp__watchtag {
+  font-family: var(--dsb-title); color: var(--dsb-ink); background: var(--dsb-paper); border: 1px solid var(--dsb-line);
+  box-shadow: 0 0 0 2px var(--dsb-band), 0 0 0 3px var(--dsb-line);
+}
+/* a bolinha vermelha que pulsa (o símbolo de letra não existe na fonte de livro e aparecia como um quadrado) */
+.dcp__watchtag > span:first-child { display: inline-block; width: 8px; height: 8px; overflow: hidden; font-size: 0; border-radius: 50%; background: var(--dsh-accent, #d9363e); }
+
+/* ── Aviso de pedido de teste ── */
+.dcnotice {
+  background: radial-gradient(ellipse at 50% 0%, rgba(217, 54, 62, 0.12), transparent 70%), linear-gradient(180deg, var(--dsb-paper2), var(--dsb-band));
+  border: 1px solid var(--dsb-line); border-radius: 14px; box-shadow: 0 0 0 3px var(--dsb-band), 0 0 0 4px var(--dsb-line), 0 18px 50px rgba(0, 0, 0, 0.6);
+}
+.dcnotice__kicker { color: var(--dsb-soft); }
+.dcnotice__label { color: var(--dsb-ink); }
+.dcnotice__label span { font-family: var(--dsb-text); font-size: 16px; color: var(--dsb-soft); }
+
+/* ── Mestre: pedir teste ── */
+.dcq {
+  background: var(--dsb-paper); border: 1px solid var(--dsb-line); border-radius: 12px;
+  box-shadow: inset 0 0 0 3px var(--dsb-paper), inset 0 0 0 4px var(--dsb-line);
+}
+.dcq__title { color: var(--dsb-ink); letter-spacing: 0.05em; }
+.dcq__hint { color: var(--dsb-soft); }
+.dcq__req { background: var(--dsb-paper2); border: 1px solid var(--dsb-line); border-left: 3px solid var(--dsh-accent, #d9363e); border-radius: 8px; }
+.dcq__req-head strong { color: var(--dsb-ink); }
+.dcq__answer { background: rgba(239, 230, 210, 0.04); color: var(--dsb-soft); }
+.dcq__answer.is-success { background: rgba(230, 201, 122, 0.09); }
+.dcq__answer.is-failure { background: rgba(238, 106, 112, 0.09); }
+.dcq__answer-total strong { color: var(--dsb-ink); }
+.dcq__answer.is-success em { color: var(--dsb-gold); }
+.dcq__answer.is-failure em { color: var(--dsb-bad); }
+
+/* ── Rolagem em grupo ── */
+.dcp--group .dcp__frame { border-radius: 14px; }
+.dgrp__table { background: radial-gradient(circle at 50% 55%, #2d2832, #141216 78%); border: 1px solid var(--dsb-line); box-shadow: inset 0 0 0 3px var(--dsb-paper), inset 0 0 0 4px var(--dsb-line); border-radius: 12px; }
+.dgrp__tag { color: var(--dsb-ink); background: var(--dsb-band); border: 1px solid var(--dsb-line); }
+.dgrp__tag.is-success { color: var(--dsb-gold); border-color: var(--dsb-gold); }
+.dgrp__tag.is-failure { color: var(--dsb-bad); border-color: var(--dsb-bad); }
+.dgrp__summary { color: var(--dsb-soft); }
+.dgrp__summary .is-success { color: var(--dsb-gold); }
+.dgrp__summary .is-failure { color: var(--dsb-bad); }
+.dgrp__row { background: var(--dsb-paper2); border: 1px solid var(--dsb-line); border-left-width: 3px; border-radius: 8px; }
+.dgrp__row.is-success { border-left-color: var(--dsb-gold); }
+.dgrp__row.is-failure { border-left-color: var(--dsb-bad); }
+.dgrp__who b { color: var(--dsb-ink); font-family: var(--dsb-title); font-size: 14px; letter-spacing: 0.03em; }
+.dgrp__who small { color: var(--dsb-soft); font-family: var(--dsb-text); font-size: 13px; }
+.dgrp__d20 { color: var(--dsb-soft); font-family: var(--dsb-text); font-size: 15px; }
+.dgrp__d20 b { color: var(--dsb-ink); }
+.dgrp__crit { color: var(--dsb-gold); }
+.dgrp__crit--bad { color: var(--dsb-bad); }
+.dgrp__total { color: var(--dsb-ink); }
+.dgrp__out { color: var(--dsb-soft); }
+.dgrp__out.is-success { color: var(--dsb-gold); }
+.dgrp__out.is-failure { color: var(--dsb-bad); }
+.dgrp__list { scrollbar-width: thin; scrollbar-color: var(--dsb-line) transparent; }
+
+/* ── Cartão de dados (botão de dados): abas, vitrine, rolador ── */
+.ddw { --ddw-bone: var(--dsb-ink); --ddw-bone-dim: var(--dsb-soft); --ddw-gold: var(--dsb-gold); font-family: var(--dsb-text); }
+.ddw__tabs { border-bottom-color: var(--dsb-line); }
+.ddw__tab { font-family: var(--dsb-title); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dsb-soft); }
+.ddw__tab:hover, .ddw__tab.is-on { color: var(--dsb-ink); }
+.ddw-vitrine__intro { color: var(--dsb-soft); font-size: 16px; }
+.ddw-skin {
+  background: radial-gradient(ellipse at 50% 34%, rgba(239, 230, 210, 0.06), transparent 62%), linear-gradient(180deg, var(--dsb-paper2), var(--dsb-band));
+  border: 1.5px solid var(--dsb-line); border-radius: 12px;
+}
+.ddw-skin.is-on { border-color: var(--dsb-gold); box-shadow: 0 0 0 2px var(--dsb-band), 0 0 0 3px var(--dsb-gold); }
+.ddw-skin__name { color: var(--dsb-ink); letter-spacing: 0.04em; }
+.ddw-skin__state { color: var(--dsb-soft); }
+.ddw-skin.is-on .ddw-skin__state { color: var(--dsb-gold); }
+.dcp--hub .dice-history { border-left-color: var(--dsb-line); }
+
+@media (prefers-reduced-motion: reduce) { .dcp__hint { animation: none; } }

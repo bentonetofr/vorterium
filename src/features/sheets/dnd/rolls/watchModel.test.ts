@@ -54,9 +54,9 @@ describe('rolagem em grupo (vários jogadores ao mesmo tempo)', () => {
   const names: Record<string, string> = { a: 'Ana', b: 'Beto', c: 'Caio', d: 'Duda' }
   const playerOf = (r: DiceRoll) => names[r.user_id] ?? 'Alguém'
 
-  it('com poucos testes esperando, mostra um de cada vez, como sempre', () => {
-    const q = [check('1', 'a', 10, 14), check('2', 'b', 12, 16)]
-    expect(takeNext(q)).toEqual({ shown: [q[0]], rest: [q[1]] })
+  it('com um teste só esperando, mostra ele sozinho, como sempre', () => {
+    const q = [check('1', 'a', 10, 14)]
+    expect(takeNext(q)).toEqual({ shown: [q[0]], rest: [] })
     expect(takeNext([])).toEqual({ shown: [], rest: [] })
   })
 
@@ -72,8 +72,10 @@ describe('rolagem em grupo (vários jogadores ao mesmo tempo)', () => {
     const out = takeNext(q)
     expect(out.shown.map((r) => r.id)).toEqual(['1', '2', '3'])
     expect(out.rest.map((r) => r.id)).toEqual(['d1', 'd2'])
-    // com um dano e só 2 testes: nada de grupo, vai a primeira rolagem da fila
-    expect(takeNext([damage('d1'), check('1', 'a', 10, 14), check('2', 'b', 12, 16)]).shown.map((r) => r.id)).toEqual(['d1'])
+    // com um dano e só 1 teste: nada de grupo, vai a primeira rolagem da fila
+    expect(takeNext([damage('d1'), check('1', 'a', 10, 14)]).shown.map((r) => r.id)).toEqual(['d1'])
+    // com 2 testes juntos já é grupo, e o dano espera
+    expect(takeNext([damage('d1'), check('1', 'a', 10, 14), check('2', 'b', 12, 16)]).shown.map((r) => r.id)).toEqual(['1', '2'])
   })
 
   it(`o grupo tem no máximo ${GROUP_MAX}; o resto vem na rodada seguinte`, () => {

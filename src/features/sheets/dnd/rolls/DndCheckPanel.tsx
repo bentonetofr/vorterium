@@ -12,6 +12,7 @@ import { useDiceStage } from './useDiceStage'
 import '../components/DndSheet.css'
 import '../components/DndMotion.css'
 import './DndRolls.css'
+import './DndRollsBook.css'
 
 // ────────────────────────────────────────────────────────
 // Painel de teste no estilo Baldur's Gate 3: a CD no topo, o d20 flutuando

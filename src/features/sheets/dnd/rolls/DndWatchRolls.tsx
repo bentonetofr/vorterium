@@ -12,7 +12,7 @@ import { DndWatchGroup } from './DndWatchGroup'
 import { DndWatchMini } from './DndWatchMini'
 import { DndWatchPanel } from './DndWatchPanel'
 import { useRollBusy } from './rollActivity'
-import { isCheckRoll, takeNext } from './watchModel'
+import { GATHER_MS, GROUP_MAX, isCheckRoll, takeNext } from './watchModel'
 
 // ────────────────────────────────────────────────────────
 // As rolagens dos outros jogadores, vistas por quem não rolou, nas campanhas
@@ -68,11 +68,17 @@ function WatchInner({ campaignId, userId }: { campaignId: string; userId: string
   }, [busy, active])
 
   // nada na tela e a pessoa não está rolando: puxa da fila (vários testes esperando viram um grupo)
+  // Espera um instante depois da última rolagem que chegou: os jogadores que rolaram juntos chegam em fila, uma logo atrás da outra, e abrem num grupo só (com a mesa cheia, abre já).
   useEffect(() => {
     if (simple || active || busy || queue.length === 0) return
-    const next = takeNext(queue)
-    setActive(next.shown)
-    setQueue(next.rest)
+    const open = () => {
+      const next = takeNext(queue)
+      setActive(next.shown)
+      setQueue(next.rest)
+    }
+    if (queue.length >= GROUP_MAX) { open(); return }
+    const t = setTimeout(open, GATHER_MS)
+    return () => clearTimeout(t)
   }, [simple, active, busy, queue])
 
   if (simple) return minis.length > 0 ? <DndWatchMini rolls={minis} playerOf={playerOf} onDone={dropMini} /> : null

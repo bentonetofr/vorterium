@@ -30,7 +30,13 @@ export function leaseStage(host: HTMLElement, style: ThrowStyle): StageLease {
     parked.delete(style)
     if (hit.stage.usable) { stage = hit.stage; stage.attach(host) } else hit.stage.dispose()
   }
-  if (!stage) stage = new DiceStage(host, style)
+  if (!stage) {
+    try { stage = new DiceStage(host, style) } catch {
+      // sem contexto WebGL livre: solta os palcos guardados (que só estavam esperando) e tenta de novo
+      disposeParkedStages()
+      stage = new DiceStage(host, style)
+    }
+  }
   const mine = stage
   let released = false
   return {

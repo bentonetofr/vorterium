@@ -65,7 +65,9 @@ export function watchedCheck(roll: DiceRoll): WatchedCheck {
 // só, com a lista de resultados (DndWatchGroup).
 
 /** A partir de quantos testes esperando eles viram uma rolagem em grupo. */
-export const GROUP_MIN = 3
+export const GROUP_MIN = 2
+/** Quanto espera (ms) uma rolagem sozinha na fila, para ver se outro jogador rolou junto e abrir os dois num grupo. */
+export const GATHER_MS = 1200
 /** Quantos entram numa mesa só (os dados ficam pequenos demais acima disso; o resto vem na rodada seguinte). */
 export const GROUP_MAX = 12
 

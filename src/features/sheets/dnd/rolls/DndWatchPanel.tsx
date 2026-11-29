@@ -9,6 +9,7 @@ import { watchedCheck } from './watchModel'
 import '../components/DndSheet.css'
 import '../components/DndMotion.css'
 import './DndRolls.css'
+import './DndRollsBook.css'
 
 // ────────────────────────────────────────────────────────
 // O painel de teste visto por quem não rolou: o mesmo painel de quem rola

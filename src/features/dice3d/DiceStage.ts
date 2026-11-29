@@ -3,6 +3,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { alignments, labelForValue, labelText, numberUp, polyhedron, quatFromM3, upIndex, type DieKind, type V3 } from './polyhedra'
 import { BASE_CAMERA, fitCamera, floorArena, placeCamera, type ScreenBox } from './camera'
 import { DIE_RADIUS, STEP_HZ, simulateThrow, type SimResult, type ThrowStyle } from './simulate'
+import { rollSpeed } from './timing'
 import { animateDieGlow, disposeDieMesh, ensureDiceFont, makeDieMesh } from './dieMesh'
 import { getSkin } from './skins'
 import { playDiceHit, prepareDiceSound, type DiceVoice } from './sound'
@@ -68,13 +69,27 @@ interface Throw {
 const IDLE_HEIGHT = 2.2
 const IDLE_PLANE = new THREE.Plane(new THREE.Vector3(0, 1, 0), -IDLE_HEIGHT)
 
+/** A pessoa NÃO pediu menos movimento no aparelho? (com "reduzir movimento" a tela usa o modo simples) */
+export function diceMotionAllowed(): boolean {
+  if (typeof window === 'undefined') return false
+  return !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+}
+
+// O teste "tem WebGL?" cria um contexto de verdade; o navegador só aguenta uns 16 ao mesmo tempo e, passando disso, derruba os mais
+// antigos, que eram os dados da tela (sobrava só o número). Por isso o teste devolve o contexto na hora e, achando WebGL, guarda a resposta.
+let webglKnown = false
+
 /** Tem WebGL e a pessoa não pediu menos movimento? Senão, a tela usa o modo simples. */
 export function diceStageSupported(): boolean {
-  if (typeof window === 'undefined') return false
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false
+  if (!diceMotionAllowed()) return false
+  if (webglKnown) return true
   try {
     const c = document.createElement('canvas')
-    return !!(c.getContext('webgl2') ?? c.getContext('webgl'))
+    const gl = (c.getContext('webgl2') ?? c.getContext('webgl')) as WebGLRenderingContext | WebGL2RenderingContext | null
+    if (!gl) return false
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+    webglKnown = true
+    return true
   } catch { return false }
 }
 
@@ -91,6 +106,8 @@ export class DiceStage {
   private disposed = false
   /** O navegador tirou o contexto WebGL deste palco: ele não serve mais (o palco guardado não é reaproveitado). */
   private contextLost = false
+  /** Avisa quando o navegador tira o contexto WebGL deste palco (quem usa troca por um palco novo, ver useDiceStage). */
+  onContextLost: (() => void) | null = null
   private idleMesh: THREE.Mesh | null = null
   private idleRay = new THREE.Raycaster()
 
@@ -114,7 +131,7 @@ export class DiceStage {
     el.style.pointerEvents = 'none'
     host.appendChild(el)
     // contexto perdido (o navegador tira de quem passa do limite): some, em vez de ficar um retângulo em branco por cima da tela
-    el.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.contextLost = true; el.style.visibility = 'hidden' })
+    el.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.contextLost = true; el.style.visibility = 'hidden'; if (!this.disposed) this.onContextLost?.() })
     el.addEventListener('webglcontextrestored', () => { this.contextLost = false; el.style.visibility = ''; this.render() })
 
     const pmrem = new THREE.PMREMGenerator(this.renderer)
@@ -318,7 +335,7 @@ export class DiceStage {
     const done = new Promise<void>((r) => { resolve = r })
     const th: Throw = {
       // só os lançamentos muito longos (dados empurrados até pararem planos) tocam um pouco mais rápido; o resto, no tempo real
-      dice: live, sim, start: performance.now(), speed: opts.speed ?? Math.min(1.25, Math.max(1, sim.steps / (STEP_HZ * 7))), sound: opts.sound !== false,
+      dice: live, sim, start: performance.now(), speed: opts.speed ?? rollSpeed(sim.steps, STEP_HZ), sound: opts.sound !== false,
       sounds: [...sim.impacts].sort((x, y) => x.step - y.step), nextSound: 0, dx, dz, phase: 'run', settleStart: 0, resolve,
     }
     // as gravações dos materiais destes dados carregam enquanto eles caem (cada banco só baixa uma vez)
@@ -456,6 +473,10 @@ export class DiceStage {
     for (const t of this.throws) { this.dropDice(t); t.resolve() }
     this.throws = []
     this.renderer.dispose()
+    // devolve o contexto WebGL já: só soltar o palco o deixava vivo até o navegador limpar a memória, e os contextos esquecidos
+    // se somavam até o navegador derrubar os que estavam na tela
+    this.onContextLost = null
+    try { this.renderer.forceContextLoss() } catch { /* já perdido */ }
     this.renderer.domElement.remove()
   }
 }
