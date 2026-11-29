@@ -11,6 +11,7 @@ import type { NarrativeResult } from './narrative'
 import { runCreate } from './plan'
 import '../import/DndImport.css'
 import './DndCreate.css'
+import '../components/DndDialogs.css'
 
 // ────────────────────────────────────────────────────────
 // O assistente de criação: faz as perguntas do planejador (runCreate) uma por vez, mostra o resumo do que vai ser criado e
@@ -94,8 +95,7 @@ export function DndCreateWizard({ mode, sheet, data, saveSheet, lock, onClose, o
 
         {stage === 'working' && plan && !plan.done && (
           <>
-            <p className="dimp__step">Pergunta {state.order.length + 1}</p>
-            <ImportQuestionCard key={`${plan.question.id}:${plan.question.error ?? ''}`} q={plan.question} onAnswer={(a) => setState((s) => withAnswer(s, plan.question.id, a))} />
+            <ImportQuestionCard key={`${plan.question.id}:${plan.question.error ?? ''}`} q={plan.question} step={`Pergunta ${state.order.length + 1}`} onAnswer={(a) => setState((s) => withAnswer(s, plan.question.id, a))} />
           </>
         )}
 

@@ -6,12 +6,12 @@ import type { Answer, Question } from './types'
 // opção já responde. Lista, número e texto: botão Continuar (ou Enter).
 // ────────────────────────────────────────────────────────
 
-interface Props { q: Question; onAnswer: (a: Answer) => void }
+interface Props { q: Question; onAnswer: (a: Answer) => void; /** "Pergunta 4" ou "Pergunta 4 de 41": vai junto da seção, na linha de cima. */ step?: string }
 
-export function ImportQuestionCard({ q, onAnswer }: Props) {
+export function ImportQuestionCard({ q, onAnswer, step }: Props) {
   return (
     <div className="dimp__card">
-      <span className="dimp__section">{q.section}</span>
+      <span className="dimp__section">{step ? `${q.section} · ${step}` : q.section}</span>
       <h3 className="dimp__title">{q.title}</h3>
       {q.body && <p className="dimp__body">{q.body}</p>}
       {q.error && <p className="dimp__error" role="alert">{q.error}</p>}

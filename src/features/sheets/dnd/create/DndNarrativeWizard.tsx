@@ -10,6 +10,7 @@ import { explain, narrativeResult, NQUESTIONS, primeSpellCache, UNSURE, visibleQ
 import { runCreate } from './plan'
 import '../import/DndImport.css'
 import './DndCreate.css'
+import '../components/DndDialogs.css'
 
 // ────────────────────────────────────────────────────────
 // Ficha por narrativa: muitas perguntas sobre a história, a personalidade e o jeito de jogar, uma por vez (com "não sei" em
@@ -120,9 +121,8 @@ export function DndNarrativeWizard({ sheet, data, saveSheet, lock, onClose, onCr
 
         {stage === 'questions' && q && (
           <>
-            <p className="dimp__step">Pergunta {i + 1} de {list.length}</p>
             <div className="dcr__bar" aria-hidden="true"><i style={{ width: `${Math.round(((i + 1) / list.length) * 100)}%` }} /></div>
-            <ImportQuestionCard key={q.id} q={{ ...toQuestion(q, answers), error: error ?? undefined }} onAnswer={answer} />
+            <ImportQuestionCard key={q.id} q={{ ...toQuestion(q, answers), error: error ?? undefined }} step={`Pergunta ${i + 1} de ${list.length}`} onAnswer={answer} />
           </>
         )}
 

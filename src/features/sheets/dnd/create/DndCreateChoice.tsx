@@ -1,6 +1,7 @@
 import { ModalOverlay } from '../../../../shared/components/ModalOverlay'
 import '../import/DndImport.css'
 import './DndCreate.css'
+import '../components/DndDialogs.css'
 
 // ────────────────────────────────────────────────────────
 // A janela que aparece quando a ficha de D&D ainda está em branco: fazer tudo na própria ficha (para quem já conhece o

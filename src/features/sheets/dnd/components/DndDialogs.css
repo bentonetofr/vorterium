@@ -1,0 +1,155 @@
+/* ═══════════════════════════════════════════════════════
+   As janelas do D&D (importar ficha por PDF, criar ficha, Automatizar, livros de magias e de itens) num desenho só, limpo, no estilo das
+   janelas de pergunta do DaggerHeart: UMA moldura por janela (antes eram caixas dentro de caixas, com molduras duplas e abas dentro de
+   abas), o conteúdo solto direto no fundo, linha de rótulo em cima, título grande, opções em linhas com uma barra de cor na esquerda e
+   os botões embaixo. Continua com a cara do D&D da ficha (DndBook.css): fundo escuro quente, tinta cor de pergaminho, Cinzel nos rótulos,
+   EB Garamond nos textos e o vermelho nos destaques. É uma camada por cima de DndImport.css, DndCreate.css e DndSheet.css.
+   ═══════════════════════════════════════════════════════ */
+
+.dsh-sheet.dimp, .dsh-sheet.dsh-auto, .dsh-sheet.dsh-book {
+  --dsb-title: 'Cinzel', 'Fraunces', Georgia, serif;
+  --dsb-text: 'EB Garamond', Georgia, 'Times New Roman', serif;
+  --dsb-band: #0f0d10;
+  --dsb-paper: #1c1a1e;
+  --dsb-paper2: #26232a;
+  --dsb-field: #131114;
+  --dsb-hover: #302c34;
+  --dsb-ink: #efe6d2;
+  --dsb-soft: #b3a892;
+  --dsb-line: #4f4755;
+  --dsb-gold: #e6c97a;
+  --dimp-accent: #d9363e;
+  --dimp-gold: var(--dsb-gold);
+  --dimp-bone: var(--dsb-ink);
+  --dimp-dim: var(--dsb-soft);
+}
+
+/* ── A moldura: uma só, simples ── */
+.dsh-sheet.dimp, .dsh-sheet.dsh-auto, .dsh-sheet.dsh-book {
+  background: var(--dsb-paper); border: 1px solid var(--dsb-line); border-radius: 14px; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+}
+.dsh-sheet.dimp { gap: 14px; padding: 22px 26px 20px; font-family: var(--dsb-text); }
+.dsh-sheet .dimp__head { align-items: flex-start; }
+.dsh-sheet .dimp__kicker { font-family: var(--dsb-title); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; color: var(--dsb-soft); }
+.dsh-sheet .dimp__heading { margin-top: 4px; font-family: var(--dsb-title); font-size: 24px; font-weight: 700; letter-spacing: 0.04em; color: var(--dsb-ink); }
+.dsh-sheet.dimp .modal-close { background: var(--dsb-paper2); border: 1px solid var(--dsb-line); color: var(--dsb-ink); }
+.dsh-sheet.dimp .modal-close:hover:not(:disabled) { border-color: var(--dimp-accent); }
+
+/* a barra de progresso (ficha por narrativa) fica na borda de cima da janela */
+.dsh-sheet .dcr__bar { position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--dsb-field); border-radius: 14px 14px 0 0; overflow: hidden; }
+.dsh-sheet .dcr__bar i { background: linear-gradient(90deg, var(--dimp-accent), var(--dsb-gold)); }
+
+/* ── O conteúdo de cada passo: sem caixa própria, solto na janela ── */
+.dsh-sheet .dimp__card { gap: 12px; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
+.dsh-sheet .dimp__card--center { padding: var(--space-8) 0; }
+.dsh-sheet .dimp__section, .dsh-sheet .dimp__step {
+  align-self: flex-start; padding: 0; background: none; border: 0; border-radius: 0;
+  font-family: var(--dsb-title); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dsb-soft);
+}
+.dsh-sheet .dimp__title { font-family: var(--dsb-text); font-size: 26px; font-weight: 600; line-height: 1.2; color: var(--dsb-ink); }
+.dsh-sheet .dimp__body { font-family: var(--dsb-text); font-size: 17px; line-height: 1.5; color: var(--dsb-soft); }
+.dsh-sheet .dimp__body strong { color: var(--dsb-ink); font-weight: 600; }
+.dsh-sheet .dimp__error { font-family: var(--dsb-text); font-size: 16px; color: #ff9a9a; background: rgba(255, 107, 107, 0.07); border: 0; border-left: 4px solid #ff6b6b; border-radius: 6px; }
+
+/* ── Opções: linhas com uma barra de cor na esquerda ── */
+.dsh-sheet .dimp__opt, .dsh-sheet .dcr__opt {
+  padding: 12px 16px; background: var(--dsb-field); color: var(--dsb-ink); border: 1.5px solid var(--dsb-line); border-left: 6px solid var(--dimp-accent); border-radius: 8px;
+}
+.dsh-sheet .dimp__opt:hover, .dsh-sheet .dcr__opt:hover:not(:disabled) { background: var(--dsb-hover); border-color: var(--dimp-accent); box-shadow: none; transform: none; }
+.dsh-sheet .dimp__opt.is-rec { border-color: var(--dsb-line); border-left-color: var(--dsb-gold); }
+.dsh-sheet .dimp__opt.is-rec:hover { border-color: var(--dsb-gold); }
+.dsh-sheet .dimp__opt-label { font-family: var(--dsb-text); font-size: 19px; font-weight: 600; color: var(--dsb-ink); }
+.dsh-sheet .dimp__opt-label em { padding: 1px 8px; font-family: var(--dsb-title); font-size: 10px; font-weight: 700; color: #2a2115; background: var(--dsb-gold); border-radius: 4px; }
+.dsh-sheet .dimp__opt-hint { font-family: var(--dsb-text); font-size: 15px; line-height: 1.35; color: var(--dsb-soft); }
+.dsh-sheet .dimp__check { border-left-color: var(--dsb-line); }
+.dsh-sheet .dimp__check.is-on { background: var(--dsb-hover); border-color: var(--dimp-accent); border-left-color: var(--dimp-accent); }
+.dsh-sheet .dimp__count { font-family: var(--dsb-text); font-size: 15px; color: var(--dsb-soft); }
+
+/* o jeito de começar a ficha (manual, rápida, narrativa) */
+.dsh-sheet .dcr__opt b { font-family: var(--dsb-title); font-size: 17px; font-weight: 700; letter-spacing: 0.05em; color: var(--dsb-ink); }
+.dsh-sheet .dcr__opt span { font-family: var(--dsb-text); font-size: 16px; line-height: 1.4; color: var(--dsb-soft); }
+.dsh-sheet .dcr__opt--quick { border-color: var(--dsb-line); border-left-color: var(--dimp-accent); }
+.dsh-sheet .dcr__opt--quick:hover:not(:disabled) { border-color: var(--dimp-accent); }
+.dsh-sheet .dcr__opt--story { border-color: var(--dsb-line); border-left-color: var(--dsb-gold); }
+.dsh-sheet .dcr__opt--story:hover:not(:disabled) { border-color: var(--dsb-gold); }
+.dsh-sheet .dcr__opt:first-child { border-left-color: var(--dsb-soft); }
+
+/* ── Campos, links, chips ── */
+.dsh-sheet .dimp__input { font-family: var(--dsb-text); font-size: 18px; color: var(--dsb-ink); background: var(--dsb-field); border: 1.5px solid var(--dsb-line); border-radius: 8px; }
+.dsh-sheet .dimp__input:focus { border-color: var(--dimp-accent); box-shadow: none; }
+.dsh-sheet .dimp__unit { font-family: var(--dsb-text); font-size: 16px; color: var(--dsb-soft); }
+.dsh-sheet .dimp__chip { font-family: var(--dsb-text); font-size: 15px; color: var(--dsb-soft); background: var(--dsb-field); border: 1px solid var(--dsb-line); border-radius: 6px; }
+.dsh-sheet .dimp__chip:hover { color: var(--dsb-ink); border-color: var(--dimp-accent); transform: none; }
+.dsh-sheet .dimp__link { font-family: var(--dsb-text); font-size: 15px; color: var(--dsb-soft); }
+.dsh-sheet .dimp__link:hover { color: var(--dsb-ink); border-bottom-color: var(--dsb-ink); }
+
+/* ── Botões ── */
+.dsh-sheet .dimp__go {
+  min-height: 42px; padding: 0 22px; font-family: var(--dsb-title); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; color: var(--dsb-ink);
+  background: transparent; border: 1.5px solid var(--dsb-ink); border-radius: 8px; box-shadow: none;
+}
+.dsh-sheet .dimp__go:hover { background: var(--dsb-hover); box-shadow: none; }
+.dsh-sheet .dimp__go--primary { color: #fff; background: var(--dimp-accent); border-color: var(--dimp-accent); }
+.dsh-sheet .dimp__go--primary:hover { background: #e84a52; border-color: #e84a52; }
+/* rodapé do passo: Voltar e Cancelar como botões de contorno, no lugar de dois links soltos */
+.dsh-sheet .dimp__foot { align-items: center; padding-top: 4px; }
+.dsh-sheet .dimp__foot .dimp__link {
+  min-height: 40px; padding: 0 20px; font-family: var(--dsb-title); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--dsb-ink); background: transparent; border: 1.5px solid var(--dsb-line); border-radius: 8px;
+}
+.dsh-sheet .dimp__foot .dimp__link:hover { background: var(--dsb-hover); border-color: var(--dsb-ink); }
+
+/* ── Escolher o arquivo ── */
+.dsh-sheet .dimp__drop { background: var(--dsb-field); border: 2px dashed var(--dsb-line); border-radius: 10px; font-family: var(--dsb-text); font-size: 16px; color: var(--dsb-soft); }
+.dsh-sheet .dimp__drop.is-over { background: var(--dsb-hover); border-color: var(--dsb-gold); }
+
+/* ── Resumo e avisos ── */
+.dsh-sheet .dimp__report li { font-family: var(--dsb-text); font-size: 16px; color: var(--dsb-ink); background: var(--dsb-field); border-left: 4px solid var(--dimp-accent); border-radius: 6px; }
+.dsh-sheet .dimp__warn { font-family: var(--dsb-text); font-size: 16px; color: var(--dsb-soft); background: var(--dsb-field); border: 0; border-left: 4px solid var(--dsb-gold); border-radius: 6px; }
+.dsh-sheet .dimp__warn strong { color: var(--dsb-gold); }
+.dsh-sheet .dcr__why small { font-family: var(--dsb-text); font-size: 15px; color: var(--dsb-soft); }
+
+/* ═══ Automatizar ═══ */
+.dsh-sheet.dsh-auto { overflow: hidden; }
+.dsh-sheet .dsh-auto__head { background: var(--dsb-band); border-bottom: 1px solid var(--dsb-line); }
+.dsh-sheet .dsh-auto__title, .dsh-sheet .dsh-book__title, .dsh-sheet .dsh-book__detail-title { font-family: var(--dsb-title); font-size: 24px; font-weight: 700; letter-spacing: 0.04em; color: var(--dsb-ink); }
+.dsh-sheet .dsh-auto__lead { font-family: var(--dsb-text); font-size: 16px; color: var(--dsb-soft); }
+.dsh-sheet .dsh-auto__group-title { font-family: var(--dsb-title); font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: var(--dsb-soft); }
+.dsh-sheet .dsh-auto__item { border-bottom-color: var(--dsb-line); }
+.dsh-sheet .dsh-auto__text strong { font-family: var(--dsb-title); font-size: 15px; font-weight: 700; letter-spacing: 0.03em; color: var(--dsb-ink); }
+.dsh-sheet .dsh-auto__text span { font-family: var(--dsb-text); font-size: 15px; color: var(--dsb-soft); }
+.dsh-sheet .dsh-auto__choice { background: var(--dsb-field); border: 1.5px solid var(--dsb-line); border-radius: 8px; }
+.dsh-sheet .dsh-auto__choice button { font-family: var(--dsb-title); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dsb-soft); }
+.dsh-sheet .dsh-auto__choice button.is-on { color: #fff; background: var(--dimp-accent); box-shadow: none; }
+.dsh-sheet .dsh-auto__choice button.is-on.is-manual { color: #2a2115; background: var(--dsb-gold); box-shadow: none; }
+.dsh-sheet .dsh-auto__foot { background: var(--dsb-band); border-top: 1px solid var(--dsb-line); }
+
+/* ═══ Livros de magias e de itens ═══ */
+.dsh-sheet .dsh-book__head { border-bottom: 1px solid var(--dsb-line); }
+.dsh-sheet .dsh-book__count { font-family: var(--dsb-title); color: var(--dsb-soft); }
+.dsh-sheet .dsh-book__filters { border-bottom-color: var(--dsb-line); }
+.dsh-sheet .dsh-book__search { font-family: var(--dsb-text); font-size: 18px; color: var(--dsb-ink); background: var(--dsb-field); border: 1.5px solid var(--dsb-line); border-radius: 8px; }
+.dsh-sheet .dsh-book__search:focus { border-color: var(--dimp-accent); box-shadow: none; }
+.dsh-sheet .dsh-bookchip { font-family: var(--dsb-title); font-size: 11px; font-weight: 600; letter-spacing: 0.05em; color: var(--dsb-soft); background: var(--dsb-field); border: 1px solid var(--dsb-line); border-radius: 8px; }
+.dsh-sheet .dsh-bookchip:hover:not(.is-on) { color: var(--dsb-ink); border-color: var(--dsb-soft); }
+.dsh-sheet .dsh-bookchip.is-on { color: var(--dsb-ink); background: var(--dsb-hover); border-color: var(--dimp-accent); }
+.dsh-sheet .dsh-bookcard { background: var(--dsb-paper2); border: 1px solid var(--dsb-line); border-left: 4px solid var(--dimp-accent); border-top-width: 1px; border-radius: 8px; }
+.dsh-sheet .dsh-bookcard:hover { border-color: var(--dsb-soft); border-left-color: var(--dimp-accent); box-shadow: none; transform: none; }
+.dsh-sheet .dsh-bookcard.is-owned { border-left-color: var(--dsh-good, #5fbf8a); }
+.dsh-sheet .dsh-bookcard__name { font-family: var(--dsb-text); font-size: 20px; font-weight: 600; color: var(--dsb-ink); }
+.dsh-sheet .dsh-bookcard__orig, .dsh-sheet .dsh-bookcard__meta { font-family: var(--dsb-text); font-size: 15px; color: var(--dsb-soft); }
+.dsh-sheet .dsh-bookcard__state { font-family: var(--dsb-title); }
+.dsh-sheet .dsh-bookcard__more { font-family: var(--dsb-title); color: var(--dsb-soft); background: var(--dsb-field); border: 1px solid var(--dsb-line); }
+.dsh-sheet .dsh-book__detail { background: var(--dsb-paper); }
+
+/* ═══ Companheiros: cartões e guia no mesmo papel da ficha ═══ */
+.dsh-sheet .dcm-preset, .dsh-sheet .dcm-guide__item { background: var(--dsb-paper2); border: 1px solid var(--dsb-line); border-radius: 10px; }
+.dsh-sheet .dcm-preset:hover { background: var(--dsb-hover); border-color: var(--dsb-soft); }
+.dsh-sheet .dcm-chip { font-family: var(--dsb-title); color: var(--dsb-soft); border-color: var(--dsb-line); border-radius: 8px; }
+.dsh-sheet .dcm-chip:hover { color: var(--dsb-ink); border-color: var(--dsb-soft); }
+
+@media (max-width: 520px) {
+  .dsh-sheet.dimp { padding: 18px 16px 16px; border-radius: 12px; }
+  .dsh-sheet .dimp__title { font-size: 23px; }
+  .dsh-sheet .dcr__bar { border-radius: 12px 12px 0 0; }
+}

@@ -12,6 +12,7 @@ import { buildPdfReport } from './report'
 import type { SheetRead } from './readTypes'
 import { emptyAnswers, goBack, withAnswer } from './wizardState'
 import './DndImport.css'
+import '../components/DndDialogs.css'
 
 // ────────────────────────────────────────────────────────
 // A janela de importar a ficha por PDF: escolher o arquivo, ler, responder
@@ -151,8 +152,7 @@ export function DndImportWizard({ sheet, data, saveSheet, lock, onClose }: Props
 
         {stage === 'working' && plan && !plan.done && (
           <>
-            <p className="dimp__step">Pergunta {state.order.length + 1}</p>
-            <ImportQuestionCard key={`${plan.question.id}:${plan.question.error ?? ''}`} q={plan.question} onAnswer={(a) => setState((s) => withAnswer(s, plan.question.id, a))} />
+            <ImportQuestionCard key={`${plan.question.id}:${plan.question.error ?? ''}`} q={plan.question} step={`Pergunta ${state.order.length + 1}`} onAnswer={(a) => setState((s) => withAnswer(s, plan.question.id, a))} />
           </>
         )}
 
