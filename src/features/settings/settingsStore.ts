@@ -3,8 +3,9 @@ import { useSyncExternalStore } from 'react'
 // ────────────────────────────────────────────────────────
 // As configurações do site neste navegador: volume de cada tipo de som e
 // opções de acessibilidade. Guardadas no localStorage (valem também fora da
-// conta, na tela de entrada) e aplicadas no <html> como atributos, que o
-// settings.css lê. Sem React aqui dentro além do hook: roda nos testes.
+// conta, na tela de entrada) e, quando há conta, também no perfil (SettingsSync):
+// o navegador do celular apaga o localStorage com facilidade. Aplicadas no
+// <html> como atributos, que o settings.css lê. Sem React aqui dentro além do hook: roda nos testes.
 // ────────────────────────────────────────────────────────
 
 export type SoundChannel = 'dice' | 'notify' | 'chat' | 'game'
@@ -115,9 +116,33 @@ export function getSettings(): Settings { return current }
 
 export function soundVolume(channel: SoundChannel): number { return channelGain(current, channel) }
 
+const AT_KEY = 'vorterium:settings-at'
+/** Quando a pessoa mudou algo pela última vez (neste aparelho ou, depois de adotar a cópia da conta, no que a conta guardou). 0 = nunca. */
+let changedAt = (() => { try { return Number(localStorage.getItem(AT_KEY)) || 0 } catch { return 0 } })()
+
+export function getSettingsAt(): number { return changedAt }
+
+/** Há configurações guardadas neste aparelho (a pessoa já mexeu em alguma). */
+export function hasStoredSettings(): boolean {
+  try { return localStorage.getItem(STORAGE_KEY) !== null } catch { return false }
+}
+
+function persist(s: Settings, at: number): void {
+  changedAt = at
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); localStorage.setItem(AT_KEY, String(at)) } catch { /* sem armazenamento */ }
+}
+
 export function updateSettings(patch: Partial<Settings> | ((s: Settings) => Settings)): void {
   current = typeof patch === 'function' ? patch(current) : { ...current, ...patch }
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(current)) } catch { /* sem armazenamento */ }
+  persist(current, Date.now())
+  applySettings(current)
+  listeners.forEach((l) => l())
+}
+
+/** Adota as configurações que vieram da conta (a cópia de lá era mais nova): vale na hora e fica guardado aqui, com a hora da conta. */
+export function adoptSettings(s: Settings, at: number): void {
+  current = s
+  persist(current, at)
   applySettings(current)
   listeners.forEach((l) => l())
 }

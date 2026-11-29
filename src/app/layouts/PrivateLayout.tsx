@@ -14,6 +14,7 @@ import { DiceFab }            from '../../features/dice/components/DiceFab'
 import { DndWatchRolls }      from '../../features/sheets/dnd/rolls/DndWatchRolls'
 import { AltheriumWatchRolls } from '../../features/sheets/altherium/components/AltheriumWatchRolls'
 import { DhWatchRolls } from '../../features/sheets/daggerheart/components/DhWatchRolls'
+import { SettingsSync } from '../../features/settings/SettingsSync'
 import { DhCheckNotice } from '../../features/sheets/daggerheart/components/DhCheckNotice'
 import { DndCheckNotice }     from '../../features/sheets/dnd/rolls/DndCheckNotice'
 import { PatchNotice }        from '../../features/patch/PatchNotice'
@@ -336,6 +337,7 @@ function PrivateLayoutContent() {
         ))}
       </nav>
     </div>
+    {!observer && <SettingsSync />}
     {!observer && <SearchPalette />}
     {!observer && <CritWolf />}
     <DndWatchRolls />
