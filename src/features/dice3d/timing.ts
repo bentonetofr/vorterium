@@ -14,10 +14,17 @@ export const SETTLE_S = 0.36
 /** O quanto o arremesso pode tocar mais rápido que o normal para caber em MAX_ROLL_S. */
 export const MAX_SPEEDUP = 2
 /** Folga: a rolagem é gravada no banco um pouco antes de o dado começar (cálculo da física, carregar os materiais) e a página de quem rola pode estar ocupada. */
-const MARGIN_S = 1.3
+const MARGIN_S = 1.0
 
-/** Quanto os outros esperam para ver uma rolagem que acabou de chegar. */
+/** Quanto os outros esperam para ver o RESULTADO escrito de uma rolagem (sino, atividade, listas): só depois de o dado de quem rolou parar. */
 export const REVEAL_DELAY_MS = Math.round((MAX_ROLL_S + SETTLE_S + MARGIN_S) * 1000)
+
+/**
+ * Os painéis de "fulano está rolando" dos outros NÃO esperam tudo isso: eles só mostram o dado rolando e o resultado aparece quando o
+ * dado deles para, então basta uma pequena vantagem para quem rolou (a gravação no banco e o cálculo da física dele) e os dois dados
+ * rolam juntos. Esperar o tempo inteiro aqui deixava os outros uns 7 segundos atrasados.
+ */
+export const PANEL_DELAY_MS = 800
 
 /** A velocidade de uma gravação de física com `steps` quadros: normal, ou mais rápida se não coubesse em MAX_ROLL_S. */
 export function rollSpeed(steps: number, stepHz: number): number {

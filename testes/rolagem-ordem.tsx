@@ -10,7 +10,7 @@ import { DndWatchGroup } from '../src/features/sheets/dnd/rolls/DndWatchGroup'
 import { DndWatchPanel } from '../src/features/sheets/dnd/rolls/DndWatchPanel'
 import { GATHER_MS, GROUP_MAX, GROUP_MIN, takeNext } from '../src/features/sheets/dnd/rolls/watchModel'
 import { createRevealScope } from '../src/features/dice/utils/reveal'
-import { REVEAL_DELAY_MS } from '../src/features/dice3d/timing'
+import { PANEL_DELAY_MS, REVEAL_DELAY_MS } from '../src/features/dice3d/timing'
 import type { DiceRoll, RollBreakdownItem } from '../src/shared/types'
 
 const q = new URLSearchParams(location.search)
@@ -41,7 +41,7 @@ function Page() {
   const [mine, setMine] = useState<string>('—')
   const [queue, setQueue] = useState<DiceRoll[]>([])
   const [active, setActive] = useState<DiceRoll[] | null>(null)
-  const reveal = useMemo(() => createRevealScope(OLD ? 0 : REVEAL_DELAY_MS), [])
+  const reveal = useMemo(() => createRevealScope(OLD ? 0 : PANEL_DELAY_MS), [])
   const lease = useRef<{ stage: import('../src/features/dice3d/DiceStage').DiceStage; release: () => void } | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -89,7 +89,7 @@ function Page() {
         <button id="um" disabled={busy} onClick={() => void start(1)} style={{ padding: '8px 14px' }}>Só a Ana rola</button>
         <button id="dois" disabled={busy} onClick={() => void start(2)} style={{ padding: '8px 14px' }}>Ana e Beto rolam juntos</button>
         <button id="cinco" disabled={busy} onClick={() => void start(5)} style={{ padding: '8px 14px' }}>5 jogadores rolam juntos</button>
-        <span style={{ opacity: 0.7, fontSize: 13 }}>{OLD ? 'JEITO ANTIGO (aviso na hora)' : `aviso espera ${(REVEAL_DELAY_MS / 1000).toFixed(1)} s`} · grupo a partir de {GROUP_MIN}</span>
+        <span style={{ opacity: 0.7, fontSize: 13 }}>{OLD ? 'JEITO ANTIGO (aviso na hora)' : `painel dos outros abre ${(PANEL_DELAY_MS / 1000).toFixed(1)} s depois; o resultado escrito espera ${(REVEAL_DELAY_MS / 1000).toFixed(1)} s`} · grupo a partir de {GROUP_MIN}</span>
       </div>
 
       <section>

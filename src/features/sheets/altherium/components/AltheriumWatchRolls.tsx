@@ -3,6 +3,7 @@ import type { DiceRoll } from '../../../../shared/types'
 import { useAuth } from '../../../auth/AuthProvider'
 import { useCurrentCampaign } from '../../../campaigns/CurrentCampaignContext'
 import { subscribeToRolls } from '../../../dice/services/diceService'
+import { PANEL_DELAY_MS, REVEAL_DELAY_MS } from '../../../dice3d/timing'
 import { getCampaignMembers } from '../../../members/services/memberService'
 import { useSettings } from '../../../settings/settingsStore'
 import { useRollBusy } from '../../dnd/rolls/rollActivity'
@@ -37,12 +38,19 @@ function WatchInner({ campaignId, userId }: { campaignId: string; userId: string
     return () => { alive = false }
   }, [campaignId])
 
-  useEffect(() => subscribeToRolls(campaignId, (row) => {
-    if (row.user_id === userId) return
-    const add = (list: DiceRoll[]) => (list.some((r) => r.id === row.id) ? list : [...list, row].slice(-MAX_WAITING))
-    if (simpleNow.current) setMinis(add)
-    else setQueue(add)
-  }), [campaignId, userId])
+  // o painel da rolagem alheia abre quase junto (PANEL_DELAY_MS); a janelinha simplificada mostra o resultado escrito e espera o dado de quem rolou parar
+  useEffect(() => {
+    const timers = new Set<number>()
+    const off = subscribeToRolls(campaignId, (row) => {
+      if (row.user_id === userId) return
+      const add = (list: DiceRoll[]) => (list.some((r) => r.id === row.id) ? list : [...list, row].slice(-MAX_WAITING))
+      if (simpleNow.current) {
+        const t = window.setTimeout(() => { timers.delete(t); setMinis(add) }, REVEAL_DELAY_MS - PANEL_DELAY_MS)
+        timers.add(t)
+      } else setQueue(add)
+    }, { when: 'panel' })
+    return () => { off(); timers.forEach((t) => window.clearTimeout(t)) }
+  }, [campaignId, userId])
 
   // Trocou de modo: o que esperava pelo outro jeito não abre mais.
   useEffect(() => { if (simple) setQueue([]); else setMinis([]) }, [simple])

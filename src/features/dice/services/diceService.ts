@@ -3,6 +3,7 @@ import { logActivity } from '../../activity/services/activityService'
 import { forcedDie, markForcedRoll, resetForceUsed, takeForceUsed } from '../../owner/ownerTools'
 import { noteRoll } from '../../collection/collectionService'
 import { createRevealScope } from '../utils/reveal'
+import { PANEL_DELAY_MS, REVEAL_DELAY_MS } from '../../dice3d/timing'
 import type { DiceRoll, DiceRollContext, DiceRollWithProfile, DieType, RollBreakdownItem, RollMode } from '../../../shared/types'
 
 // ────────────────────────────────────────────────────────
@@ -519,9 +520,11 @@ export async function getCampaignRolls(
 export function subscribeToRolls(
   campaignId: string,
   onInsert: (row: DiceRoll) => void,
+  /** 'result' (padrão): o resultado escrito (listas, avisos) só sai depois de o dado de quem rolou parar. 'panel': o painel do dado rolando dos outros, que só mostra o resultado quando o dado dele para: começa quase junto. */
+  opts: { when?: 'result' | 'panel' } = {},
 ): () => void {
-  // a rolagem chega ao banco antes de o dado de quem rolou parar: espera ele parar (dice3d/timing.ts)
-  const reveal = createRevealScope()
+  // a rolagem chega ao banco antes de o dado de quem rolou parar: espera ele (dice3d/timing.ts)
+  const reveal = createRevealScope(opts.when === 'panel' ? PANEL_DELAY_MS : REVEAL_DELAY_MS)
   const channel = supabase
     .channel(uniqueChannel(`dice_rolls:${campaignId}`))
     .on(
