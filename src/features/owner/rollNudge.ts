@@ -20,9 +20,11 @@ export interface Nudge {
   mode: NudgeMode
   fixed: number
   d20_only: boolean
+  /** Quando o dono definiu (cada "Ajustar" renova): o jogador sabe se a linha que leu é nova ou a que ele já gastou. */
+  created_at?: string
 }
 
-const COLUMNS = 'campaign_id, target_user_id, mode, fixed, d20_only'
+const COLUMNS = 'campaign_id, target_user_id, mode, fixed, d20_only, created_at'
 
 // ── Lado do dono ────────────────────────────────────────
 
@@ -35,7 +37,7 @@ export async function listNudges(campaignId: string): Promise<Nudge[]> {
 
 /** Define (ou troca) o ajuste do próximo dado de um jogador. */
 export async function setNudge(n: Nudge): Promise<void> {
-  const row = { ...n, fixed: Math.max(1, Math.min(1000, Math.round(n.fixed) || 1)) }
+  const row = { ...n, fixed: Math.max(1, Math.min(1000, Math.round(n.fixed) || 1)), created_at: new Date().toISOString() }
   const { error } = await supabase.from('roll_nudges').upsert(row, { onConflict: 'campaign_id,target_user_id' })
   if (error) throw new Error('Não deu pra gravar o ajuste. A migration 20240230 já rodou?')
 }
@@ -56,10 +58,21 @@ export function setNudgeCampaign(id: string | null): void {
   currentCampaign = id
 }
 
+// Um ajuste gasto some da lista na hora, mas uma leitura que já estava a caminho (feita antes de ele ser gasto) pode chegar depois e
+// trazê-lo de volta: aí o dado seguinte seria forçado de novo. Por isso cada gasto "vira a época" (a leitura que começou antes é
+// descartada) e lembra qual linha foi gasta (a leitura só a aceita de novo se o dono tiver renovado o ajuste, com created_at novo).
+let epoch = 0
+const spentRows = new Map<string, string>()
+const keyOf = (n: Pick<Nudge, 'campaign_id' | 'target_user_id'>) => `${n.campaign_id}:${n.target_user_id}`
+const markSpent = (n: Nudge) => { epoch++; spentRows.set(keyOf(n), n.created_at ?? '') }
+
 async function reload(): Promise<void> {
   if (!userId) { mine = []; return }
+  const started = epoch
   const { data, error } = await supabase.from('roll_nudges').select(COLUMNS).eq('target_user_id', userId)
-  mine = error ? [] : (data as Nudge[])
+  // erro de rede: fica com o que já tinha (apagar a lista tiraria o ajuste justo na hora em que o jogador vai rolar)
+  if (error || started !== epoch) return
+  mine = (data as Nudge[]).filter((r) => { const s = spentRows.get(keyOf(r)); return s === undefined || (r.created_at ?? '') > s })
 }
 
 /**
@@ -68,12 +81,19 @@ async function reload(): Promise<void> {
  */
 export function startNudgeSync(uid: string): () => void {
   userId = uid
-  void reload().catch(() => { mine = [] })
+  void reload().catch(() => undefined)
   const channel = supabase
     .channel(uniqueChannel(`roll_nudges:${uid}`))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'roll_nudges' }, () => { void reload().catch(() => { mine = [] }) })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'roll_nudges' }, () => { void reload().catch(() => undefined) })
     .subscribe()
-  return () => { supabase.removeChannel(channel); userId = null; mine = [] }
+  // o ao vivo pode falhar sem avisar (aba dormindo, rede que caiu e voltou): lê de novo de tempos em tempos e ao voltar para a aba
+  const again = () => { if (typeof document === 'undefined' || document.visibilityState === 'visible') void reload().catch(() => undefined) }
+  const timer = typeof window !== 'undefined' ? window.setInterval(again, 15_000) : 0
+  if (typeof window !== 'undefined') { document.addEventListener('visibilitychange', again); window.addEventListener('focus', again) }
+  return () => {
+    supabase.removeChannel(channel); userId = null; mine = []
+    if (typeof window !== 'undefined') { window.clearInterval(timer); document.removeEventListener('visibilitychange', again); window.removeEventListener('focus', again) }
+  }
 }
 
 // Todos os dados de UMA rolagem saem no mesmo instante (sincronamente): a janela abaixo vale até o fim desse instante e
@@ -82,6 +102,7 @@ let active: Nudge | null = null
 
 function spend(n: Nudge): void {
   active = n
+  markSpent(n)
   mine = mine.filter((m) => m !== n)
   queueMicrotask(() => {
     active = null
@@ -114,6 +135,7 @@ export function takeNudgedDie(min: number, max: number, bonus = false): number |
 export function takeNudgedDuality(): DualityForce | null {
   const n = mine.find((m) => m.campaign_id === currentCampaign && isDualityForce(m.mode))
   if (!n || !isDualityForce(n.mode)) return null
+  markSpent(n)
   mine = mine.filter((m) => m !== n)
   void Promise.resolve(supabase.from('roll_nudges').delete().eq('campaign_id', n.campaign_id).eq('target_user_id', n.target_user_id))
     .then(() => undefined, () => undefined)
@@ -125,4 +147,11 @@ export function resetNudges(nudges: Nudge[] = [], campaign: string | null = null
   mine = nudges
   currentCampaign = campaign
   active = null
+  epoch = 0
+  spentRows.clear()
 }
+
+/** Só pros testes: lê de novo agora. */
+export const reloadNudgesNow = (): Promise<void> => reload()
+/** Só pros testes: quais ajustes esta conta tem pendentes. */
+export const pendingNudges = (): readonly Nudge[] => mine

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { useCurrentCampaign } from '../campaigns/CurrentCampaignContext'
 import { getCampaignMembers } from '../members/services/memberService'
@@ -35,15 +35,30 @@ export function OwnerPlayersTab() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [nudges, setNudges] = useState<Nudge[]>([])
+  // quem teve o ajuste gasto (a linha sumiu sozinha: ele rolou): quando, para o dono saber que funcionou
+  const [used, setUsed] = useState<Record<string, string>>({})
+  const lastNudges = useRef<Nudge[]>([])
+  const cancelled = useRef(new Set<string>())
   const myId = useAuth().user?.id
+
+  /** Atualiza a lista de ajustes e percebe os que foram gastos. */
+  const syncNudges = useCallback(async (id: string) => {
+    // sem a migration dos ajustes a lista de jogadores continua funcionando
+    const now = await listNudges(id).catch(() => null)
+    if (!now) return
+    const gone = lastNudges.current.filter((o) => !now.some((n) => n.target_user_id === o.target_user_id) && !cancelled.current.has(o.target_user_id))
+    if (gone.length > 0) setUsed((u) => ({ ...u, ...Object.fromEntries(gone.map((g) => [g.target_user_id, new Date().toISOString()])) }))
+    for (const n of now) cancelled.current.delete(n.target_user_id)
+    lastNudges.current = now
+    setNudges(now)
+  }, [])
 
   const load = useCallback(async () => {
     if (!campaignId) return
     setBusy(true); setError(null)
     try {
       const [mem, rows] = await Promise.all([getCampaignMembers(campaignId), getCampaignRolls(campaignId, ROLL_LIMIT)])
-      // sem a migration dos ajustes a lista de jogadores continua funcionando
-      setNudges(await listNudges(campaignId).catch(() => []))
+      await syncNudges(campaignId)
       setMembers(mem.map((m) => ({ userId: m.user_id, name: m.profile.display_name || 'Sem nome', role: m.role })))
       setRolls(rows as unknown as StatRoll[])
     } catch (e) {
@@ -51,10 +66,20 @@ export function OwnerPlayersTab() {
     } finally {
       setBusy(false)
     }
-  }, [campaignId])
+  }, [campaignId, syncNudges])
 
   // lê de novo ao abrir a aba e quando a campanha muda
-  useEffect(() => { setRolls(null); void load() }, [load])
+  useEffect(() => { setRolls(null); setUsed({}); lastNudges.current = []; void load() }, [load])
+
+  // com a aba aberta, atualiza sozinha: o dono vê o ajuste ser usado e a rolagem nova dele cair na lista
+  useEffect(() => {
+    if (!campaignId) return
+    const t = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return
+      void Promise.all([syncNudges(campaignId), getCampaignRolls(campaignId, ROLL_LIMIT).then((r) => setRolls(r as unknown as StatRoll[]))]).catch(() => undefined)
+    }, 8000)
+    return () => window.clearInterval(t)
+  }, [campaignId, syncNudges])
 
   const players = useMemo(() => (rolls ? summarizePlayers(rolls, members) : []), [rolls, members])
 
@@ -70,9 +95,18 @@ export function OwnerPlayersTab() {
       {!rolls && !error && <p className="owner-panel__empty">Lendo as rolagens…</p>}
       {rolls && (
         <PlayersList
-          players={players} read={rolls.length} nudges={nudges} selfId={myId} system={campaign?.system}
-          onNudge={async (n) => { setError(null); try { await setNudge({ ...n, campaign_id: campaignId }); setNudges(await listNudges(campaignId)) } catch (e) { setError(e instanceof Error ? e.message : 'Não deu pra gravar.') } }}
-          onClear={async (userId) => { setError(null); try { await clearNudge(campaignId, userId); setNudges(await listNudges(campaignId)) } catch (e) { setError(e instanceof Error ? e.message : 'Não deu pra cancelar.') } }}
+          players={players} read={rolls.length} nudges={nudges} used={used} selfId={myId} system={campaign?.system}
+          onNudge={async (n) => {
+            setError(null)
+            try {
+              await setNudge({ ...n, campaign_id: campaignId })
+              setUsed((u) => { const rest = { ...u }; delete rest[n.target_user_id]; return rest })
+              await syncNudges(campaignId)
+              // confere que gravou mesmo (se a linha não voltou na leitura, o jogador nunca a veria)
+              if (!lastNudges.current.some((x) => x.target_user_id === n.target_user_id)) setError('O ajuste não ficou gravado. Tente de novo.')
+            } catch (e) { setError(e instanceof Error ? e.message : 'Não deu pra gravar.') }
+          }}
+          onClear={async (userId) => { setError(null); cancelled.current.add(userId); try { await clearNudge(campaignId, userId); await syncNudges(campaignId) } catch (e) { setError(e instanceof Error ? e.message : 'Não deu pra cancelar.') } }}
         />
       )}
     </div>
@@ -84,6 +118,8 @@ export interface PlayersListProps {
   players: PlayerStats[]
   read: number
   nudges?: Nudge[]
+  /** Quando o ajuste de cada jogador foi gasto (ele rolou), pelo id do jogador. */
+  used?: Record<string, string>
   /** A conta do dono (não ajusta o próprio dado por aqui: pra isso tem a aba Dados). */
   selfId?: string
   /** O sistema da campanha: no DaggerHeart o ajuste ganha os modos de Dualidade. */
@@ -92,7 +128,7 @@ export interface PlayersListProps {
   onClear?: (userId: string) => void | Promise<void>
 }
 
-export function PlayersList({ players, read, nudges = [], selfId, system, onNudge, onClear }: PlayersListProps) {
+export function PlayersList({ players, read, nudges = [], used = {}, selfId, system, onNudge, onClear }: PlayersListProps) {
   const [open, setOpen] = useState<string | null>(null)
   return (
     <>
@@ -101,7 +137,7 @@ export function PlayersList({ players, read, nudges = [], selfId, system, onNudg
         {players.map((p) => (
           <PlayerRow
             key={p.userId} p={p} expanded={open === p.userId} onToggle={() => setOpen(open === p.userId ? null : p.userId)}
-            nudge={nudges.find((n) => n.target_user_id === p.userId)} canNudge={!!onNudge && p.userId !== selfId} system={system} onNudge={onNudge} onClear={onClear}
+            nudge={nudges.find((n) => n.target_user_id === p.userId)} usedAt={used[p.userId]} canNudge={!!onNudge && p.userId !== selfId} system={system} onNudge={onNudge} onClear={onClear}
           />
         ))}
       </ul>
@@ -111,11 +147,11 @@ export function PlayersList({ players, read, nudges = [], selfId, system, onNudg
 
 interface RowProps {
   p: PlayerStats; expanded: boolean; onToggle: () => void
-  nudge?: Nudge; canNudge: boolean; system?: string
+  nudge?: Nudge; usedAt?: string; canNudge: boolean; system?: string
   onNudge?: PlayersListProps['onNudge']; onClear?: PlayersListProps['onClear']
 }
 
-function PlayerRow({ p, expanded, onToggle, nudge, canNudge, system, onNudge, onClear }: RowProps) {
+function PlayerRow({ p, expanded, onToggle, nudge, usedAt, canNudge, system, onNudge, onClear }: RowProps) {
   return (
     <li className={`owner-player${expanded ? ' owner-player--open' : ''}`}>
       <button type="button" className="owner-player__head" onClick={onToggle} aria-expanded={expanded}>
@@ -125,6 +161,7 @@ function PlayerRow({ p, expanded, onToggle, nudge, canNudge, system, onNudge, on
           <span className="owner-player__last">{p.rolls} {p.rolls === 1 ? 'rolagem' : 'rolagens'} · {ago(p.lastAt)}</span>
         </span>
         {nudge && <span className="owner-player__armed" title="Próximo dado ajustado">{nudgeLabel(nudge)}</span>}
+        {!nudge && usedAt && <span className="owner-player__used" title="O ajuste foi usado: ele rolou">usado</span>}
         <span className="owner-player__chev" aria-hidden="true">{expanded ? '▴' : '▾'}</span>
       </button>
       {p.dh
@@ -146,7 +183,7 @@ function PlayerRow({ p, expanded, onToggle, nudge, canNudge, system, onNudge, on
         )}
       {expanded && (
         <div className="owner-player__more">
-          {canNudge && onNudge && onClear && <NudgeControls nudge={nudge} system={system} onNudge={(n) => onNudge({ ...n, target_user_id: p.userId })} onClear={() => onClear(p.userId)} />}
+          {canNudge && onNudge && onClear && <NudgeControls nudge={nudge} usedAt={usedAt} system={system} onNudge={(n) => onNudge({ ...n, target_user_id: p.userId })} onClear={() => onClear(p.userId)} />}
           <p className="owner-player__sum">
             Maior d20 <b>{fmt(p.d20Max, 0)}</b> · menor <b>{fmt(p.d20Min, 0)}</b> · testes: <b className="is-good">{p.successes}</b> com sucesso, <b className="is-bad">{p.failures}</b> com falha
           </p>
@@ -170,7 +207,7 @@ function PlayerRow({ p, expanded, onToggle, nudge, canNudge, system, onNudge, on
 }
 
 const MODE_LABEL: Record<NudgeMode, string> = {
-  max: 'Máximo', min: 'Mínimo', fixed: 'Número',
+  max: 'Máximo (crítico)', min: 'Mínimo', fixed: 'Número',
   esperanca: DUALITY_INFO.esperanca.label, medo: DUALITY_INFO.medo.label, critico: DUALITY_INFO.critico.label, falha: DUALITY_INFO.falha.label,
 }
 const nudgeLabel = (n: Pick<Nudge, 'mode' | 'fixed' | 'd20_only'>) =>
@@ -180,8 +217,9 @@ const nudgeLabel = (n: Pick<Nudge, 'mode' | 'fixed' | 'd20_only'>) =>
  * O ajuste do PRÓXIMO dado deste jogador: escolhe o que cai e aplica; vale uma vez e some sozinho quando ele rolar.
  * Numa campanha de DaggerHeart também dá pra escolher o resultado do próximo teste de Dualidade (esperança, medo, crítico, falha).
  */
-function NudgeControls({ nudge, system, onNudge, onClear }: {
+function NudgeControls({ nudge, usedAt, system, onNudge, onClear }: {
   nudge?: Nudge
+  usedAt?: string
   system?: string
   onNudge: (n: Omit<Nudge, 'campaign_id'>) => void | Promise<void>
   onClear: () => void | Promise<void>
@@ -190,14 +228,16 @@ function NudgeControls({ nudge, system, onNudge, onClear }: {
   const modes: readonly NudgeMode[] = dh ? [...DUALITY_FORCES, 'max', 'min', 'fixed'] : ['max', 'min', 'fixed']
   const [mode, setMode] = useState<NudgeMode>(nudge?.mode ?? (dh ? 'esperanca' : 'max'))
   const [fixed, setFixed] = useState(nudge?.fixed ?? 20)
-  const [d20Only, setD20Only] = useState(nudge?.d20_only ?? false)
+  // por padrão só no d20: sem isso o primeiro dado qualquer que ele rolar (dano, dado de vida) gasta o ajuste e o d20 sai normal
+  const [d20Only, setD20Only] = useState(nudge?.d20_only ?? true)
   const [busy, setBusy] = useState(false)
   const run = async (fn: () => void | Promise<void>) => { setBusy(true); try { await fn() } finally { setBusy(false) } }
   return (
     <div className="owner-nudge">
       <div className="owner-nudge__head">
         <span className="owner-panel__h">Próximo dado dele</span>
-        {nudge && <span className="owner-nudge__now">ajustado: {nudgeLabel(nudge)}</span>}
+        {nudge && <span className="owner-nudge__now">esperando ele rolar: {nudgeLabel(nudge)}</span>}
+        {!nudge && usedAt && <span className="owner-nudge__used">usado {ago(usedAt)}: ele já rolou</span>}
       </div>
       <div className="owner-nudge__modes" role="radiogroup" aria-label="O que cai no próximo dado">
         {modes.map((m) => (

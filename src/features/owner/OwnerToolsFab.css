@@ -109,6 +109,8 @@
 .owner-nudge { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; padding: 10px; background: rgba(0, 0, 0, 0.18); border: 1px solid var(--border-dim); border-radius: 8px; }
 .owner-nudge__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
 .owner-nudge__now { font-size: 11px; color: #ffd34d; }
+.owner-player__used { flex: none; padding: 1px 7px; font-family: var(--font-label); font-size: 10px; font-weight: 700; color: #b9f3cf; background: rgba(95, 191, 138, 0.16); border: 1px solid rgba(95, 191, 138, 0.5); border-radius: 6px; white-space: nowrap; }
+.owner-nudge__used { font-size: 11px; color: #b9f3cf; }
 .owner-nudge__modes { display: flex; flex-wrap: wrap; gap: 6px; }
 .owner-nudge__modes .owner-panel__mode { flex: 1; min-width: 64px; }
 .owner-nudge__num { width: 72px; }
