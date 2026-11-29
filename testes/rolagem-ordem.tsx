@@ -10,6 +10,7 @@ import { DndWatchGroup } from '../src/features/sheets/dnd/rolls/DndWatchGroup'
 import { DndWatchPanel } from '../src/features/sheets/dnd/rolls/DndWatchPanel'
 import { GATHER_MS, GROUP_MAX, GROUP_MIN, takeNext } from '../src/features/sheets/dnd/rolls/watchModel'
 import { createRevealScope } from '../src/features/dice/utils/reveal'
+import { noteArrival } from '../src/features/dice/utils/rollClock'
 import { PANEL_DELAY_MS, REVEAL_DELAY_MS } from '../src/features/dice3d/timing'
 import type { DiceRoll, RollBreakdownItem } from '../src/shared/types'
 
@@ -73,6 +74,7 @@ function Page() {
     // o banco recebe cada rolagem na hora e avisa os outros: o site segura o aviso até o dado de quem rolou parar
     rolls.forEach((r, i) => window.setTimeout(() => {
       log('bank', `Banco recebe a rolagem de ${NAMES[i]} (${r.result})`)
+      noteArrival(r.id)
       reveal.later(() => { log('others', `Aviso da rolagem de ${NAMES[i]} chega aos outros`); setQueue((l) => [...l, r]) })
     }, i * 120))
     const ana = rolls[0]

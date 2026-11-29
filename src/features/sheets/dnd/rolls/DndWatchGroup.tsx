@@ -5,6 +5,7 @@ import type { StageDie } from '../../../dice3d/DiceStage'
 import { revealCheckDc } from '../services/dndCheckService'
 import { stageDiceFor } from './diceKinds'
 import { useDiceStage } from './useDiceStage'
+import { startAtFor } from '../../../dice/utils/rollClock'
 import { groupRows, groupSummary, spreadTags, watchedCheck, type GroupRow } from './watchModel'
 import '../components/DndSheet.css'
 import '../components/DndMotion.css'
@@ -102,7 +103,7 @@ export function DndWatchGroup({ rolls, playerOf, hurry, onDone }: Props) {
     const dice = rolls.flatMap(tableDice)
     const play = stage && dice.length > 0
       // com muitos dados juntos o som seria uma barulheira: só toca quando são poucos
-      ? stage.roll(dice, { skin: DEFAULT_SKIN, sound: dice.length <= 4 })
+      ? stage.roll(dice, { skin: DEFAULT_SKIN, sound: dice.length <= 4, startAt: startAtFor(rolls.map((r) => r.id)) })
       : new Promise<void>((resolve) => { timers.push(window.setTimeout(resolve, NO_WEBGL_MS)) })
     void play.then(() => {
       if (!alive) return

@@ -5,6 +5,7 @@ import { stageDiceFor } from '../../dnd/rolls/diceKinds'
 import { miniRoll } from '../../dnd/rolls/miniRoll'
 import { readFree } from '../../dnd/rolls/freeRoll'
 import { useDiceStage } from '../../dnd/rolls/useDiceStage'
+import { startAtFor } from '../../../dice/utils/rollClock'
 import './AltheriumDiceCard.css'
 import './AltheriumMotion.css'
 
@@ -45,7 +46,7 @@ export function AltheriumWatchPanel({ roll, player, hurry, onDone }: Props) {
     let alive = true
     const timers: number[] = []
     const dice = stageDiceFor(roll.roll_breakdown ?? [], skin)
-    const play = stage ? stage.roll(dice, { skin }) : new Promise<void>((resolve) => {
+    const play = stage ? stage.roll(dice, { skin, startAt: startAtFor([roll.id]) }) : new Promise<void>((resolve) => {
       const end = performance.now() + 900
       const tick = () => { if (!alive) return resolve(); if (performance.now() < end) { setSpin(1 + Math.floor(Math.random() * 20)); requestAnimationFrame(tick) } else { setSpin(total); resolve() } }
       tick()

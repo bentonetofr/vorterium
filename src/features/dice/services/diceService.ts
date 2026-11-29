@@ -3,6 +3,7 @@ import { logActivity } from '../../activity/services/activityService'
 import { forcedDie, markForcedRoll, resetForceUsed, takeForceUsed } from '../../owner/ownerTools'
 import { noteRoll } from '../../collection/collectionService'
 import { createRevealScope } from '../utils/reveal'
+import { noteArrival } from '../utils/rollClock'
 import { PANEL_DELAY_MS, REVEAL_DELAY_MS } from '../../dice3d/timing'
 import type { DiceRoll, DiceRollContext, DiceRollWithProfile, DieType, RollBreakdownItem, RollMode } from '../../../shared/types'
 
@@ -530,7 +531,11 @@ export function subscribeToRolls(
     .on(
       'postgres_changes',
       { event: 'INSERT', schema: 'public', table: 'dice_rolls', filter: `campaign_id=eq.${campaignId}` },
-      (payload) => reveal.later(() => onInsert(payload.new as DiceRoll)),
+      (payload) => {
+        const row = payload.new as DiceRoll
+        noteArrival(row.id)
+        reveal.later(() => onInsert(row))
+      },
     )
     .subscribe()
 

@@ -5,6 +5,7 @@ import { groupsNote } from '../../../dice/utils/rollNotes'
 import { stageDiceFor } from './diceKinds'
 import { freeLabel, isFreeRoll, readFree, resultsText } from './freeRoll'
 import { useDiceStage } from './useDiceStage'
+import { startAtFor } from '../../../dice/utils/rollClock'
 import '../components/DndSheet.css'
 import '../components/DndMotion.css'
 import './DndRolls.css'
@@ -63,7 +64,7 @@ export function DndWatchFreePanel({ roll, player, hurry, onDone, mine = false }:
     let alive = true
     const timers: number[] = []
     const dice = stageDiceFor(roll.roll_breakdown ?? [], skin)
-    const play = stage ? stage.roll(dice, { skin }) : new Promise<void>((resolve) => {
+    const play = stage ? stage.roll(dice, { skin, startAt: mine ? 0 : startAtFor([roll.id]) }) : new Promise<void>((resolve) => {
       const end = performance.now() + 900
       const tick = () => { if (!alive) return resolve(); if (performance.now() < end) { setSpin(1 + Math.floor(Math.random() * 20)); requestAnimationFrame(tick) } else { setSpin(reading.total); resolve() } }
       tick()

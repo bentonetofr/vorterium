@@ -5,6 +5,7 @@ import { revealCheckDc } from '../services/dndCheckService'
 import { judge, type CheckKind } from './checkModel'
 import { stageDiceFor } from './diceKinds'
 import { useDiceStage } from './useDiceStage'
+import { startAtFor } from '../../../dice/utils/rollClock'
 import { watchedCheck } from './watchModel'
 import '../components/DndSheet.css'
 import '../components/DndMotion.css'
@@ -55,7 +56,7 @@ export function DndWatchPanel({ roll, player, hurry, onDone }: Props) {
     const natural = w.reading.natural
     // todos os dados da rolagem (os d20 e os das reações)
     const dice = stageDiceFor(roll.roll_breakdown ?? [], skin)
-    const play = stage ? stage.roll(dice, { skin }) : new Promise<void>((resolve) => {
+    const play = stage ? stage.roll(dice, { skin, startAt: startAtFor([roll.id]) }) : new Promise<void>((resolve) => {
       const end = performance.now() + 900
       const tick = () => { if (!alive) return resolve(); if (performance.now() < end) { setSpin(1 + Math.floor(Math.random() * 20)); requestAnimationFrame(tick) } else { setSpin(natural); resolve() } }
       tick()

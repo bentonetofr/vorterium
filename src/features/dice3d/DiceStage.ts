@@ -3,7 +3,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { alignments, labelForValue, labelText, numberUp, polyhedron, quatFromM3, upIndex, type DieKind, type V3 } from './polyhedra'
 import { BASE_CAMERA, fitCamera, floorArena, placeCamera, type ScreenBox } from './camera'
 import { DIE_RADIUS, STEP_HZ, simulateThrow, type SimResult, type ThrowStyle } from './simulate'
-import { rollSpeed } from './timing'
+import { planThrow } from './timing'
 import { animateDieGlow, disposeDieMesh, ensureDiceFont, makeDieMesh } from './dieMesh'
 import { getSkin } from './skins'
 import { playDiceHit, prepareDiceSound, type DiceVoice } from './sound'
@@ -29,6 +29,10 @@ export interface StageDie {
 
 export interface RollOptions {
   skin?: string; seed?: number; sound?: boolean; speed?: number
+  /** Quanto dura o arremesso (s); o padrão depende só de quantos dados são (timing.ts), igual em todas as telas. */
+  duration?: number
+  /** Quantos segundos do arremesso já passaram: a animação entra "cortada", já no meio (rolagem dos outros, em tempo real com quem rolou). */
+  startAt?: number
   /** Vários lançamentos ao mesmo tempo: cada um usa a sua faixa do chão (`index` de 0 a `count - 1`). */
   lane?: { index: number; count: number }
 }
@@ -61,6 +65,8 @@ interface Throw {
   /** Deslocamento da mesa em z (a câmera do palco largo não olha para o meio do chão). */
   dz:      number
   phase:   'run' | 'settle' | 'rest'
+  /** Antes disto o arremesso não termina (relógio do performance.now): um arremesso curto espera parado até a hora, para todas as telas acabarem juntas. */
+  minEnd:  number
   settleStart: number
   resolve: () => void
 }
@@ -333,11 +339,18 @@ export class DiceStage {
 
     let resolve: () => void = () => {}
     const done = new Promise<void>((r) => { resolve = r })
+    // a duração é igual em todas as telas (depende só de quantos dados são), e o início pode vir cortado: sempre sobra um pedaço visível
+    const plan = planThrow(sim.steps, STEP_HZ, dice.length, opts)
+    const { speed, startAt } = plan
+    const started = performance.now()
     const th: Throw = {
-      // só os lançamentos muito longos (dados empurrados até pararem planos) tocam um pouco mais rápido; o resto, no tempo real
-      dice: live, sim, start: performance.now(), speed: opts.speed ?? rollSpeed(sim.steps, STEP_HZ), sound: opts.sound !== false,
+      minEnd: plan.endAtMs === 0 ? 0 : started + plan.endAtMs,
+      dice: live, sim, start: started - startAt * 1000, speed, sound: opts.sound !== false,
       sounds: [...sim.impacts].sort((x, y) => x.step - y.step), nextSound: 0, dx, dz, phase: 'run', settleStart: 0, resolve,
     }
+    // o que já "aconteceu" no pedaço cortado não toca de uma vez
+    const cutStep = startAt * STEP_HZ * speed
+    while (th.nextSound < th.sounds.length && th.sounds[th.nextSound].step <= cutStep) th.nextSound++
     // as gravações dos materiais destes dados carregam enquanto eles caem (cada banco só baixa uma vez)
     if (th.sound) for (const v of new Set(live.map((d) => d.voice))) void prepareDiceSound(v)
     this.throws.push(th)
@@ -394,7 +407,7 @@ export class DiceStage {
         th.nextSound++
       }
     }
-    if (i0 >= sim.steps - 1) {
+    if (i0 >= sim.steps - 1 && now >= th.minEnd) {
       // fim do lançamento: os descartados (ex.: o d20 que perdeu na vantagem) ficam translúcidos
       th.phase = 'settle'
       th.settleStart = now
