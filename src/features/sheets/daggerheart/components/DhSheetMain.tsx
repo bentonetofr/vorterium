@@ -19,6 +19,11 @@ import { DhRollDialog, type RollSpec } from './DhRollDialog'
 import { Banner, Inline, RuleText, Slots, Stepper, signed, DhSelect } from './DhUi'
 import { DhCounters } from './DhCounters'
 import { DhPortrait } from './DhPortrait'
+import { DhCheckBoard } from './DhCheckBoard'
+import { useAuth } from '../../../auth/AuthProvider'
+import { rollFromRequest } from '../model/request'
+import type { DhCheckRequest } from '../services/dhCheckService'
+import { useMyDhRequests } from '../services/useMyDhRequests'
 
 // ────────────────────────────────────────────────────────
 // A ficha no desenho do livro: faixa da classe, escudos de Evasão e Armadura, seis atributos, Dano e Saúde com os
@@ -46,6 +51,13 @@ export function DhSheetMain({ data, update, target, canEdit, onOpenTab }: Props)
   const [damage, setDamage] = useState('')
   const [useArmor, setUseArmor] = useState(true)
   const [notice, setNotice] = useState<string | null>(null)
+  // os testes que o mestre pediu a quem está jogando com esta ficha (para o mestre vendo a ficha de outro, a lista vem vazia)
+  const { user } = useAuth()
+  const { pending, answered } = useMyDhRequests(target.campaignId, canEdit && target.sheetId ? user?.id ?? '' : '')
+
+  function openRequestRoll(req: DhCheckRequest) {
+    setRoll({ ...rollFromRequest(req, data), request: { id: req.id, dc: req.dc, dcHidden: req.dc_hidden, advantage: req.advantage, reaction: req.reaction } })
+  }
 
   const tv = allTraitValues(data)
   const marked = new Set(markedTraits(data))
@@ -130,6 +142,8 @@ export function DhSheetMain({ data, update, target, canEdit, onOpenTab }: Props)
   const unusedHands = (data.primary?.hands ?? 0) + (data.secondary?.hands ?? 0) > 2 && data.classKey !== 'guerreiro'
 
   return (
+    <>
+    <DhCheckBoard pending={pending} onRoll={openRequestRoll} />
     <div className="dh-paper">
       {/* ── faixa da classe ── */}
       <header className="dh-head">
@@ -384,12 +398,13 @@ export function DhSheetMain({ data, update, target, canEdit, onOpenTab }: Props)
       </div>
 
       {autoOpen && <DhAutomationPanel data={data} update={update} onClose={() => setAutoOpen(false)} />}
-      {roll && <DhRollDialog spec={roll} data={data} update={update} target={target} onClose={() => setRoll(null)} />}
+      {roll && <DhRollDialog spec={roll} data={data} update={update} target={target} onClose={() => setRoll(null)} onAnswered={answered} />}
       {picker?.kind === 'armor' && <DhGearPicker kind="armor" tier={tier} onClose={() => setPicker(null)} onPick={(a) => set('armor', a)} />}
       {picker?.kind === 'weapon' && (
         <DhGearPicker kind="weapon" slot={picker.where === 'secondary' ? 'secondary' : picker.where === 'primary' ? 'primary' : 'any'} tier={tier} onClose={() => setPicker(null)} onPick={(w) => weaponSet(picker.where, w)} />
       )}
     </div>
+    </>
   )
 }
 

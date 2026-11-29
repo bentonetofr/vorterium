@@ -191,6 +191,21 @@ export interface DiceRollContext {
   crit?:         'crit' | 'fumble' | null
   request_id?:   string
   rerolled_from?: string
+  /** DaggerHeart: os Dados de Dualidade como rolaram, para os outros jogadores verem os mesmos dados. */
+  duality?: {
+    hope:        number
+    fear:        number
+    /** Lados do Dado de Esperança (12, ou 20 em algumas habilidades). */
+    hopeSides?:  number
+    adv?:        'vantagem' | 'desvantagem' | null
+    advDie?:     number
+    modifier:    number
+    /** Fica de fora quando a Dificuldade é oculta (o veredito só sai para quem tem direito a ela). */
+    difficulty?: number | null
+    reaction?:   boolean
+    /** Esperança e Medo rolaram com o conjunto de dados da pessoa (em vez do dourado e do roxo do jogo). */
+    ownSkin?:    boolean
+  }
 }
 
 // ── Utilitário genérico para estado assíncrono ──────────

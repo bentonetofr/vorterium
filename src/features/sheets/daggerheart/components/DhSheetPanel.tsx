@@ -7,6 +7,7 @@ import { hpSlots, stressSlots } from '../model/derive'
 import { normalizeSheet } from '../model/defaults'
 import { getCampaignDhSheets, getOrCreateMyDhSheet, subscribeToCampaignDhSheets, type DhSheet as DhSheetRecord, type DhSheetWithProfile } from '../services/dhSheetService'
 import { NpcSection } from '../../components/NpcSection'
+import { DhCheckRequestCard } from './DhCheckRequestCard'
 import { DhGmSection } from './DhGmSection'
 import { DhSheet } from './DhSheet'
 import { FloatingWindow } from '../../../../shared/components/floating/FloatingWindow'
@@ -117,6 +118,7 @@ function MasterView({ campaignId }: { campaignId: string }) {
 
   return (
     <div className="sheets-list-wrapper">
+      <DhCheckRequestCard campaignId={campaignId} players={sheets.filter((s) => !!s.user_id).map((s) => ({ userId: s.user_id, name: s.data.name?.trim() || s.profile?.display_name || 'Jogador' }))} />
       <div className="sheets-cards anim-stagger">
         {sheets.map((s) => {
           const cls = dhClass(s.data.classKey)

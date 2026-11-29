@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ModalOverlay } from '../../../../shared/components/ModalOverlay'
 import { damageFormula, experienceMod, flatDamageBonus, hopeSlots, proficiency } from '../model/derive'
-import { dualityEffects, dualityLabel, type DualityResult } from '../model/dice'
+import { duality, dualityEffects, dualityLabel, type DualityResult } from '../model/dice'
+import { requestSummary } from '../model/request'
+import { revealDhCheckDc } from '../services/dhCheckService'
 import type { DhDamageType, DhSheetData } from '../model/types'
 import { rollDamage, rollDualityStaged, type DamageResult, type DhRollTarget } from '../services/dhRolls'
 import { useDiceStage } from '../../dnd/rolls/useDiceStage'
@@ -24,6 +26,8 @@ export interface RollSpec {
   /** De onde vem o modificador, para mostrar. */
   parts: { name: string; value: number }[]
   attack?: { weaponName: string; dice: string; damageType: DhDamageType }
+  /** O teste responde a um pedido do mestre: vantagem, Dificuldade e reação já vêm dele. */
+  request?: { id: string; dc: number | null; dcHidden: boolean; advantage: 'vantagem' | 'desvantagem' | null; reaction: boolean }
 }
 
 interface Props {
@@ -32,14 +36,17 @@ interface Props {
   update: (fn: (d: DhSheetData) => DhSheetData) => void
   target: DhRollTarget
   onClose: () => void
+  /** Rolou a resposta a um pedido do mestre (o pedido sai da lista de pendentes). */
+  onAnswered?: (requestId: string) => void
 }
 
-export function DhRollDialog({ spec, data, update, target, onClose }: Props) {
+export function DhRollDialog({ spec, data, update, target, onClose, onAnswered }: Props) {
+  const rq = spec.request
   const [used, setUsed] = useState<string[]>([])
-  const [adv, setAdv] = useState<'vantagem' | 'desvantagem' | null>(null)
+  const [adv, setAdv] = useState<'vantagem' | 'desvantagem' | null>(rq?.advantage ?? null)
   const [extra, setExtra] = useState(0)
-  const [difficulty, setDifficulty] = useState('')
-  const [reaction, setReaction] = useState(false)
+  const [difficulty, setDifficulty] = useState(rq?.dc != null ? String(rq.dc) : '')
+  const [reaction, setReaction] = useState(rq?.reaction ?? false)
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<DualityResult | null>(null)
   const [damage, setDamage] = useState<DamageResult | null>(null)
@@ -80,14 +87,21 @@ export function DhRollDialog({ spec, data, update, target, onClose }: Props) {
         ...target,
         label: `${spec.label}${names.length ? ` (${names.join(', ')})` : ''}`,
         modifier,
-        difficulty: diff !== null && Number.isFinite(diff) ? diff : null,
+        difficulty: rq?.dcHidden ? null : diff !== null && Number.isFinite(diff) ? diff : null,
         advantage: adv,
         hopeSides: hopeD20 ? 20 : 12,
         reaction,
+        ...(rq ? { requestId: rq.id, dcHidden: rq.dcHidden } : {}),
       })
       await play(staged.dice, staged.skin, staged.result.hope)
-      const res = staged.result
+      let res = staged.result
+      // Dificuldade oculta: depois de rolar, o jogador descobre a Dificuldade (o banco só diz a quem já respondeu) e vê se passou
+      if (rq?.dcHidden) {
+        const dc = await revealDhCheckDc(rq.id)
+        if (dc != null) res = duality({ hope: res.hope, fear: res.fear, modifier: res.modifier, advantage: res.advantage, advantageDie: res.advantageDie, difficulty: dc })
+      }
       setResult(res)
+      if (rq) onAnswered?.(rq.id)
       const fx = reaction ? { hope: 0, clearStress: 0, gmFear: 0 } : dualityEffects(res)
       update((d) => ({
         ...d,
@@ -152,19 +166,21 @@ export function DhRollDialog({ spec, data, update, target, onClose }: Props) {
           </fieldset>
         )}
 
+        {rq && <p className="dh-hint dh-roll__req">Pedido do mestre: {requestSummary({ dc: rq.dc, dc_hidden: rq.dcHidden, advantage: rq.advantage, reaction: rq.reaction })}. A vantagem, a Dificuldade e a reação já vêm dele.</p>}
+
         <div className="dh-roll__opts">
           <span className="dh-seg" role="group" aria-label="Vantagem ou desvantagem">
-            <button type="button" className={adv === 'vantagem' ? 'is-on' : ''} onClick={() => setAdv(adv === 'vantagem' ? null : 'vantagem')}>Vantagem</button>
-            <button type="button" className={adv === 'desvantagem' ? 'is-on' : ''} onClick={() => setAdv(adv === 'desvantagem' ? null : 'desvantagem')}>Desvantagem</button>
+            <button type="button" className={adv === 'vantagem' ? 'is-on' : ''} disabled={!!rq} onClick={() => setAdv(adv === 'vantagem' ? null : 'vantagem')}>Vantagem</button>
+            <button type="button" className={adv === 'desvantagem' ? 'is-on' : ''} disabled={!!rq} onClick={() => setAdv(adv === 'desvantagem' ? null : 'desvantagem')}>Desvantagem</button>
           </span>
           <label>Bônus
             <input type="number" value={extra} onChange={(e) => setExtra(Number(e.target.value) || 0)} />
           </label>
           <label>Dificuldade
-            <input type="number" value={difficulty} placeholder="—" onChange={(e) => setDifficulty(e.target.value)} />
+            <input type={rq?.dcHidden ? 'text' : 'number'} value={rq?.dcHidden ? '?' : difficulty} placeholder="—" disabled={!!rq} onChange={(e) => setDifficulty(e.target.value)} />
           </label>
           <label className="dh-check"><input type="checkbox" checked={hopeD20} onChange={(e) => setHopeD20(e.target.checked)} /> Esperança em d20</label>
-          <label className="dh-check"><input type="checkbox" checked={reaction} onChange={(e) => setReaction(e.target.checked)} /> Teste de reação</label>
+          <label className="dh-check"><input type="checkbox" checked={reaction} disabled={!!rq} onChange={(e) => setReaction(e.target.checked)} /> Teste de reação</label>
         </div>
 
         <button type="button" className="dh-roll__stage" onClick={() => { if (!busy) void roll() }} disabled={busy} aria-label="Rolar os Dados de Dualidade">

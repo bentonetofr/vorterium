@@ -6,7 +6,10 @@ import { stageDiceFor } from '../../dnd/rolls/diceKinds'
 import { freeLabel, idleKindOf, readFree, resultsText, type FreeReading } from '../../dnd/rolls/freeRoll'
 import { markRollBusy } from '../../dnd/rolls/rollActivity'
 import { useDiceStage } from '../../dnd/rolls/useDiceStage'
-import { DH_HOPE_SKIN } from '../../../dice3d/skins'
+import { DEFAULT_SKIN, DH_HOPE_SKIN } from '../../../dice3d/skins'
+import { getMyDiceSkin, onDiceSkinChange, setMyDiceSkin } from '../../../dice3d/diceSkinService'
+import { DndDiceVitrine } from '../../dnd/rolls/DndDiceVitrine'
+import { dualityOwnSkin, setDualityOwnSkin } from '../model/skinMode'
 import { TRAIT_INFO } from '../catalog/rules'
 import { experienceMod, hopeSlots, spellcastTrait, traitValue } from '../model/derive'
 import { dualityEffects, dualityLabel, type DualityResult } from '../model/dice'
@@ -22,7 +25,7 @@ import './DhDiceCard.css'
 // e as Experiências entram sozinhos no modificador, e a Esperança gasta e ganha vai direto para a ficha.
 // ────────────────────────────────────────────────────────
 
-type Tab = 'duality' | 'free'
+type Tab = 'duality' | 'free' | 'skins'
 const DICE = [4, 6, 8, 10, 12, 20] as const
 const EXAMPLES = ['2d8+3', '3d6+2', '1d20', '1d12+4']
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`)
@@ -61,6 +64,10 @@ export function DhDiceCard({ campaignId, currentUserId, onClose }: Props) {
   const [note, setNote] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [spin, setSpin] = useState<number | null>(null)
+  // "Meus dados": o conjunto da coleção que esta pessoa usa, e se ele vale também para Esperança e Medo
+  const [skin, setSkin] = useState(DEFAULT_SKIN)
+  const [skinError, setSkinError] = useState<string | null>(null)
+  const [ownSkin, setOwnSkin] = useState(dualityOwnSkin)
 
   const stageRef = useRef<HTMLDivElement>(null)
   const { stage, simple } = useDiceStage(stageRef, 'wide')
@@ -79,6 +86,21 @@ export function DhDiceCard({ campaignId, currentUserId, onClose }: Props) {
     void getMyDhSheet(campaignId).then((s) => { if (alive && s?.data.classKey) setSheet(s) }).catch(() => {})
     return () => { alive = false }
   }, [campaignId])
+
+  useEffect(() => {
+    let alive = true
+    void getMyDiceSkin().then((s) => { if (alive) setSkin(s) }).catch(() => { /* fica o padrão */ })
+    const off = onDiceSkinChange((s) => { if (alive) setSkin(s) })
+    return () => { alive = false; off() }
+  }, [])
+
+  async function pickSkin(id: string) {
+    if (id === skin) return
+    const before = skin
+    setSkin(id)
+    setSkinError(null)
+    try { await setMyDiceSkin(id) } catch (err) { setSkin(before); setSkinError(err instanceof Error ? err.message : 'Não foi possível salvar.') }
+  }
 
   const data: DhSheetData | null = sheet?.data ?? null
   const spell = data ? spellcastTrait(data) : null
@@ -212,7 +234,7 @@ export function DhDiceCard({ campaignId, currentUserId, onClose }: Props) {
 
           <div className="dhd__ctl">
             <div className="dhd__tabs" role="tablist" aria-label="Seções do rolador">
-              {([['duality', 'Dualidade'], ['free', 'Outros dados']] as const).map(([id, label]) => (
+              {([['duality', 'Dualidade'], ['free', 'Outros dados'], ['skins', 'Meus dados']] as const).map(([id, label]) => (
                 <button key={id} type="button" role="tab" aria-selected={tab === id} className={`dhd__tab${tab === id ? ' is-on' : ''}`} onClick={() => { setTab(id); touch() }}>{label}</button>
               ))}
             </div>
@@ -284,6 +306,14 @@ export function DhDiceCard({ campaignId, currentUserId, onClose }: Props) {
                 {error && <p className="dhd__note dhd__note--warn" role="alert">{error}</p>}
                 {!data && <p className="dhd__note">Sem ficha de DaggerHeart aqui: some o atributo no modificador e anote a Esperança à mão.</p>}
               </>
+            ) : tab === 'skins' ? (
+              <div className="dhd__skins">
+                <label className="dhd__own">
+                  <input type="checkbox" checked={ownSkin} onChange={(e) => { setOwnSkin(e.target.checked); setDualityOwnSkin(e.target.checked) }} />
+                  <span>Usar o meu conjunto também em Esperança e Medo<small>Desligado, os dois d12 seguem dourado (Esperança) e roxo (Medo), como no jogo. Ligado, os outros jogadores também os veem no seu conjunto.</small></span>
+                </label>
+                <DndDiceVitrine skin={skin} error={skinError} onPick={(id) => void pickSkin(id)} />
+              </div>
             ) : (
               <>
                 <div className="dhd__group">

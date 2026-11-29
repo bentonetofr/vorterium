@@ -96,6 +96,14 @@
 .dhd__examples { display: flex; flex-wrap: wrap; gap: 6px; }
 .dhd__examples button { padding: 2px 8px; background: var(--dhd-field); border: 1px solid var(--dhd-line); border-radius: 4px; font-family: var(--font-mono, monospace); font-size: 12px; color: var(--dhd-hope); cursor: pointer; }
 
+/* meus dados (a vitrine de conjuntos) */
+.dhd__skins { display: flex; flex-direction: column; gap: 12px; }
+.dhd__own { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; background: var(--dhd-field); border: 1px solid var(--dhd-line); border-radius: 8px; font-size: 13px; cursor: pointer; }
+.dhd__own input { margin-top: 3px; flex: none; accent-color: var(--dhd-hope); }
+.dhd__own small { display: block; margin-top: 3px; font-size: 12px; line-height: 1.35; color: var(--dhd-soft); }
+.dhd__skins .ddw-vitrine { color: var(--dhd-ink); }
+.dhd__skins .ddw-vitrine__intro { margin: 0 0 8px; font-size: 12.5px; color: var(--dhd-soft); }
+
 /* recentes */
 .dhd__recent { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 18px; border-top: 1px solid var(--dhd-line); background: var(--dhd-band); }
 .dhd__rcards { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; min-width: 0; }

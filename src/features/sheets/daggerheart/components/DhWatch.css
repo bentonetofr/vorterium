@@ -1,0 +1,119 @@
+/* ═══════════════════════════════════════════════════════
+   As rolagens dos outros jogadores no DaggerHeart, vistas por quem não rolou: o painel de Dualidade (Esperança dourado e Medo roxo
+   rolando, com o veredito), a rolagem em grupo (vários jogadores numa mesa só) e o cartão das rolagens que não são Dualidade (dano e
+   dados livres). Mesmo visual da ficha e do rolador do DaggerHeart: folha azul-escura, faixa no topo, tudo chapado.
+   Não bloqueia o site: o fundo deixa passar o clique, e o painel some sozinho.
+   ═══════════════════════════════════════════════════════ */
+
+.dhw-hub { position: fixed; inset: 0; z-index: 1120; display: grid; place-items: center; padding: var(--space-4); pointer-events: none; background: rgba(5, 7, 16, 0.38); animation: dhw-rise 260ms var(--ease-out, ease-out) both; }
+.dhw-hub > .dhw { pointer-events: auto; }
+@keyframes dhw-rise { from { opacity: 0; } to { opacity: 1; } }
+
+.dhw {
+  --dhw-hope: #f0c24a; --dhw-fear: #8a5cd8; --dhw-crit: #ffe083; --dhw-ok: #6fcf8a; --dhw-bad: #ff8a8a;
+  --dhw-paper: #141828; --dhw-field: #0d1120; --dhw-line: #3a4260; --dhw-band: #090c17; --dhw-ink: #e9e7df; --dhw-soft: #9ea3b8;
+  position: relative; width: min(560px, 100%); max-height: calc(100dvh - 2 * var(--space-4)); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--dhw-paper); color: var(--dhw-ink); border: 1px solid var(--dhw-line); border-top: 4px solid var(--dhw-line); border-radius: 8px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65); transition: opacity 320ms ease, transform 320ms ease, border-top-color 240ms;
+  animation: dhw-pop 260ms var(--ease-out, ease-out) both;
+}
+.dhw--group { width: min(700px, 100%); }
+.dhw.is-leaving { opacity: 0; transform: translateY(10px) scale(0.98); }
+.dhw.is-esperanca { border-top-color: var(--dhw-hope); }
+.dhw.is-medo { border-top-color: var(--dhw-fear); }
+.dhw.is-critico { border-top-color: var(--dhw-crit); }
+@keyframes dhw-pop { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: none; } }
+.dhw button { font-family: inherit; }
+
+/* faixa do topo: quem está rolando */
+.dhw__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 14px 7px 16px; background: var(--dhw-band); }
+.dhw__who { min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dhw-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dhw__dots { display: inline-flex; gap: 3px; flex: none; }
+.dhw__dots i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.dhw__dots i:first-child, .dhw .is-hope { background: var(--dhw-hope); }
+.dhw__dots i:last-child, .dhw .is-fear { background: var(--dhw-fear); }
+.dhw__close { flex: none; width: 26px; height: 26px; display: grid; place-items: center; padding: 0; background: none; border: 1px solid var(--dhw-line); border-radius: 50%; color: var(--dhw-soft); font-size: 17px; line-height: 1; cursor: pointer; }
+.dhw__close:hover { color: var(--dhw-ink); border-color: var(--dhw-hope); }
+
+/* o teste: nome, personagem e Dificuldade */
+.dhw__test { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 18px 0; }
+.dhw__title { margin: 0; min-width: 0; font-size: 20px; line-height: 1.2; font-weight: 800; letter-spacing: 0.01em; color: var(--dhw-ink); }
+.dhw__title span { display: block; margin-top: 2px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dhw-soft); }
+.dhw__dif { flex: none; display: grid; justify-items: center; padding: 4px 12px 5px; background: var(--dhw-field); border: 1px solid var(--dhw-line); border-radius: 6px; }
+.dhw__dif small { font-size: 9.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dhw-soft); }
+.dhw__dif strong { font-size: 22px; line-height: 1.1; font-weight: 900; }
+.dhw__dif strong.is-hidden { color: var(--dhw-soft); }
+.dhw__dif.is-win { border-color: var(--dhw-ok); } .dhw__dif.is-win strong { color: var(--dhw-ok); }
+.dhw__dif.is-lose { border-color: var(--dhw-bad); } .dhw__dif.is-lose strong { color: var(--dhw-bad); }
+
+/* o telão */
+.dhw__stage { position: relative; height: 290px; margin: 10px 14px 0; overflow: hidden; border: 1px solid var(--dhw-line); border-radius: 8px;
+  background: radial-gradient(ellipse at 30% 40%, rgba(240, 194, 74, 0.12), transparent 60%), radial-gradient(ellipse at 75% 60%, rgba(138, 92, 216, 0.16), transparent 60%), #0a0c16; }
+.dhw--group .dhw__stage { height: 330px; }
+.dhw__canvas { position: absolute; inset: 0; }
+.dhw__simple { position: absolute; inset: 0; display: grid; place-items: center; font-size: 64px; font-weight: 800; color: var(--dhw-hope); }
+.dhw__legend, .dhw__hint { position: absolute; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dhw-soft); pointer-events: none; }
+.dhw__legend { left: 12px; top: 10px; display: flex; align-items: center; gap: 6px; }
+.dhw__legend i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+.dhw__legend i + i { margin-left: 8px; }
+.dhw__hint { left: 0; right: 0; bottom: 12px; text-align: center; }
+
+/* o resultado */
+.dhw__result { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 12px 14px 0; padding: 8px 16px; background: var(--dhw-field); border: 2px solid var(--dhw-line); border-radius: 10px; animation: dhw-pop 240ms var(--ease-out, ease-out) both; }
+.dhw__result.is-esperanca { border-color: var(--dhw-hope); box-shadow: 0 0 22px rgba(240, 194, 74, 0.25); }
+.dhw__result.is-medo { border-color: var(--dhw-fear); box-shadow: 0 0 22px rgba(138, 92, 216, 0.3); }
+.dhw__result.is-critico { border-color: var(--dhw-crit); background: rgba(60, 46, 8, 0.7); box-shadow: 0 0 28px rgba(255, 224, 131, 0.4); }
+.dhw__total { font-size: 42px; line-height: 1; font-weight: 900; color: #fff7e0; }
+.dhw__what { display: grid; gap: 3px; min-width: 0; }
+.dhw__what b { font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; }
+.dhw__result.is-esperanca .dhw__what b { color: var(--dhw-hope); }
+.dhw__result.is-medo .dhw__what b { color: #b995f5; }
+.dhw__result.is-critico .dhw__what b { color: var(--dhw-crit); }
+.dhw__what small { font-size: 12.5px; color: var(--dhw-soft); }
+.dhw__what small i { font-style: normal; display: inline-grid; place-items: center; min-width: 20px; padding: 0 4px; border-radius: 5px; font-weight: 800; }
+.dhw__what small i.is-hope { color: #1d1604; }
+.dhw__what small i.is-fear { color: #fff; }
+.dhw__note { margin: 6px 14px 0; text-align: center; font-size: 12px; color: var(--dhw-soft); }
+
+/* as peças da conta */
+.dhw__tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0; padding: 12px 14px 14px; list-style: none; }
+.dhw__tile { min-width: 74px; display: grid; justify-items: center; gap: 1px; padding: 6px 10px 5px; background: var(--dhw-field); border: 1px solid var(--dhw-line); border-radius: 6px; }
+.dhw__tile b { font-size: 20px; line-height: 1.1; font-weight: 900; }
+.dhw__tile small { font-size: 9.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dhw-soft); }
+.dhw__tile.is-hope b { color: var(--dhw-hope); }
+.dhw__tile.is-fear b { color: #b995f5; }
+.dhw__tile.is-dim { opacity: 0.55; }
+.dhw__tile.is-hope, .dhw__tile.is-fear { background: var(--dhw-field); }
+
+/* grupo: nomes em cima dos dados e a lista */
+.dhw__table { position: relative; }
+.dhw__tag { position: absolute; transform: translateX(-50%); max-width: 92px; padding: 1px 7px; border-radius: 5px; background: rgba(9, 12, 23, 0.86); border: 1px solid var(--dhw-line); font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.dhw__tag.is-esperanca { border-color: var(--dhw-hope); color: var(--dhw-hope); }
+.dhw__tag.is-medo { border-color: var(--dhw-fear); color: #b995f5; }
+.dhw__tag.is-critico { border-color: var(--dhw-crit); color: var(--dhw-crit); }
+.dhw__summary { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin: 10px 14px 0; font-size: 13px; color: var(--dhw-soft); }
+.dhw__summary .is-ok { color: var(--dhw-ok); } .dhw__summary .is-bad { color: var(--dhw-bad); }
+.dhw__list { max-height: 210px; overflow-y: auto; margin: 8px 14px 14px; padding: 0; list-style: none; display: grid; gap: 4px; }
+.dhw__row { display: grid; grid-template-columns: minmax(0, 1fr) auto 44px minmax(86px, auto); align-items: center; gap: 10px; padding: 5px 10px; background: var(--dhw-field); border: 1px solid var(--dhw-line); border-left-width: 4px; border-radius: 6px; }
+.dhw__row.is-esperanca { border-left-color: var(--dhw-hope); }
+.dhw__row.is-medo { border-left-color: var(--dhw-fear); }
+.dhw__row.is-critico { border-left-color: var(--dhw-crit); }
+.dhw__row .who { min-width: 0; display: grid; }
+.dhw__row .who b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dhw__row .who small { font-size: 11px; color: var(--dhw-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dhw__row .pair { display: inline-flex; gap: 3px; }
+.dhw__row .pair i { font-style: normal; display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 3px; border-radius: 5px; font-weight: 800; font-size: 12px; }
+.dhw__row .pair i.is-hope { color: #1d1604; } .dhw__row .pair i.is-fear { color: #fff; }
+.dhw__row .tot { text-align: center; font-size: 20px; font-weight: 900; color: #fff7e0; }
+.dhw__row .out { text-align: right; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; color: var(--dhw-soft); }
+.dhw__row .out.is-win { color: var(--dhw-ok); } .dhw__row .out.is-lose { color: var(--dhw-bad); }
+
+@media (max-width: 560px) {
+  .dhw__stage { height: 230px; }
+  .dhw--group .dhw__stage { height: 260px; }
+  .dhw__title { font-size: 17px; }
+  .dhw__total { font-size: 34px; }
+  .dhw__row { grid-template-columns: minmax(0, 1fr) auto 36px; }
+  .dhw__row .out { grid-column: 1 / -1; text-align: left; }
+}
+@media (prefers-reduced-motion: reduce) { .dhw, .dhw-hub, .dhw__result { animation: none; transition: none; } }

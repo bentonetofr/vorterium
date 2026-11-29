@@ -2,7 +2,8 @@ import { parseDiceFormula, recordRoll, rollParsedFormula } from '../../../dice/s
 import { getMyDiceSkin } from '../../../dice3d/diceSkinService'
 import { DEFAULT_SKIN } from '../../../dice3d/skins'
 import { duality, dualityLabel, rollDie, type DualityResult } from '../model/dice'
-import { DH_FEAR_SKIN, DH_HOPE_SKIN } from '../../../dice3d/skins'
+import { dualityStageDice } from '../model/watch'
+import { dualityOwnSkin } from '../model/skinMode'
 import type { DiceRoll } from '../../../../shared/types'
 import type { StageDie } from '../../../dice3d/DiceStage'
 import { stageDiceFor } from '../../dnd/rolls/diceKinds'
@@ -36,6 +37,10 @@ export interface DualityArgs extends DhRollTarget {
   reaction?: boolean
   /** Dado de Esperança diferente de d12 (ex.: d20 em algumas habilidades). */
   hopeSides?: number
+  /** Resposta a um pedido de teste do mestre. */
+  requestId?: string
+  /** A Dificuldade do pedido é oculta: não vai gravada com a rolagem. */
+  dcHidden?: boolean
 }
 
 export interface DualityRolled {
@@ -81,19 +86,26 @@ export async function rollDualityStaged(a: DualityArgs): Promise<DualityRolled> 
   const sign = a.modifier >= 0 ? `+${a.modifier}` : `${a.modifier}`
   const adv = a.advantage ? ` ${a.advantage === 'vantagem' ? '+' : '−'}d6(${advDie})` : ''
   const label = `${a.label}: ${hope}+${fear} ${sign}${adv} = ${res.total} · ${dualityLabel(res)}`
+  // o que os outros jogadores precisam para ver os mesmos dados (a Dificuldade oculta fica de fora: o veredito só sai para quem tem direito a ela)
+  const ownSkin = dualityOwnSkin()
+  const shown = {
+    hope, fear, modifier: a.modifier, ...(a.hopeSides === 20 ? { hopeSides: 20 } : {}),
+    ...(a.advantage ? { adv: a.advantage, advDie } : {}),
+    ...(!a.dcHidden && a.difficulty != null ? { difficulty: a.difficulty } : {}),
+    ...(a.reaction ? { reaction: true } : {}), ...(ownSkin ? { ownSkin: true } : {}),
+  }
   const roll = await recordRoll(a.campaignId, rolled, false, {
     label,
     skin,
-    context: { system: 'daggerheart', kind: 'custom', ...(a.sheetId ? { sheet_id: a.sheetId } : {}), character: a.character, dc: a.difficulty ?? null },
+    context: {
+      system: 'daggerheart', kind: 'custom', ...(a.sheetId ? { sheet_id: a.sheetId } : {}), character: a.character,
+      dc: a.dcHidden ? null : a.difficulty ?? null, ...(a.dcHidden ? { dc_hidden: true } : {}), ...(a.requestId ? { request_id: a.requestId } : {}),
+      duality: shown,
+    },
   })
   // rolou com Medo: o mestre ganha 1 Medo, à vista de todos (teste de reação não conta)
   if (!a.reaction && res.kind === 'medo') void gainFear(a.campaignId).catch(() => {})
-  const dice: StageDie[] = [
-    { kind: a.hopeSides === 20 ? 'd20' : 'd12', value: hope, skin: DH_HOPE_SKIN },
-    { kind: 'd12', value: fear, skin: DH_FEAR_SKIN },
-  ]
-  if (a.advantage) dice.push({ kind: 'd6', value: advDie, skin })
-  return { roll, result: res, dice, skin }
+  return { roll, result: res, dice: dualityStageDice(shown, skin), skin }
 }
 
 export interface DamageArgs extends DhRollTarget {
