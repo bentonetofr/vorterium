@@ -39,6 +39,8 @@ export interface ReadSlot { level: number; total: string; remaining: string; mar
 export interface SheetRead {
   /** Qual modelo de PDF foi reconhecido. */
   model:   string
+  /** Avisos sobre o jeito como a ficha foi lida (ex.: ficha achatada: sem caixinhas), que entram no resumo da importação. */
+  flatNotes?: string[]
   identity: {
     characterName: string; playerName: string; classText: string; raceText: string; backgroundText: string
     alignmentText: string; xpText: string; nextLevelText: string

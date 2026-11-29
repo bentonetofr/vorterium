@@ -1,4 +1,5 @@
 import { isJohnBard, readJohnBard } from './models/johnbard'
+import { isFlatOficialPt, flatOficialPtFields } from './flat'
 import { isOficialPt, readOficialPt } from './models/oficialPt'
 import type { PdfFieldsRead } from './pdfFields'
 import type { SheetRead } from './readTypes'
@@ -15,6 +16,11 @@ export type ReadOutcome =
 
 export function readSheetFromPdf(read: PdfFieldsRead): ReadOutcome {
   if (read.fields.length === 0) {
+    // a ficha oficial em português salva com Imprimir como PDF: lê pelo lugar de cada texto na folha
+    if (isFlatOficialPt(read.flat)) {
+      const flat = flatOficialPtFields(read.flat!)
+      return { ok: true, sheet: { ...readOficialPt(flat.fields), flatNotes: flat.notes } }
+    }
     if ((read.textItems ?? 0) > 0) {
       return { ok: false, reason: 'no-form', message: 'Este PDF tem a ficha escrita, mas sem campos de formulário: ela foi "achatada" (o que costuma acontecer ao salvar com Imprimir como PDF, que transforma os campos em texto fixo). Por isso não dá para saber o que é cada coisa. Abra o PDF preenchível original no leitor de PDF, preencha de novo (ou use o arquivo que você preencheu) e salve com Salvar ou Ctrl+S, sem imprimir.' }
     }

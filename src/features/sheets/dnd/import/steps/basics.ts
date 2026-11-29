@@ -214,6 +214,7 @@ function identity(c: Ctx): void {
   f.character_name = (characterName || c.askText({ id: 'name', section: 'Personagem', kind: 'text', title: 'Qual é o nome do personagem?', body: 'O campo de nome está vazio no PDF.', placeholder: 'Nome' }, (v) => (v ? null : 'Escreva um nome.'))).slice(0, 120)
   if (playerName) f.player_name = playerName.slice(0, 120)
   c.note(`Personagem: ${f.character_name}${playerName ? ` (jogador: ${playerName})` : ''}`)
+  for (const n of c.read.flatNotes ?? []) c.note(n)
 }
 
 function experience(c: Ctx): void {

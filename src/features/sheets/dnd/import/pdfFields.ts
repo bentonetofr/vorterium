@@ -1,3 +1,4 @@
+import type { FlatItem, FlatPage } from './flat'
 // ────────────────────────────────────────────────────────
 // Leitura dos campos de formulário de um PDF (AcroForm): nome, valor, tipo,
 // página e posição de cada campo. É só a leitura crua; quem entende o que
@@ -30,6 +31,8 @@ export interface PdfFieldsRead {
    * (salva com Imprimir como PDF: os campos viraram texto fixo); sem texto, é imagem (foto ou escaneada).
    */
   textItems?: number
+  /** Só sem campos de formulário e com texto: o texto de cada página, com a posição de cada trecho (ver flat.ts). */
+  flat?: FlatPage[]
 }
 
 // A parte do pdf.js que usamos (tipada solta para não depender das versões dele).
@@ -44,7 +47,8 @@ interface PdfAnnotation {
   rect?: number[]
   options?: { exportValue: string; displayValue: string }[]
 }
-interface PdfPage { getViewport(o: { scale: number }): { height: number }; getAnnotations(): Promise<PdfAnnotation[]>; getTextContent?(): Promise<{ items: { str?: string }[] }> }
+interface PdfTextItem { str?: string; transform?: number[]; width?: number }
+interface PdfPage { getViewport(o: { scale: number }): { height: number }; getAnnotations(): Promise<PdfAnnotation[]>; getTextContent?(): Promise<{ items: PdfTextItem[] }> }
 interface PdfDocument { numPages: number; getPage(n: number): Promise<PdfPage>; destroy?(): Promise<void> }
 export interface PdfLib { getDocument(src: { data: Uint8Array; verbosity?: number }): { promise: Promise<PdfDocument> } }
 
@@ -83,13 +87,27 @@ export async function readPdfFields(data: ArrayBuffer | Uint8Array, lib: PdfLib)
     if (fields.length > 0) return { pageCount: doc.numPages, fields }
     // sem formulário: descobre se o arquivo ao menos tem texto (ficha achatada) ou se é só imagem
     let textItems = 0
+    const flat: FlatPage[] = []
     try {
       for (let p = 1; p <= doc.numPages; p++) {
-        const content = await (await doc.getPage(p)).getTextContent?.()
-        textItems += (content?.items ?? []).filter((i) => (i.str ?? '').trim() !== '').length
+        const page = await doc.getPage(p)
+        const height = page.getViewport({ scale: 1 }).height
+        const content = await page.getTextContent?.()
+        const items: FlatItem[] = []
+        let count = 0
+        for (const i of content?.items ?? []) {
+          const s = i.str ?? ''
+          if (s.trim() === '') continue
+          count += 1
+          if (!i.transform) continue
+          const t = i.transform
+          items.push({ s, x: round1(t[4]), y: round1(height - t[5]), w: round1(i.width ?? 0), fs: round1(Math.hypot(t[0], t[1])) })
+        }
+        textItems += count
+        flat.push({ page: p, items })
       }
     } catch { /* sem leitura de texto: fica como imagem */ }
-    return { pageCount: doc.numPages, fields, textItems }
+    return { pageCount: doc.numPages, fields, textItems, ...(textItems > 0 ? { flat } : {}) }
   } finally {
     void doc.destroy?.()
   }
