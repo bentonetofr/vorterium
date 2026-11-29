@@ -214,7 +214,7 @@ export function DndHero({ ctx, portraitBusy, onPortraitChange, onPortraitRemove,
       {() => portraitDraft && (
         <AvatarCropEditor
           file={portraitDraft} saving={portraitBusy} onCancel={() => setPortraitDraft(null)} onSave={savePortrait}
-          title="Ajustar retrato" description="Escolha o enquadramento que será exibido no cabeçalho da ficha." confirmLabel="Usar este retrato"
+          title="Ajustar retrato" description="Escolha o enquadramento que será exibido no cabeçalho da ficha." confirmLabel="Usar este retrato" theme="dnd" shape="square"
         />
       )}
     </Presence>

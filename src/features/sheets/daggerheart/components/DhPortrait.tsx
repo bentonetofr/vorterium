@@ -83,7 +83,7 @@ export function DhPortrait({ sheetId, url, canEdit, initial, onChange }: Props) 
         {() => draft && (
           <AvatarCropEditor
             file={draft} saving={busy} onCancel={() => setDraft(null)} onSave={save}
-            title="Ajustar imagem" description="Escolha o enquadramento que será exibido no cabeçalho da ficha." confirmLabel="Usar esta imagem"
+            title="Ajustar imagem" description="Escolha o enquadramento que será exibido no cabeçalho da ficha." confirmLabel="Usar esta imagem" theme="dh" shape="square"
           />
         )}
       </Presence>
