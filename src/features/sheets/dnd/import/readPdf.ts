@@ -15,7 +15,10 @@ export type ReadOutcome =
 
 export function readSheetFromPdf(read: PdfFieldsRead): ReadOutcome {
   if (read.fields.length === 0) {
-    return { ok: false, reason: 'no-form', message: 'Este PDF não tem campos de formulário (parece uma ficha impressa ou escaneada, só com imagem). Não há dados para ler: use o PDF preenchível da ficha, o mesmo arquivo que você preenche no computador.' }
+    if ((read.textItems ?? 0) > 0) {
+      return { ok: false, reason: 'no-form', message: 'Este PDF tem a ficha escrita, mas sem campos de formulário: ela foi "achatada" (o que costuma acontecer ao salvar com Imprimir como PDF, que transforma os campos em texto fixo). Por isso não dá para saber o que é cada coisa. Abra o PDF preenchível original no leitor de PDF, preencha de novo (ou use o arquivo que você preencheu) e salve com Salvar ou Ctrl+S, sem imprimir.' }
+    }
+    return { ok: false, reason: 'no-form', message: 'Este PDF não tem campos de formulário nem texto: é uma foto ou uma ficha escaneada (só imagem). Não há dados para ler: use o PDF preenchível da ficha, o mesmo arquivo que você preenche no computador, e salve com Salvar ou Ctrl+S, sem imprimir.' }
   }
   if (isJohnBard(read.fields)) return { ok: true, sheet: readJohnBard(read.fields) }
   if (isOficialPt(read.fields)) return { ok: true, sheet: readOficialPt(read.fields) }

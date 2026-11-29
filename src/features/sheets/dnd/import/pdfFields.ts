@@ -25,6 +25,11 @@ export interface PdfField {
 export interface PdfFieldsRead {
   pageCount: number
   fields:    PdfField[]
+  /**
+   * Só quando o PDF não tem nenhum campo de formulário: quantos trechos de texto o arquivo tem. Com texto, a ficha foi "achatada"
+   * (salva com Imprimir como PDF: os campos viraram texto fixo); sem texto, é imagem (foto ou escaneada).
+   */
+  textItems?: number
 }
 
 // A parte do pdf.js que usamos (tipada solta para não depender das versões dele).
@@ -39,7 +44,7 @@ interface PdfAnnotation {
   rect?: number[]
   options?: { exportValue: string; displayValue: string }[]
 }
-interface PdfPage { getViewport(o: { scale: number }): { height: number }; getAnnotations(): Promise<PdfAnnotation[]> }
+interface PdfPage { getViewport(o: { scale: number }): { height: number }; getAnnotations(): Promise<PdfAnnotation[]>; getTextContent?(): Promise<{ items: { str?: string }[] }> }
 interface PdfDocument { numPages: number; getPage(n: number): Promise<PdfPage>; destroy?(): Promise<void> }
 export interface PdfLib { getDocument(src: { data: Uint8Array; verbosity?: number }): { promise: Promise<PdfDocument> } }
 
@@ -75,7 +80,16 @@ export async function readPdfFields(data: ArrayBuffer | Uint8Array, lib: PdfLib)
         }
       }
     }
-    return { pageCount: doc.numPages, fields }
+    if (fields.length > 0) return { pageCount: doc.numPages, fields }
+    // sem formulário: descobre se o arquivo ao menos tem texto (ficha achatada) ou se é só imagem
+    let textItems = 0
+    try {
+      for (let p = 1; p <= doc.numPages; p++) {
+        const content = await (await doc.getPage(p)).getTextContent?.()
+        textItems += (content?.items ?? []).filter((i) => (i.str ?? '').trim() !== '').length
+      }
+    } catch { /* sem leitura de texto: fica como imagem */ }
+    return { pageCount: doc.numPages, fields, textItems }
   } finally {
     void doc.destroy?.()
   }
