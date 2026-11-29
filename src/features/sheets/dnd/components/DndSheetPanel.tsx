@@ -17,6 +17,7 @@ import { removeDndPortrait, uploadDndPortrait } from '../services/dndPortraitSer
 import { DndSheetForm } from './DndSheetForm'
 import '../../components/SheetPanel.css'
 import './DndSheet.css'
+import './DndCards.css'
 
 // ────────────────────────────────────────────────────────
 // Ficha de D&D 5e na campanha: o jogador vê e edita a sua; o mestre vê os
@@ -35,7 +36,7 @@ export function DndSheetPanel({ campaignId, userRole }: DndSheetPanelProps) {
   // 20240203000000 e 20240209000000).
   const feature = useFeature(DND_FEATURE)
   return (
-    <section className="sheet-panel">
+    <section className="sheet-panel dsc">
       <header className="sheet-panel__header">
         <div className="sheet-panel__title-row">
           <span className="sheet-panel__icon" aria-hidden="true">⚔</span>
@@ -199,32 +200,13 @@ function MasterView({ campaignId }: { campaignId: string }) {
         players={sheets.filter((s) => !s.is_npc).map((s) => ({ userId: s.user_id, name: s.character_name?.trim() || s.profile?.display_name || 'Jogador' }))}
       />
       <div className="sheets-cards anim-stagger">
-        {sheets.map((s) => {
-          const ownerLabel = s.profile?.display_name ?? 'Jogador removido'
-          const rows = classes.filter((c) => c.sheet_id === s.id)
-          const race = s.race_key ? getRace(s.race_key) : undefined
-          const subrace = s.race_key && s.subrace_key ? getSubrace(s.race_key, s.subrace_key) : undefined
-          return (
-            <button
-              key={s.id} type="button"
-              className={`sheet-card ${editing?.id === s.id ? 'sheet-card--active' : ''}`}
-              onClick={() => setEditing(s)} aria-pressed={editing?.id === s.id}
-            >
-              <div className="sheet-card__top">
-                <span className="sheet-card__avatar" aria-hidden={s.portrait_url ? undefined : true}>
-                  {s.portrait_url ? <img src={s.portrait_url} alt="" loading="lazy" /> : ownerLabel.charAt(0).toUpperCase()}
-                </span>
-                <span className="sheet-card__player">{ownerLabel}</span>
-              </div>
-              <span className="sheet-card__char">
-                {s.character_name ? <strong>{s.character_name}</strong> : 'Sem nome'}
-                {` · ${[subrace?.name ?? race?.name ?? s.race, classLine(rows, s.class_name, classNamesOf(s.choices)) === 'Sem classe' ? null : classLine(rows, s.class_name, classNamesOf(s.choices))].filter(Boolean).join(' · ') || 'sem raça e classe'}`}
-                {` · nível ${s.level}`}
-              </span>
-              <div className="sheet-card__bars"><CardStats sheet={s} /></div>
-            </button>
-          )
-        })}
+        {sheets.map((s) => (
+          <DndPlayerCard
+            key={s.id} sheet={s} ownerLabel={s.profile?.display_name ?? 'Jogador removido'}
+            rows={classes.filter((c) => c.sheet_id === s.id)}
+            active={editing?.id === s.id} onOpen={() => setEditing(s)}
+          />
+        ))}
       </div>
 
       {editing ? (
@@ -248,6 +230,30 @@ function MasterView({ campaignId }: { campaignId: string }) {
 
 // ── Peças dos cards ─────────────────────────────────────
 
+/** O card de um jogador na mesa do mestre: retrato, personagem, raça e classe, jogador, nível, PV e números da mesa. */
+export function DndPlayerCard({ sheet: s, ownerLabel, rows, active, onOpen }: {
+  sheet: DndCharacterSheet; ownerLabel: string; rows: DndCharacterClass[]; active: boolean; onOpen: () => void
+}) {
+  const race = s.race_key ? getRace(s.race_key) : undefined
+  const subrace = s.race_key && s.subrace_key ? getSubrace(s.race_key, s.subrace_key) : undefined
+  const cls = classLine(rows, s.class_name, classNamesOf(s.choices))
+  const name = s.character_name?.trim()
+  return (
+    <button type="button" className={`sheet-card dsc-card ${active ? 'sheet-card--active' : ''}`} onClick={onOpen} aria-pressed={active}>
+      <span className="dsc-card__face" aria-hidden={s.portrait_url ? undefined : true}>
+        {s.portrait_url ? <img src={s.portrait_url} alt="" loading="lazy" /> : (name || ownerLabel).charAt(0).toUpperCase()}
+      </span>
+      <span className="dsc-card__id">
+        <span className={`dsc-card__name${name ? '' : ' dsc-card__name--empty'}`} title={name || undefined}>{name || 'Sem nome'}</span>
+        <span className="dsc-card__line">{[subrace?.name ?? race?.name ?? s.race, cls === 'Sem classe' ? null : cls].filter(Boolean).join(' · ') || 'sem raça e classe'}</span>
+        <span className="dsc-card__player" title={`Jogador: ${ownerLabel}`}>{ownerLabel}</span>
+      </span>
+      <span className="dsc-card__level" title={`Nível ${s.level}`}><b>{s.level}</b><small>nível</small></span>
+      <div className="sheet-card__bars"><CardStats sheet={s} /></div>
+    </button>
+  )
+}
+
 /** PV, CA, iniciativa e deslocamento (as colunas calculadas que a ficha grava) e as condições. */
 function CardStats({ sheet: s }: { sheet: DndCharacterSheet }) {
   const max = Math.max(1, s.hp_max)
@@ -256,22 +262,26 @@ function CardStats({ sheet: s }: { sheet: DndCharacterSheet }) {
   const conditions = s.conditions ?? []
   return (
     <>
-      <div className="sheet-card__bar sheet-card__bar--vitality">
+      <div className="sheet-card__bar sheet-card__bar--vitality" data-tier={hp === 0 ? 'down' : pct <= 25 ? 'low' : pct <= 50 ? 'hurt' : 'ok'}>
         <div className="sheet-card__bar-top">
           <span className="sheet-card__bar-sigla">PV{s.hp_temp ? ` · +${s.hp_temp} temp.` : ''}</span>
           <span key={`${hp}/${max}`} className="sheet-card__bar-values anim-bump">{hp} / {max}</span>
         </div>
         <div className="sheet-card__bar-track"><div className="sheet-card__bar-fill" style={{ width: `${pct}%` }} /></div>
       </div>
-      <div className="dsh-cardchips">
-        <span className="dsh-cardchip" title="Classe de Armadura">CA {s.armor_class}</span>
-        <span className="dsh-cardchip" title="Iniciativa">Ini {s.initiative_bonus >= 0 ? '+' : ''}{s.initiative_bonus}</span>
-        <span className="dsh-cardchip" title="Deslocamento">{formatMeters(s.speed)}</span>
-        {s.concentrating_on && <span className="dsh-cardchip dsh-cardchip--accent" title={`Concentrando em ${s.concentrating_on}`}>Concentrando</span>}
-        {conditions.length > 0 && <span className="dsh-cardchip dsh-cardchip--bad" title={`${conditions.length} condição(ões)`}>{conditions.length} cond.</span>}
-        {(s.exhaustion ?? 0) > 0 && <span className="dsh-cardchip dsh-cardchip--bad">Exaustão {s.exhaustion}</span>}
-        {s.hp_current === 0 && <span className="dsh-cardchip dsh-cardchip--bad">Caído</span>}
+      <div className="dsc-stats">
+        <span className="dsc-stat" title="Classe de Armadura"><b>{s.armor_class}</b><small>CA</small></span>
+        <span className="dsc-stat" title="Iniciativa"><b>{s.initiative_bonus >= 0 ? '+' : ''}{s.initiative_bonus}</b><small>Iniciativa</small></span>
+        <span className="dsc-stat" title="Deslocamento"><b>{formatMeters(s.speed).replace(/ m$/, '')}<i>m</i></b><small>Desloc.</small></span>
       </div>
+      {(s.concentrating_on || conditions.length > 0 || (s.exhaustion ?? 0) > 0 || s.hp_current === 0) && (
+        <div className="dsc-tags">
+          {s.concentrating_on && <span className="dsc-tag dsc-tag--accent" title={`Concentrando em ${s.concentrating_on}`}>Concentrando</span>}
+          {conditions.length > 0 && <span className="dsc-tag dsc-tag--bad" title={`${conditions.length} condição(ões)`}>{conditions.length} cond.</span>}
+          {(s.exhaustion ?? 0) > 0 && <span className="dsc-tag dsc-tag--bad">Exaustão {s.exhaustion}</span>}
+          {s.hp_current === 0 && <span className="dsc-tag dsc-tag--bad">Caído</span>}
+        </div>
+      )}
     </>
   )
 }
