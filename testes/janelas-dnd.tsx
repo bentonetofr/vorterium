@@ -7,6 +7,11 @@ import '../src/styles'
 import { DndCreateChoice } from '../src/features/sheets/dnd/create/DndCreateChoice'
 import { ImportQuestionCard } from '../src/features/sheets/dnd/import/ImportQuestionCard'
 import type { Question } from '../src/features/sheets/dnd/import/types'
+import { DndAutomationPanel } from '../src/features/sheets/dnd/components/DndAutomationPanel'
+import { DndSpellBrowser } from '../src/features/sheets/dnd/components/DndSpellBrowser'
+import { DndItemBrowser } from '../src/features/sheets/dnd/components/DndItemBrowser'
+import { makeCtx } from '../src/features/sheets/dnd/components/fixtures'
+import * as spellCatalog from '../src/features/sheets/dnd/catalog/spells'
 
 const choice: Question = { kind: 'choice', id: 'classe', section: 'Classe', title: 'Qual é a classe do personagem?', body: 'O PDF diz “Guerreiro Brutal”, que não é uma classe do livro. Escolha a mais parecida.', recommended: 'fighter',
   options: [{ value: 'fighter', label: 'Guerreiro', hint: 'Mestre das armas e armaduras.' }, { value: 'barbarian', label: 'Bárbaro', hint: 'Fúria e resistência.' }, { value: 'paladin', label: 'Paladino', hint: 'Juramento sagrado e cura.' }] }
@@ -36,7 +41,7 @@ function Page() {
   return (
     <div style={{ padding: 10 }}>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
-        <Btn k="escolha" t="Criar ficha" /><Btn k="pdf" t="Importar PDF" /><Btn k="pergunta" t="Pergunta" /><Btn k="lista" t="Lista" /><Btn k="numero" t="Número" /><Btn k="resumo" t="Resumo" />
+        <Btn k="escolha" t="Criar ficha" /><Btn k="pdf" t="Importar PDF" /><Btn k="pergunta" t="Pergunta" /><Btn k="lista" t="Lista" /><Btn k="numero" t="Número" /><Btn k="resumo" t="Resumo" /><Btn k="auto" t="Automatizar" /><Btn k="magias" t="Livro de magias" /><Btn k="itens" t="Livro de itens" />
       </div>
       {j === 'escolha' && <div style={{ position: 'relative', transform: 'translateZ(0)', minHeight: 640 }}><DndCreateChoice onManual={() => {}} onQuick={() => {}} onNarrative={() => {}} /></div>}
       {j === 'pdf' && (
@@ -51,6 +56,9 @@ function Page() {
       {j === 'pergunta' && <Shell kicker="Ficha rápida" heading="Nova ficha de D&D" bar={40}><ImportQuestionCard q={choice} step="Pergunta 4 de 41" onAnswer={() => {}} /><footer className="dimp__foot"><button type="button" className="dimp__link">← Voltar</button><button type="button" className="dimp__link">Cancelar</button></footer></Shell>}
       {j === 'lista' && <Shell kicker="Importar ficha" heading="Ficha.pdf"><ImportQuestionCard q={multi} step="Pergunta 7" onAnswer={() => {}} /></Shell>}
       {j === 'numero' && <Shell kicker="Importar ficha" heading="Ficha.pdf"><ImportQuestionCard q={num} step="Pergunta 2" onAnswer={() => {}} /></Shell>}
+      {j === 'auto' && <div style={{ position: 'relative', transform: 'translateZ(0)', minHeight: 820 }}><DndAutomationPanel ctx={makeCtx()} onClose={() => {}} /></div>}
+      {j === 'magias' && <div style={{ position: 'relative', transform: 'translateZ(0)', minHeight: 820 }}><DndSpellBrowser catalog={spellCatalog.SPELLS} have={new Set(['fireball'])} myClasses={['wizard']} readOnly={false} busy={null} onAdd={() => {}} /></div>}
+      {j === 'itens' && <div style={{ position: 'relative', transform: 'translateZ(0)', minHeight: 820 }}><DndItemBrowser owned={new Map([['club', 2]])} prof={{ weapons: ['simple'], armor: ['light'] }} readOnly={false} busy={null} onAdd={() => {}} /></div>}
       {j === 'resumo' && (
         <Shell kicker="Importar ficha" heading="Ficha.pdf">
           <div className="dimp__card">

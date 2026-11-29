@@ -123,6 +123,8 @@
 .dsh-sheet .dsh-auto__choice button.is-on { color: #fff; background: var(--dimp-accent); box-shadow: none; }
 .dsh-sheet .dsh-auto__choice button.is-on.is-manual { color: #2a2115; background: var(--dsb-gold); box-shadow: none; }
 .dsh-sheet .dsh-auto__foot { background: var(--dsb-band); border-top: 1px solid var(--dsb-line); }
+.dsh-sheet .dsh-auto__foot, .dsh-sheet .dsh-auto__foot * { font-family: var(--dsb-text); font-size: 15px; color: var(--dsb-soft); }
+.dsh-sheet .dsh-auto__foot .dsh-chip { font-family: var(--dsb-title); font-size: 12px; color: #fff; }
 
 /* ═══ Livros de magias e de itens ═══ */
 .dsh-sheet .dsh-book__head { border-bottom: 1px solid var(--dsb-line); }
