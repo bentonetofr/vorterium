@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Loader } from '../../../../shared/components/Loader'
 import { confirmDialog } from '../../../../shared/components/dialogs'
 import { RANGE_INFO, RANGE_ORDER } from '../catalog/rules'
-import { ADVERSARY_KINDS, ENVIRONMENT_KINDS, ENVIRONMENT_PRESETS, duplicateGm, emptyAdversary, emptyEnvironment, newFeature, nextCopyName, type DhAdversary, type DhEnvironment, type DhGmFeature, type DhGmKind } from '../model/gm'
+import { ADVERSARY_KINDS, ENVIRONMENT_KINDS, ENVIRONMENT_PRESETS, duplicateGm, emptyAdversary, emptyEnvironment, newFeature, nextCopyName, visibleToViewer, type DhAdversary, type DhEnvironment, type DhGmFeature, type DhGmKind } from '../model/gm'
 import { newId } from '../model/defaults'
 import { counterSummary } from '../model/counters'
 import { createGmSheet, deleteGmSheet, listGmSheets, setGmVisible, subscribeGmSheets, useGmSheet, type GmRow } from '../services/dhGmService'
@@ -33,8 +33,10 @@ export function DhGmSection({ campaignId, isMaster }: { campaignId: string; isMa
   const openIds = useOpenIds(WIN)
 
   const load = useCallback(async () => {
-    try { setRows(await listGmSheets(campaignId)); setError(null) } catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível carregar.') }
-  }, [campaignId])
+    // quem não é o mestre só vê o que ele mostrou. O banco já filtra para os jogadores, mas as contas do dono e do desenvolvedor leem
+    // tudo, então o filtro vale também aqui (senão o que o mestre escondeu aparece para quem abre a campanha como jogador)
+    try { setRows(visibleToViewer(await listGmSheets(campaignId), isMaster)); setError(null) } catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível carregar.') }
+  }, [campaignId, isMaster])
   useEffect(() => { void load(); return subscribeGmSheets(campaignId, () => { void load() }) }, [campaignId, load])
 
   // uma ficha que sumiu (apagada, ou escondida pelo mestre) leva a janela junto

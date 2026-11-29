@@ -206,3 +206,8 @@ export const ENVIRONMENT_PRESETS: { id: string; build: () => DhEnvironment }[] =
     }),
   },
 ]
+
+/** O mestre vê todas as fichas de adversário e ambiente; os outros, só as que ele mostrou. */
+export function visibleToViewer<T extends { visible: boolean }>(rows: T[], isMaster: boolean): T[] {
+  return isMaster ? rows : rows.filter((r) => r.visible)
+}

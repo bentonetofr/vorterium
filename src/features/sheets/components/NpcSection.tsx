@@ -82,7 +82,8 @@ export function NpcSection<T extends NpcSheetBase>({ table, campaignId, userRole
 
   const load = useCallback(async () => {
     try {
-      const list = await listNpcs<T>(table, campaignId)
+      // quem não é o mestre só vê os NPCs que ele mostrou (o banco já filtra para os jogadores; as contas do dono e do desenvolvedor leem tudo)
+      const list = (await listNpcs<T>(table, campaignId)).filter((n) => isMaster || n.npc_visible)
       setNpcs(list)
       setLoadedOnce(true)
       setError(null)
@@ -91,7 +92,7 @@ export function NpcSection<T extends NpcSheetBase>({ table, campaignId, userRole
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível carregar as fichas de NPC.')
     }
-  }, [table, campaignId])
+  }, [table, campaignId, isMaster])
 
   useEffect(() => {
     if (!ready) return
