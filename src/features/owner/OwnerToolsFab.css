@@ -66,6 +66,11 @@
 
 .owner-panel__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-4); font-size: 11px; color: var(--text-muted); border-top: 1px solid var(--border-dim); background: var(--bg-surface); }
 .owner-panel__foot kbd { padding: 1px 6px; font-family: var(--font-label); font-size: 10px; color: var(--text-secondary); background: var(--bg-overlay); border: 1px solid var(--border-base); border-radius: 5px; }
+.owner-panel__reset { padding: var(--space-2) var(--space-4); border-top: 1px solid var(--border-dim); }
+.owner-panel__reset .owner-panel__hint, .owner-panel__reset .owner-panel__empty { margin: var(--space-2) 0 0; }
+.owner-panel__off { width: 100%; padding: 8px 12px; font-family: var(--font-label); font-size: 12px; font-weight: 700; color: var(--text-primary); background: var(--bg-overlay); border: 1px solid #8c6fd6; border-radius: 8px; cursor: var(--cursor-hand); }
+.owner-panel__off:hover:not(:disabled) { background: #8c6fd6; color: #fff; }
+.owner-panel__off:disabled { opacity: 0.55; cursor: default; }
 .owner-panel__ghost { padding: 4px 10px; font-family: var(--font-label); font-size: 11px; font-weight: 700; color: var(--text-secondary); background: transparent; border: 1px solid var(--border-base); border-radius: 8px; cursor: var(--cursor-hand); white-space: nowrap; }
 .owner-panel__ghost:hover:not(:disabled) { color: var(--text-primary); border-color: #8c6fd6; }
 .owner-panel__ghost:disabled { opacity: 0.55; cursor: default; }

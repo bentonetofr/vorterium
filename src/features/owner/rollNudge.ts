@@ -47,6 +47,12 @@ export async function clearNudge(campaignId: string, userId: string): Promise<vo
   if (error) throw new Error('Não deu pra cancelar o ajuste.')
 }
 
+/** Cancela TODOS os ajustes pendentes, de todos os jogadores e campanhas (o dono enxerga e apaga todos). */
+export async function clearAllNudges(): Promise<void> {
+  const { error } = await supabase.from('roll_nudges').delete().not('target_user_id', 'is', null)
+  if (error) throw new Error('Não deu pra cancelar os ajustes dos jogadores.')
+}
+
 // ── Lado do jogador ─────────────────────────────────────
 
 let mine: Nudge[] = []

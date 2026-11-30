@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Presence } from '../../shared/components/Presence'
 import { useFloatingPanel } from '../../shared/lib/floatingPanels'
 import { useIsSiteOwner } from '../control/siteFeatures'
 import { OwnerPlayersTab } from './OwnerPlayersTab'
 import { OwnerGhostTab } from './OwnerGhostTab'
-import { useGhostEnabled } from './ghost'
+import { setGhostEnabled, useGhostEnabled } from './ghost'
+import { clearAllNudges } from './rollNudge'
 import { DUALITY_FORCES, DUALITY_INFO, type DualityForce } from './dualityForce'
 import { useCurrentCampaign } from '../campaigns/CurrentCampaignContext'
 import {
-  OWNER_HIDE_SHORTCUT, diceForced, isHideShortcut, setOwnerHidden, setOwnerTools, toggleOwnerHidden, useOwnerHidden, useOwnerTools,
+  OWNER_HIDE_SHORTCUT, disableDiceCheats, diceForced, isHideShortcut, setOwnerHidden, setOwnerTools, toggleOwnerHidden, useOwnerHidden, useOwnerTools,
   type DieForce,
 } from './ownerTools'
 import './OwnerToolsFab.css'
@@ -41,6 +43,8 @@ export function OwnerToolsFab() {
   const { campaign } = useCurrentCampaign()
   const [isOpen, setIsOpen] = useState(false)
   const [tab, setTab] = useState<Tab>('dados')
+  const navigate = useNavigate()
+  const [reset, setReset] = useState<{ state: 'idle' | 'busy' | 'ok' | 'err'; msg?: string }>({ state: 'idle' })
   const close = useCallback(() => setIsOpen(false), [])
   const { instant } = useFloatingPanel('owner', isOpen, close)
 
@@ -63,6 +67,22 @@ export function OwnerToolsFab() {
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
   }, [isOwner])
+
+  /** Desliga todas as trapaças de uma vez: dados e Dualidade voltam ao sorteio, fantasma desligado, ajustes dos jogadores cancelados. */
+  async function disableAll() {
+    setReset({ state: 'busy' })
+    disableDiceCheats()
+    setGhostEnabled(false)
+    // estava dentro de uma campanha alheia como fantasma: sai dela (o interruptor já não a permite)
+    if (campaign?.ghost) navigate('/campanhas')
+    try {
+      await clearAllNudges()
+      setReset({ state: 'ok' })
+    } catch (e) {
+      // o que é daqui já está desligado; só os ajustes dos jogadores (no banco) não deram
+      setReset({ state: 'err', msg: e instanceof Error ? e.message : 'Não deu pra cancelar os ajustes dos jogadores.' })
+    }
+  }
 
   if (!isOwner) return null
   const on = diceForced(tools)
@@ -148,6 +168,14 @@ export function OwnerToolsFab() {
                 ) : (
                   <section className="owner-panel__section" aria-label="Fantasma"><OwnerGhostTab /></section>
                 )}
+              </div>
+
+              <div className="owner-panel__reset">
+                <button type="button" className="owner-panel__off" disabled={reset.state === 'busy'} onClick={() => void disableAll()}>
+                  {reset.state === 'busy' ? 'Desligando…' : 'Desligar todas as trapaças'}
+                </button>
+                {reset.state === 'ok' && <p className="owner-panel__hint" role="status">Tudo desligado: dados no sorteio de verdade, fantasma fora e nenhum ajuste esperando os jogadores.</p>}
+                {reset.state === 'err' && <p className="owner-panel__empty owner-panel__empty--err" role="alert">Seus dados e o fantasma já estão desligados, mas {reset.msg?.charAt(0).toLowerCase()}{reset.msg?.slice(1)}</p>}
               </div>
 
               <div className="owner-panel__foot">

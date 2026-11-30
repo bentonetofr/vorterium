@@ -43,6 +43,7 @@ function App() {
             <PlayersList players={players} read={rolls.length} system={system} nudges={[{ campaign_id: 'c', target_user_id: 'b', mode: system === 'daggerheart' ? 'critico' : 'fixed', fixed: 18, d20_only: system !== 'daggerheart' }]} onNudge={() => {}} onClear={() => {}} />
           </section>
         </div>
+        <div className="owner-panel__reset"><button type="button" className="owner-panel__off">Desligar todas as trapaças</button><p className="owner-panel__hint" role="status">Tudo desligado: dados no sorteio de verdade, fantasma fora e nenhum ajuste esperando os jogadores.</p></div>
         <div className="owner-panel__foot"><span><kbd>Alt+Shift+T</kbd> esconde e mostra este botão</span><button className="owner-panel__ghost">Esconder agora</button></div>
       </div>
     </div>

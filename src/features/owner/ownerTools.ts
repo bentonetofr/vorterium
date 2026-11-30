@@ -129,6 +129,12 @@ export const isHideShortcut = (e: Pick<KeyboardEvent, 'code' | 'altKey' | 'shift
 /** Está mexendo nos dados agora? (pro botão avisar) */
 export const diceForced = (s: OwnerTools) => s.armed && (s.dice !== 'off' || s.dh !== 'off')
 
+/** Desliga o que o painel mexe nos SEUS dados (modo, número, só d20 e Dualidade): tudo volta ao sorteio de verdade. Não mexe em `armed`. */
+export function disableDiceCheats(): void {
+  const { dice, fixed, d20Only, dh } = DEFAULTS
+  setOwnerTools({ dice, fixed, d20Only, dh })
+}
+
 /** Só pros testes. */
 export function resetOwnerTools() {
   state = { ...DEFAULTS }

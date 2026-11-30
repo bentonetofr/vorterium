@@ -4,7 +4,7 @@ vi.mock('../../shared/lib/supabase', () => ({ supabase: {}, uniqueChannel: (b: s
 vi.mock('../activity/services/activityService', () => ({ logActivity: () => {} }))
 
 import { parseDiceFormula, rollEvensPool, rollParsedFormula } from '../dice/services/diceService'
-import { diceForced, forcedDie, getOwnerTools, isHideShortcut, isOwnerHidden, resetOwnerTools, setOwnerTools, toggleOwnerHidden } from './ownerTools'
+import { disableDiceCheats, diceForced, forcedDie, getOwnerTools, takeDualityForce, isHideShortcut, isOwnerHidden, resetOwnerTools, setOwnerTools, toggleOwnerHidden } from './ownerTools'
 
 beforeEach(() => resetOwnerTools())
 
@@ -47,6 +47,19 @@ describe('ferramentas do dono: dados', () => {
     expect(pool.results).toEqual([6, 6, 6])
     expect(pool.bonus).toEqual([4, 4, 4])
     expect(pool.evens).toBe(6)
+  })
+})
+
+describe('ferramentas do dono: desligar tudo', () => {
+  it('modo, número, só d20 e Dualidade voltam ao sorteio de verdade, e a conta continua armada', () => {
+    setOwnerTools({ armed: true, dice: 'fixed', fixed: 7, d20Only: true, dh: 'medo' })
+    expect(diceForced(getOwnerTools())).toBe(true)
+    disableDiceCheats()
+    const s = getOwnerTools()
+    expect(s).toMatchObject({ armed: true, dice: 'off', fixed: 20, d20Only: false, dh: 'off' })
+    expect(diceForced(s)).toBe(false)
+    expect(forcedDie(1, 20)).toBeNull()
+    expect(takeDualityForce()).toBeNull()
   })
 })
 
