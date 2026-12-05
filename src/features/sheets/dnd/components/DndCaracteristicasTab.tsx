@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Select } from '../../../../shared/components/Select'
 import type { DndCharacterFeature, DndCharacterResource, DndFeatureSource, DndRecharge } from '../../../../shared/types'
 import { DND_TEXT_LIMITS } from '../model/sheetForm'
@@ -9,14 +9,18 @@ import { availableFeatures, classOptionAllowance, findCatalogFeature, missingFea
 import { FEATURE_SOURCE_LABEL, OWN_FEATURE_SOURCES, groupFeatures, sortFeatures } from '../model/organize'
 import { createDndFeature, removeDndFeature, removeDndResource, saveDndResource, setDndResourceCurrent, updateDndFeature } from '../services/dndResourceService'
 import { NumberField, Pips } from './DndControls'
-import { Bump, RechargeLegend } from './DndVisuals'
+import { Bump } from './DndVisuals'
 import type { SheetCtx } from './sheetContext'
 import { leaveThen, useFreshKeys } from './motion'
 import { CardTools, EditBox, EditField } from './DndCardTools'
+import './DndFeaturesPanel.css'
 
 // ────────────────────────────────────────────────────────
-// Aba Características: recursos que gastam e recarregam (Fúria, Ki, Inspiração
-// de Bardo...) e as características de classe, subclasse, raça e antecedente.
+// Aba Características em duas partes:
+//  • "Para usar": o que gasta e recarrega (recursos da classe e características
+//    com usos: Fúria, Ki, Inspiração de Bardo...), em cartões com bolinhas.
+//  • "Sempre ativas": as características sem usos, em grupos por origem (raça,
+//    classe, subclasse, talento...), com o texto abrindo no toque.
 // O botão "Trazer do catálogo" adiciona o que o catálogo do SRD dá ao
 // personagem pelo nível; cada característica tem usos e anotações próprios.
 // ────────────────────────────────────────────────────────
@@ -26,7 +30,7 @@ const RECHARGE_OPTIONS: { value: DndRecharge; label: string }[] = [
   { value: 'dawn', label: 'Amanhecer' }, { value: 'manual', label: 'Manual' },
 ]
 const RECHARGE_LABEL = Object.fromEntries(RECHARGE_OPTIONS.map((r) => [r.value, r.label])) as Record<DndRecharge, string>
-/** Siglas da tabela de recursos: DC (descanso curto), DL (descanso longo), AM (amanhecer). */
+/** Siglas dos botões de recarga: DC (descanso curto), DL (descanso longo), AM (amanhecer). */
 const RECHARGE_SHORT: Record<DndRecharge, string> = { short: 'DC', long: 'DL', dawn: 'AM', manual: 'Manual' }
 
 const SOURCE_LABEL = FEATURE_SOURCE_LABEL
@@ -50,20 +54,33 @@ export function DndCaracteristicasTab({ ctx }: { ctx: SheetCtx }) {
   const [featNotes, setFeatNotes] = useState('')
   const [featLevel, setFeatLevel] = useState(0)
   const [featUses, setFeatUses] = useState(0)
-  const [srcFilter, setSrcFilter] = useState<DndFeatureSource | ''>('')
+  const [query, setQuery] = useState('')
+  const [addingRes, setAddingRes] = useState(false)
+  const [addingFeat, setAddingFeat] = useState(false)
+  const [openId, setOpenId] = useState<string | null>(null)
   const [pick, setPick] = useState<Record<ClassOptionKind, string>>({ metamagic: '', invocation: '' })
 
   const resources = data.resources.filter((r) => r.source !== 'spell_slots').sort((a, b) => a.sort_order - b.sort_order || a.label.localeCompare(b.label, 'pt-BR'))
   const features = sortFeatures(data.features)
-  const groups = groupFeatures(data.features)
-  const sourceCounts = groups.map((g) => ({ src: g.source, n: g.items.length }))
-  const shownFeatures = srcFilter ? features.filter((f) => f.source === srcFilter) : features
-  /** Com mais de uma origem na ficha, cada grupo ganha seu título (Raça, Classe...) na lista. */
-  const showGroupHeads = !srcFilter && groups.length > 1
   const missing = missingFeatures(
     availableFeatures(data.classes, form.race_key || null, form.subrace_key || null, form.background_key || null),
     data.features,
   )
+
+  /** Texto de uma característica: o resumo do livro (se for do catálogo) e as anotações da pessoa. */
+  const view = (f: DndCharacterFeature) => {
+    const cat = f.feature_key ? findCatalogFeature(f.source, f.feature_key) : undefined
+    const lead = cat?.summary ?? ''
+    const notes = f.notes.split('\n').filter((l) => l.trim())
+    return { cat, lead, notes, preview: lead || notes[0] || '' }
+  }
+  const q = fold(query)
+  const matches = (f: DndCharacterFeature) => !q || fold(f.name).includes(q) || fold(f.notes).includes(q) || fold(view(f).lead).includes(q)
+  const shown = features.filter(matches)
+  const usable = shown.filter((f) => f.uses_max != null)
+  const passive = shown.filter((f) => f.uses_max == null)
+  const groups = groupFeatures(passive)
+  const showSearch = features.length > 8
 
   async function run(key: string, job: () => Promise<void>) {
     setBusy(key)
@@ -136,43 +153,155 @@ export function DndCaracteristicasTab({ ctx }: { ctx: SheetCtx }) {
   const removeFeature = (f: DndCharacterFeature, from: Element) => run(f.id, () => leaveThen(from, () => removeDndFeature(f.id),
     () => data.setFeatures((fs) => fs.filter((x) => x.id !== f.id))))
 
-  return (
-    <div className="dsh-tab dsh-cols anim-tab-panel">
-      <section className="dsh-card dsh-wide">
-        <div className="dsh-card__header">
-          <h4 className="dsh-card__title">Recursos</h4>
-          {resources.length > 0 && <span className="dsh-badge">{resources.length}</span>}
-        </div>
-        {resources.length === 0 && (
-          <div className="dsh-noattack">
-            <strong>Nenhum recurso ainda</strong>
-            <span>Fúria, Ki, Inspiração de Bardo e outros que a classe dá aparecem sozinhos. Para criar um seu, use o formulário abaixo.</span>
+  // abrir um formulário leva o cursor para o nome
+  const resNameRef = useRef<HTMLInputElement>(null)
+  const featNameRef = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (!addingRes) return
+    const id = window.setTimeout(() => resNameRef.current?.focus({ preventScroll: true }), 180)
+    return () => window.clearTimeout(id)
+  }, [addingRes])
+  useEffect(() => {
+    if (!addingFeat) return
+    const id = window.setTimeout(() => featNameRef.current?.focus({ preventScroll: true }), 180)
+    return () => window.clearTimeout(id)
+  }, [addingFeat])
+
+  const toggleOpen = (id: string) => { setOpenId((cur) => (cur === id ? null : id)); setEditing(null) }
+
+  /** Os usos de uma característica: bolinhas (até 12) ou um número. */
+  const usesOf = (f: DndCharacterFeature) => {
+    const max = f.uses_max ?? 0
+    const left = Math.min(f.uses_current ?? 0, max)
+    const locked = readOnly || busy === f.id
+    return { max, left, locked }
+  }
+
+  /** O texto aberto de uma característica e, fora do modo leitura, Editar e Remover. */
+  const featureBody = (f: DndCharacterFeature): ReactNode => {
+    const v = view(f)
+    return (
+      <div className="dfp-body">
+        {v.lead && <p>{v.lead}</p>}
+        {v.notes.map((l, n) => <p key={n}>{l}</p>)}
+        {!v.lead && v.notes.length === 0 && <p className="dfp-empty">Sem descrição. Use Editar para escrever o que esta característica faz.</p>}
+        {v.cat?.origin && <p className="dfp-faint">Origem: {v.cat.origin}{v.cat.original ? ` · ${v.cat.original}` : ''}</p>}
+        {!readOnly && (
+          <div className="dfp-tools">
+            <button type="button" className={`dfp-btn dfp-btn--sm${editing === f.id ? ' is-on' : ''}`} aria-pressed={editing === f.id}
+              aria-label={editing === f.id ? `Concluir a edição de ${f.name}` : `Editar ${f.name}`} onClick={() => setEditing(editing === f.id ? null : f.id)}>{editing === f.id ? 'Concluir' : 'Editar'}</button>
+            <button type="button" className="dfp-btn dfp-btn--sm dfp-btn--bad" disabled={busy === f.id} aria-label={`Excluir ${f.name}`}
+              onClick={(e) => void removeFeature(f, e.currentTarget)}>Remover da ficha</button>
           </div>
         )}
-        {resources.length > 0 && (
-          <ul className="dsh-resgrid">
-            {resources.map((r) => {
+      </div>
+    )
+  }
+
+  const featureEdit = (f: DndCharacterFeature): ReactNode => {
+    const { cat } = view(f)
+    const hasUses = f.uses_max != null
+    return (
+      <EditBox onDone={() => setEditing(null)}>
+        <EditField label="Nome" value={f.name} required wide onSave={(name) => void patchFeature(f, { name })} />
+        {!f.feature_key && (
+          <div className="dsh-field dsh-field--tile dsh-editbox__wide" title="Em que grupo da lista ela aparece"><span className="dsh-label">Origem</span>
+            <Select options={ORIGIN_OPTIONS} value={f.source} onChange={(v) => { if (v !== f.source) void patchFeature(f, { source: v as DndFeatureSource }) }} aria-label={`Origem de ${f.name}`} />
+          </div>
+        )}
+        <label className="dsh-field dsh-field--tile" title="Nível em que o personagem ganhou (0 = sem nível)"><span className="dsh-label">Nível</span>
+          <NumberField value={f.level ?? 0} min={0} max={20} label={`Nível de ${f.name}`} disabled={busy === f.id} className="dsh-num--field"
+            onChange={(n) => void patchFeature(f, { level: n === 0 ? null : n })} /></label>
+        <label className="dsh-field dsh-field--tile" title="Quantas vezes pode usar entre as recargas (0 = sem limite)"><span className="dsh-label">Usos</span>
+          <NumberField value={f.uses_max ?? 0} min={0} max={99} label={`Usos de ${f.name}`} disabled={busy === f.id} className="dsh-num--field"
+            onChange={(n) => void patchFeature(f, n === 0 ? { uses_max: null, uses_current: null, recharge: null } : { uses_max: n, uses_current: Math.min(f.uses_current ?? n, n), recharge: f.recharge ?? 'long' })} /></label>
+        {hasUses && (
+          <div className="dsh-field dsh-field--tile dsh-editbox__wide"><span className="dsh-label">Recarga</span>
+            <div className="dsh-seg" role="group" aria-label={`Recarga de ${f.name}`}>
+              {RECHARGE_OPTIONS.map((o) => (
+                <button key={o.value} type="button" className={`dsh-seg__btn${(f.recharge ?? 'long') === o.value ? ' is-on' : ''}`} aria-pressed={(f.recharge ?? 'long') === o.value}
+                  title={o.label} disabled={busy === f.id} onClick={() => { if ((f.recharge ?? 'long') !== o.value) void patchFeature(f, { recharge: o.value }) }}>{RECHARGE_SHORT[o.value]}</button>
+              ))}
+            </div></div>
+        )}
+        <EditField label={cat ? 'Anotações' : 'Descrição'} value={f.notes} multiline rows={3} max={2000}
+          placeholder={cat ? 'Anotações sobre esta característica' : 'O que esta característica faz'} onSave={(notes) => void patchFeature(f, { notes })} />
+        {cat && (
+          <button type="button" className="dsh-link dsh-editbox__wide" disabled={busy === f.id}
+            title="Troca o texto do livro por uma cópia sua, na descrição, para editar"
+            onClick={() => void patchFeature(f, { feature_key: null, notes: [cat.summary, f.notes].filter((x) => x.trim()).join('\n\n').slice(0, 2000) })}>
+            Personalizar o texto (virar característica própria)
+          </button>
+        )}
+      </EditBox>
+    )
+  }
+
+  const useCount = resources.length + usable.length
+
+  return (
+    <div className="dsh-tab dsh-cols anim-tab-panel">
+      <section className="dsh-card dsh-wide dfp">
+        <div className="dsh-card__header">
+          <h4 className="dsh-card__title">Para usar</h4>
+          {useCount > 0 && <span className="dsh-badge">{useCount}</span>}
+          {!readOnly && <button type="button" className={`dfp-btn dfp-btn--head${addingRes ? ' is-on' : ''}`} aria-expanded={addingRes} onClick={() => setAddingRes((a) => !a)}>+ Recurso</button>}
+        </div>
+        <p className="dfp-lead">O que gasta e recarrega: Fúria, Ki, Inspiração de Bardo... Toque numa bolinha, ou em Gastar um uso.</p>
+
+        {!readOnly && (
+          <div className={`dfp-addwrap${addingRes ? ' is-open' : ''}`}>
+            <div className="dfp-addwrap__in">
+              <div className="dsh-newattack dfp-own">
+                <label className="dsh-field dsh-field--tile dsh-newattack__wide"><span className="dsh-label">Novo recurso</span>
+                  <input ref={resNameRef} type="text" className="dsh-focus__input" value={resLabel} maxLength={80} placeholder="Nome do recurso (ex.: Fúria)"
+                    onChange={(e) => setResLabel(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void addResource() } }} /></label>
+                <label className="dsh-field dsh-field--tile"><span className="dsh-label">Total</span>
+                  <NumberField value={resMax} onChange={setResMax} min={1} max={999} label="Máximo" className="dsh-num--field" /></label>
+                <div className="dsh-field dsh-field--tile"><span className="dsh-label">Recarga</span>
+                  <div className="dsh-seg" role="group" aria-label="Recarga">
+                    {RECHARGE_OPTIONS.map((o) => (
+                      <button key={o.value} type="button" className={`dsh-seg__btn${resRecharge === o.value ? ' is-on' : ''}`} aria-pressed={resRecharge === o.value}
+                        title={o.label} onClick={() => setResRecharge(o.value)}>{RECHARGE_SHORT[o.value]}</button>
+                    ))}
+                  </div></div>
+                <button type="button" className="dsh-newattack__add" onClick={() => void addResource()} disabled={busy === 'res'}>+ Adicionar recurso</button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {useCount === 0 && (
+          <div className="dsh-noattack">
+            <strong>Nada para usar ainda</strong>
+            <span>Fúria, Ki, Inspiração de Bardo e outros que a classe dá aparecem sozinhos. Para criar um seu, use + Recurso.</span>
+          </div>
+        )}
+        {useCount > 0 && (
+          <ul className="dfp-use">
+            {resources.map((r, i) => {
               const auto = AUTO_RESOURCE_KEYS.has(r.key) && !form.manual_modes.includes('class_resources')
               const left = Math.min(r.current_value, r.max_value)
               const locked = readOnly || busy === r.id
+              const open = editing === r.id && !readOnly && !auto
               return (
-                <li key={r.id} className={`dsh-restile${r.max_value > 0 && left === 0 ? ' is-empty' : ''}${isNewResource(r.id) ? ' is-new' : ''}${readOnly || auto ? '' : ' has-tools'}`}>
-                  <div className="dsh-restile__head">
-                    <strong className="dsh-restile__name">{r.label}</strong>
+                <li key={r.id} style={{ ['--n' as string]: i }} className={`dfp-uc dfp-o-resource${r.max_value > 0 && left === 0 ? ' is-empty' : ''}${isNewResource(r.id) ? ' is-new' : ''}${open ? ' is-open' : ''}`}>
+                  <div className="dfp-uc__top">
+                    <span className="dfp-tag">Recurso</span>
+                    <span className="dfp-cc" title={RECHARGE_LABEL[r.recharge]}>{RECHARGE_LABEL[r.recharge]}</span>
+                    {!readOnly && !auto && (
+                      <CardTools name={r.label} editing={editing === r.id} onEdit={() => setEditing(editing === r.id ? null : r.id)}
+                        onDelete={(from) => void removeResource(r, from)} busy={busy === r.id} />
+                    )}
                   </div>
-                  {!readOnly && !auto && (
-                    <CardTools name={r.label} editing={editing === r.id} onEdit={() => setEditing(editing === r.id ? null : r.id)}
-                      onDelete={(from) => void removeResource(r, from)} busy={busy === r.id} />
-                  )}
-                  <div className="dsh-restile__use">
+                  <strong className="dfp-uc__name">{r.label}</strong>
+                  <div className="dfp-uc__use">
                     {r.max_value > 0 && r.max_value <= 12
                       ? <Pips total={r.max_value} filled={left} label={`${r.label} restantes`} onChange={locked ? undefined : (n) => void setCurrent(r, n)} />
                       : <NumberField value={left} min={0} max={r.max_value} label={`${r.label} restantes`} disabled={locked} onChange={(n) => void setCurrent(r, n)} className="dsh-restile__num" />}
-                    <span className="dsh-restile__count" title="Restante / total">
-                      <strong><Bump value={left} /></strong>/{r.max_value}
-                    </span>
                   </div>
-                  {editing === r.id && !readOnly && !auto ? (
+                  {auto && <span className="dfp-faint" title="O total vem das tabelas do livro. Para editar, ponha os recursos em manual no botão Automatizar.">Total automático</span>}
+                  {open ? (
                     <EditBox onDone={() => setEditing(null)}>
                       <EditField label="Nome" value={r.label} required max={80} wide onSave={(label) => void patchResource(r, { label })} />
                       <label className="dsh-field dsh-field--tile"><span className="dsh-label">Total</span>
@@ -186,49 +315,71 @@ export function DndCaracteristicasTab({ ctx }: { ctx: SheetCtx }) {
                         </div></div>
                     </EditBox>
                   ) : (
-                    <div className="dsh-restile__foot">
-                      <abbr className="dsh-legend__code" title={RECHARGE_LABEL[r.recharge]}>{RECHARGE_SHORT[r.recharge]}</abbr>
-                      {auto && <span className="dsh-cardchip" title="O total vem das tabelas do livro. Para editar, ponha os recursos em manual no botão Automatizar.">Total automático</span>}
+                    <div className="dfp-uc__foot">
+                      <span className="dfp-count" title="Restante / total"><strong><Bump value={left} /></strong> / {r.max_value}</span>
+                      {!readOnly && <button type="button" className="dfp-btn dfp-btn--sm" disabled={locked || left <= 0} onClick={() => void setCurrent(r, left - 1)}>Gastar um uso</button>}
                     </div>
                   )}
                 </li>
               )
             })}
+            {usable.map((f, i) => {
+              const { max, left, locked } = usesOf(f)
+              const v = view(f)
+              const open = openId === f.id
+              return (
+                <li key={f.id} style={{ ['--n' as string]: resources.length + i }} className={`dfp-uc dfp-o-${f.source}${max > 0 && left === 0 ? ' is-empty' : ''}${isNewFeature(f.id) ? ' is-new' : ''}${open ? ' is-open' : ''}`}>
+                  <div className="dfp-uc__top">
+                    <span className="dfp-tag">{SOURCE_LABEL[f.source]}</span>
+                    <span className="dfp-cc" title="Quando recarrega">{RECHARGE_LABEL[f.recharge ?? 'long']}</span>
+                  </div>
+                  <button type="button" className="dfp-uc__name dfp-uc__name--btn" aria-expanded={open} onClick={() => toggleOpen(f.id)}>
+                    <span>{f.name}</span>
+                    {f.level != null && f.level > 1 && <em className="dfp-cc">nível {f.level}</em>}
+                  </button>
+                  <div className="dfp-uc__use">
+                    {max > 0 && max <= 12
+                      ? <Pips total={max} filled={left} label={`Usos disponíveis de ${f.name}`} onChange={locked ? undefined : (n) => void patchFeature(f, { uses_current: n })} />
+                      : <NumberField value={left} min={0} max={max} label={`Usos disponíveis de ${f.name}`} disabled={locked} onChange={(n) => void patchFeature(f, { uses_current: n })} className="dsh-restile__num" />}
+                  </div>
+                  {open ? featureBody(f) : v.preview && <p className="dfp-prev">{v.preview}</p>}
+                  {editing === f.id && !readOnly && featureEdit(f)}
+                  <div className="dfp-uc__foot">
+                    <span className="dfp-count" title="Usos restantes / total"><strong><Bump value={left} /></strong> / {max}</span>
+                    {!readOnly && <button type="button" className="dfp-btn dfp-btn--sm" disabled={locked || left <= 0} onClick={() => void patchFeature(f, { uses_current: left - 1 })}>Gastar um uso</button>}
+                  </div>
+                </li>
+              )
+            })}
           </ul>
         )}
-        {!readOnly && (
-          <div className="dsh-newattack">
-            <label className="dsh-field dsh-field--tile dsh-newattack__wide"><span className="dsh-label">Novo recurso</span>
-              <input type="text" className="dsh-focus__input" value={resLabel} maxLength={80} placeholder="Nome do recurso (ex.: Fúria)"
-                onChange={(e) => setResLabel(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void addResource() } }} /></label>
-            <label className="dsh-field dsh-field--tile"><span className="dsh-label">Total</span>
-              <NumberField value={resMax} onChange={setResMax} min={1} max={999} label="Máximo" className="dsh-num--field" /></label>
-            <div className="dsh-field dsh-field--tile"><span className="dsh-label">Recarga</span>
-              <div className="dsh-seg" role="group" aria-label="Recarga">
-                {RECHARGE_OPTIONS.map((o) => (
-                  <button key={o.value} type="button" className={`dsh-seg__btn${resRecharge === o.value ? ' is-on' : ''}`} aria-pressed={resRecharge === o.value}
-                    title={o.label} onClick={() => setResRecharge(o.value)}>{RECHARGE_SHORT[o.value]}</button>
-                ))}
-              </div></div>
-            <button type="button" className="dsh-newattack__add" onClick={() => void addResource()} disabled={busy === 'res'}>+ Adicionar recurso</button>
-          </div>
-        )}
-        <RechargeLegend />
       </section>
 
-      <section className="dsh-card dsh-wide">
+      <section className="dsh-card dsh-wide dfp">
         <div className="dsh-card__header">
           <h4 className="dsh-card__title">Características</h4>
           <span className="dsh-badge">{features.length}</span>
         </div>
-        {!readOnly && missing.length > 0 && (
-          <div className="dsh-callout">
-            <span>O catálogo tem <strong>{missing.length}</strong> característica{missing.length > 1 ? 's' : ''} de raça, classe e antecedente que ainda não estão na ficha.</span>
-            <button type="button" className="dsh-chip dsh-chip--primary" onClick={() => void importFeatures()} disabled={busy === 'import'}>
-              {busy === 'import' ? 'Trazendo...' : 'Trazer do catálogo'}
-            </button>
-          </div>
-        )}
+        <div className="dfp-bar">
+          {showSearch && (
+            <label className="dfp-search">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.2-4.2" /></svg>
+              <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar característica" aria-label="Buscar característica" maxLength={80} />
+            </label>
+          )}
+          {!readOnly && (
+            <div className="dfp-add">
+              {missing.length > 0 && (
+                <button type="button" className="dfp-btn" title={`O catálogo tem ${missing.length} característica${missing.length > 1 ? 's' : ''} de raça, classe e antecedente que ainda não estão na ficha.`}
+                  onClick={() => void importFeatures()} disabled={busy === 'import'}>
+                  {busy === 'import' ? 'Trazendo...' : `Trazer do catálogo (${missing.length})`}
+                </button>
+              )}
+              <button type="button" className={`dfp-btn dfp-btn--primary${addingFeat ? ' is-on' : ''}`} aria-expanded={addingFeat} onClick={() => setAddingFeat((a) => !a)}>+ Característica própria</button>
+            </div>
+          )}
+        </div>
+
         {optionKinds.map((kind) => {
           const allowed = classOptionAllowance(kind, data.classes)
           const chosen = new Set(data.features.filter((f) => f.source === 'class' && f.feature_key).map((f) => f.feature_key))
@@ -251,119 +402,61 @@ export function DndCaracteristicasTab({ ctx }: { ctx: SheetCtx }) {
             </div>
           )
         })}
+
+        {!readOnly && (
+          <div className={`dfp-addwrap${addingFeat ? ' is-open' : ''}`}>
+            <div className="dfp-addwrap__in">
+              <div className="dsh-newattack dfp-own">
+                <label className="dsh-field dsh-field--tile dsh-newattack__wide"><span className="dsh-label">Característica própria</span>
+                  <input ref={featNameRef} type="text" className="dsh-focus__input" value={featName} maxLength={120} placeholder="Nome (ex.: Fogo Astral)"
+                    onChange={(e) => setFeatName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void addFeature() } }} /></label>
+                <div className="dsh-field dsh-field--tile dsh-newattack__wide" title="Em que grupo da lista ela aparece: junto das de Raça, de Classe, de um Talento...">
+                  <span className="dsh-label">Origem</span>
+                  <Select options={ORIGIN_OPTIONS} value={featSource} onChange={(v) => setFeatSource(v as DndFeatureSource)} aria-label="Origem da característica" />
+                </div>
+                <label className="dsh-field dsh-field--tile" title="Nível em que o personagem ganhou (0 = sem nível)"><span className="dsh-label">Nível</span>
+                  <NumberField value={featLevel} min={0} max={20} label="Nível da característica" onChange={setFeatLevel} className="dsh-num--field" /></label>
+                <label className="dsh-field dsh-field--tile" title="Quantas vezes pode usar entre as recargas (0 = sem limite)"><span className="dsh-label">Usos</span>
+                  <NumberField value={featUses} min={0} max={99} label="Usos da característica" onChange={setFeatUses} className="dsh-num--field" /></label>
+                <label className="dsh-field dsh-field--tile dsh-newattack__wide"><span className="dsh-label">Descrição (opcional)</span>
+                  <textarea className="dsh-input dsh-textarea dsh-textarea--sm" rows={2} value={featNotes} maxLength={2000} placeholder="O que esta característica faz"
+                    onChange={(e) => setFeatNotes(e.target.value)} /></label>
+                <button type="button" className="dsh-newattack__add" onClick={() => void addFeature()} disabled={busy === 'feat'}>+ Adicionar característica</button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {features.length === 0 && (
           <div className="dsh-noattack">
             <strong>Nenhuma característica ainda</strong>
             <span>Traga as de raça, classe e antecedente do catálogo, ou escreva uma sua (talento, dádiva, item mágico...).</span>
           </div>
         )}
-        {sourceCounts.length > 1 && (
-          <div className="dsh-book__row" role="group" aria-label="Filtrar por origem">
-            <button type="button" className={`dsh-bookchip${srcFilter === '' ? ' is-on' : ''}`} aria-pressed={srcFilter === ''} onClick={() => setSrcFilter('')}>Todas ({features.length})</button>
-            {sourceCounts.map(({ src, n }) => (
-              <button key={src} type="button" className={`dsh-bookchip${srcFilter === src ? ' is-on' : ''}`} aria-pressed={srcFilter === src} onClick={() => setSrcFilter(srcFilter === src ? '' : src)}>{SOURCE_LABEL[src]} ({n})</button>
-            ))}
+        {features.length > 0 && shown.length === 0 && <p className="dfp-none">Nenhuma característica combina com a busca.</p>}
+        {features.length > 0 && shown.length > 0 && groups.length === 0 && <p className="dfp-none">Todas as suas características têm usos: estão em Para usar.</p>}
+
+        {groups.map((g, gi) => (
+          <div key={g.source} className={`dfp-group dfp-o-${g.source}`} style={{ ['--g' as string]: gi }}>
+            <h5 className="dfp-group__title" aria-label={`Origem: ${SOURCE_LABEL[g.source]}`}><span>{SOURCE_LABEL[g.source]}</span><small>{g.items.length}</small></h5>
+            <ul className="dfp-pas">
+              {g.items.map((f, ni) => {
+                const v = view(f)
+                const open = openId === f.id
+                return (
+                  <li key={f.id} style={{ ['--n' as string]: ni }} className={`dfp-pr${open ? ' is-open' : ''}${isNewFeature(f.id) ? ' is-new' : ''}`}>
+                    <button type="button" className="dfp-pr__head" aria-expanded={open} onClick={() => toggleOpen(f.id)}>
+                      <span className="dfp-pr__name">{f.name}</span>
+                      {f.level != null && f.level > 1 && <em className="dfp-cc">nível {f.level}</em>}
+                    </button>
+                    {open ? featureBody(f) : v.preview && <p className="dfp-prev">{v.preview}</p>}
+                    {editing === f.id && !readOnly && featureEdit(f)}
+                  </li>
+                )
+              })}
+            </ul>
           </div>
-        )}
-        <ul className="dsh-list">
-          {shownFeatures.map((f, idx) => {
-            const cat = f.feature_key ? findCatalogFeature(f.source, f.feature_key) : undefined
-            const hasUses = f.uses_max != null
-            const groupHead = showGroupHeads && (idx === 0 || shownFeatures[idx - 1].source !== f.source)
-            return (
-              <Fragment key={f.id}>
-              {groupHead && (
-                <li className="dsh-listgroup" aria-label={`Origem: ${SOURCE_LABEL[f.source]}`}>
-                  <span>{SOURCE_LABEL[f.source]}</span><small>{groups.find((g) => g.source === f.source)?.items.length}</small>
-                </li>
-              )}
-              <li className={`dsh-feature${isNewFeature(f.id) ? ' is-new' : ''}${readOnly ? '' : ' has-tools'}`}>
-                <details>
-                  <summary>
-                    <span className="dsh-tag">{SOURCE_LABEL[f.source]}</span>
-                    <strong>{f.name}</strong>
-                    {f.level != null && f.level > 1 && <span className="dsh-cardchip">nível {f.level}</span>}
-                    {hasUses && <span className="dsh-cardchip dsh-feature__uses-chip" title="Usos restantes / total">usos {f.uses_current ?? 0}/{f.uses_max}</span>}
-                  </summary>
-                  <div className="dsh-feature__body">
-                    {cat && <p className="dsh-feature__summary">{cat.summary}</p>}
-                    {cat && cat.origin && <p className="dsh-faint">Origem: {cat.origin}{cat.original ? ` · ${cat.original}` : ''}</p>}
-                    {hasUses && (
-                      <div className="dsh-feature__uses">
-                        <Pips total={Math.min(f.uses_max ?? 0, 12)} filled={Math.min(f.uses_current ?? 0, 12)} label={`Usos disponíveis de ${f.name}`}
-                          onChange={readOnly || busy === f.id ? undefined : (n) => void patchFeature(f, { uses_current: n })} />
-                        <abbr className="dsh-legend__code" title={RECHARGE_LABEL[f.recharge ?? 'long']}>{RECHARGE_SHORT[f.recharge ?? 'long']}</abbr>
-                      </div>
-                    )}
-                    {f.notes.trim()
-                      ? <div className="dsh-attack__desctext">{f.notes.split('\n').filter((l) => l.trim()).map((l, n) => <p key={n} className="dsh-note">{l}</p>)}</div>
-                      : !cat && !hasUses && <p className="dsh-faint">Sem descrição. Use o lápis para escrever o que esta característica faz.</p>}
-                  </div>
-                </details>
-                {!readOnly && (
-                  <CardTools name={f.name} editing={editing === f.id} onEdit={() => setEditing(editing === f.id ? null : f.id)}
-                    onDelete={(from) => void removeFeature(f, from)} busy={busy === f.id} />
-                )}
-                {editing === f.id && !readOnly && (
-                  <div className="dsh-feature__edit">
-                    <EditBox onDone={() => setEditing(null)}>
-                      <EditField label="Nome" value={f.name} required wide onSave={(name) => void patchFeature(f, { name })} />
-                      {!f.feature_key && (
-                        <div className="dsh-field dsh-field--tile dsh-editbox__wide" title="Em que grupo da lista ela aparece"><span className="dsh-label">Origem</span>
-                          <Select options={ORIGIN_OPTIONS} value={f.source} onChange={(v) => { if (v !== f.source) void patchFeature(f, { source: v as DndFeatureSource }) }} aria-label={`Origem de ${f.name}`} />
-                        </div>
-                      )}
-                      <label className="dsh-field dsh-field--tile" title="Nível em que o personagem ganhou (0 = sem nível)"><span className="dsh-label">Nível</span>
-                        <NumberField value={f.level ?? 0} min={0} max={20} label={`Nível de ${f.name}`} disabled={busy === f.id} className="dsh-num--field"
-                          onChange={(n) => void patchFeature(f, { level: n === 0 ? null : n })} /></label>
-                      <label className="dsh-field dsh-field--tile" title="Quantas vezes pode usar entre as recargas (0 = sem limite)"><span className="dsh-label">Usos</span>
-                        <NumberField value={f.uses_max ?? 0} min={0} max={99} label={`Usos de ${f.name}`} disabled={busy === f.id} className="dsh-num--field"
-                          onChange={(n) => void patchFeature(f, n === 0 ? { uses_max: null, uses_current: null, recharge: null } : { uses_max: n, uses_current: Math.min(f.uses_current ?? n, n), recharge: f.recharge ?? 'long' })} /></label>
-                      {hasUses && (
-                        <div className="dsh-field dsh-field--tile dsh-editbox__wide"><span className="dsh-label">Recarga</span>
-                          <div className="dsh-seg" role="group" aria-label={`Recarga de ${f.name}`}>
-                            {RECHARGE_OPTIONS.map((o) => (
-                              <button key={o.value} type="button" className={`dsh-seg__btn${(f.recharge ?? 'long') === o.value ? ' is-on' : ''}`} aria-pressed={(f.recharge ?? 'long') === o.value}
-                                title={o.label} disabled={busy === f.id} onClick={() => { if ((f.recharge ?? 'long') !== o.value) void patchFeature(f, { recharge: o.value }) }}>{RECHARGE_SHORT[o.value]}</button>
-                            ))}
-                          </div></div>
-                      )}
-                      <EditField label={cat ? 'Anotações' : 'Descrição'} value={f.notes} multiline rows={3} max={2000}
-                        placeholder={cat ? 'Anotações sobre esta característica' : 'O que esta característica faz'} onSave={(notes) => void patchFeature(f, { notes })} />
-                      {cat && (
-                        <button type="button" className="dsh-link dsh-editbox__wide" disabled={busy === f.id}
-                          title="Troca o texto do livro por uma cópia sua, na descrição, para editar"
-                          onClick={() => void patchFeature(f, { feature_key: null, notes: [cat.summary, f.notes].filter((x) => x.trim()).join('\n\n').slice(0, 2000) })}>
-                          Personalizar o texto (virar característica própria)
-                        </button>
-                      )}
-                    </EditBox>
-                  </div>
-                )}
-              </li>
-              </Fragment>
-            )
-          })}
-        </ul>
-        {!readOnly && (
-          <div className="dsh-newattack">
-            <label className="dsh-field dsh-field--tile dsh-newattack__wide"><span className="dsh-label">Característica própria</span>
-              <input type="text" className="dsh-focus__input" value={featName} maxLength={120} placeholder="Nome (ex.: Fogo Astral)"
-                onChange={(e) => setFeatName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void addFeature() } }} /></label>
-            <div className="dsh-field dsh-field--tile dsh-newattack__wide" title="Em que grupo da lista ela aparece: junto das de Raça, de Classe, de um Talento...">
-              <span className="dsh-label">Origem</span>
-              <Select options={ORIGIN_OPTIONS} value={featSource} onChange={(v) => setFeatSource(v as DndFeatureSource)} aria-label="Origem da característica" />
-            </div>
-            <label className="dsh-field dsh-field--tile" title="Nível em que o personagem ganhou (0 = sem nível)"><span className="dsh-label">Nível</span>
-              <NumberField value={featLevel} min={0} max={20} label="Nível da característica" onChange={setFeatLevel} className="dsh-num--field" /></label>
-            <label className="dsh-field dsh-field--tile" title="Quantas vezes pode usar entre as recargas (0 = sem limite)"><span className="dsh-label">Usos</span>
-              <NumberField value={featUses} min={0} max={99} label="Usos da característica" onChange={setFeatUses} className="dsh-num--field" /></label>
-            <label className="dsh-field dsh-field--tile dsh-newattack__wide"><span className="dsh-label">Descrição (opcional)</span>
-              <textarea className="dsh-input dsh-textarea dsh-textarea--sm" rows={2} value={featNotes} maxLength={2000} placeholder="O que esta característica faz"
-                onChange={(e) => setFeatNotes(e.target.value)} /></label>
-            <button type="button" className="dsh-newattack__add" onClick={() => void addFeature()} disabled={busy === 'feat'}>+ Adicionar característica</button>
-          </div>
-        )}
+        ))}
       </section>
 
       <div className="dsh-notes dsh-wide">
@@ -383,4 +476,9 @@ export function DndCaracteristicasTab({ ctx }: { ctx: SheetCtx }) {
       </div>
     </div>
   )
+}
+
+/** Sem acento nem maiúscula, para a busca. */
+function fold(text: string): string {
+  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 }

@@ -324,12 +324,14 @@ describe('abas', () => {
     expect(ro).not.toContain('+ Item próprio')
   })
 
-  it('Características: formulário da habilidade própria pede a origem, nível, usos e descrição; a lista ganha títulos por origem', () => {
+  it('Características: formulário da habilidade própria pede a origem, nível, usos e descrição; o que tem usos vai para Para usar e o resto para grupos por origem', () => {
     const html = renderToStaticMarkup(<DndCaracteristicasTab ctx={makeCtx()} />)
     for (const t of ['Característica própria', 'Origem da característica', 'Nível da característica', 'Usos da característica', 'Descrição (opcional)']) expect(html).toContain(t)
-    expect(html).toContain('dsh-listgroup')
-    expect(html).toContain('Origem: Classe')
-    expect(html).toContain('Origem: Própria')
+    expect(html).toContain('Para usar')
+    expect(html).toContain('Gastar um uso')                          // Retomar o Fôlego tem usos: vira cartão
+    expect(html).toContain('dfp-group__title')
+    expect(html).toContain('Origem: Própria')                        // Cicatriz de guerra não tem usos: fica nos grupos
+    expect(html).not.toContain('Origem: Classe')
     // habilidade própria no lápis: dá para mudar a origem; a do livro não (a origem dela é a do catálogo)
     const ro = renderToStaticMarkup(<DndCaracteristicasTab ctx={makeCtx({ readOnly: true })} />)
     expect(ro).not.toContain('Origem da característica')
@@ -341,7 +343,7 @@ describe('abas', () => {
     const html = renderToStaticMarkup(<DndCaracteristicasTab ctx={makeCtx({ data: makeData({ features: [base.features[0], own] }) })} />)
     expect(html).toContain('Origem: Raça')
     expect(html).not.toContain('Origem: Própria')
-    expect(html.indexOf('Origem: Raça')).toBeLessThan(html.indexOf('Origem: Classe'))
+    expect(html.indexOf('Para usar')).toBeLessThan(html.indexOf('Origem: Raça'))
   })
 
   it('Inventário: Equipado à esquerda (armadura, escudo, armas) e Na mochila por tipo, sem ícones', () => {
@@ -548,7 +550,6 @@ describe('abas', () => {
   it('legendas visuais no lugar de frases: bolinhas das perícias e recarga dos recursos', () => {
     expect(renderToStaticMarkup(<DndAtributosTab ctx={makeCtx()} />)).toContain('Meia proficiência')
     const car = renderToStaticMarkup(<DndCaracteristicasTab ctx={makeCtx()} />)
-    expect(car).toContain('dsh-legend__code')
     expect(car).toContain('Descanso curto')
     expect(car).not.toContain('recarrega no descanso curto, <strong>DL</strong>')
   })

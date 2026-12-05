@@ -1,0 +1,141 @@
+/* ═══════════════════════════════════════════════════════
+   Aba Características: "Para usar" (cartões com bolinhas) e "Sempre ativas" (grupos por origem), em DndCaracteristicasTab.tsx.
+   Cores e letras da ficha de papel (DndBook.css: --dsb-*). A origem é uma faixa colorida (dfp-o-*), sem ícones.
+   ═══════════════════════════════════════════════════════ */
+
+.dfp-o-resource { --dfp-c: #d9363e; }
+.dfp-o-race { --dfp-c: #6dbf7a; }
+.dfp-o-subrace { --dfp-c: #8fd19a; }
+.dfp-o-background { --dfp-c: #c9a24a; }
+.dfp-o-class { --dfp-c: #6f9bd6; }
+.dfp-o-subclass { --dfp-c: #9b7fe0; }
+.dfp-o-feat { --dfp-c: #e0643e; }
+.dfp-o-item { --dfp-c: #5cc3c9; }
+.dfp-o-manual { --dfp-c: #b3a892; }
+
+.dfp .dsh-card__header { justify-content: flex-start; gap: 10px; }
+.dfp-lead { margin: 0 0 14px; font-size: 16px; color: var(--dsb-soft); }
+.dfp-faint { margin: 0; font-size: 14px; color: var(--dsb-soft); }
+.dfp-none { margin: 12px 0 0; padding: var(--space-4); font-size: var(--text-sm); color: var(--dsb-soft); text-align: center; border: 1px dashed var(--dsb-line); border-radius: 10px; }
+
+/* ── Botões e barra ── */
+.dfp-btn {
+  min-height: 38px; padding: 0 16px; font-family: var(--dsb-title); font-size: 11px; font-weight: 600; letter-spacing: 0.05em; white-space: nowrap; color: var(--dsb-ink);
+  background: var(--dsb-paper2); border: 1.5px solid var(--dsb-line); border-radius: 8px; cursor: var(--cursor-hand);
+  transition: color var(--transition-fast), background var(--transition-fast), border-color var(--transition-fast), transform 260ms var(--ease-spring), box-shadow 240ms var(--ease-out);
+}
+.dfp-btn:hover:not(:disabled) { background: var(--dsb-hover); border-color: var(--dsh-accent); }
+.dfp-btn:active:not(:disabled) { transform: scale(0.96); }
+.dfp-btn.is-on { border-color: var(--dsh-accent); }
+.dfp-btn--sm { min-height: 30px; padding: 0 12px; font-size: 10px; }
+.dfp-btn--head { margin-left: auto; min-height: 32px; }
+.dfp-btn--primary { color: #fff; background: var(--dsh-accent); border-color: var(--dsh-accent); }
+.dfp-btn--primary:hover:not(:disabled) { background: #e84a52; border-color: #e84a52; box-shadow: 0 6px 18px -8px var(--dsh-accent-glow, rgba(217, 54, 62, 0.7)); transform: translateY(-1px); }
+.dfp-btn--bad { margin-left: auto; color: #e48a8e; border-color: rgba(217, 54, 62, 0.45); }
+.dfp-btn--bad:hover:not(:disabled) { color: #fff; background: rgba(217, 54, 62, 0.35); }
+.dfp-btn:disabled { opacity: 0.5; cursor: default; }
+.dfp-btn:focus-visible, .dfp-uc__name--btn:focus-visible, .dfp-pr__head:focus-visible { outline: 2px solid var(--dsh-accent); outline-offset: 2px; }
+
+.dfp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.dfp-bar:empty { display: none; }
+.dfp-search {
+  display: flex; align-items: center; gap: 8px; flex: 0 1 260px; min-width: 180px; min-height: 38px; padding: 0 12px; color: var(--dsb-soft);
+  background: var(--dsb-field); border: 1.5px solid var(--dsb-line); border-radius: 8px; cursor: text;
+  transition: border-color var(--transition-fast), box-shadow 240ms var(--ease-out);
+}
+.dfp-search:focus-within { border-color: var(--dsh-accent); box-shadow: 0 0 0 3px var(--dsh-accent-soft); }
+.dfp-search svg { flex: none; }
+.dfp-search input {
+  flex: 1; min-width: 0; padding: 0; background: none; border: 0; border-radius: 0; outline: 0; box-shadow: none; -webkit-appearance: none; appearance: none;
+  font-family: var(--dsb-text); font-size: 16px; color: var(--dsb-ink);
+}
+.dfp-search input::placeholder { color: var(--dsb-soft); opacity: 0.8; }
+.dfp-add { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+
+/* formulários: abrem e fecham sem salto */
+.dfp-own { padding: var(--space-3); border: 1px dashed var(--dsb-line); border-radius: 10px; }
+.dfp-addwrap {
+  display: grid; grid-template-rows: 0fr; margin-bottom: -4px; opacity: 0; visibility: hidden;
+  transition: grid-template-rows 380ms var(--ease-out), margin-bottom 380ms var(--ease-out), opacity 240ms var(--ease-out), visibility 0s linear 380ms;
+}
+.dfp-addwrap.is-open { grid-template-rows: 1fr; margin: 8px 0 12px; opacity: 1; visibility: visible; transition-delay: 0s; }
+.dfp-addwrap__in { min-height: 0; overflow: hidden; }
+.dfp-addwrap.is-open .dfp-addwrap__in { overflow: visible; transition: overflow 0s 380ms; }
+
+/* ── Para usar: cartões ── */
+.dfp-use { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dfp-uc {
+  display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 14px 16px; background: var(--dsb-paper2);
+  border: 1.5px solid var(--dsb-line); border-top: 4px solid var(--dfp-c); border-radius: 12px;
+  animation: dfp-card-in 420ms var(--ease-spring) backwards; animation-delay: calc(min(var(--n, 0), 8) * 55ms);
+  transition: border-color 260ms var(--ease-out), transform 260ms var(--ease-out), box-shadow 260ms var(--ease-out);
+}
+@keyframes dfp-card-in { from { opacity: 0; transform: translateY(12px) scale(0.97); } }
+.dfp-uc:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.8); }
+.dfp-uc.is-open { grid-column: 1 / -1; }
+.dfp-uc.is-empty { border-top-color: var(--dsb-line); }
+.dfp-uc.is-empty .dfp-uc__name { color: var(--dsb-soft); }
+.dfp-uc.is-new { animation: dfp-card-in 520ms var(--ease-spring) backwards, dfp-flash 1.8s var(--ease-out); }
+@keyframes dfp-flash { 0%, 15% { background-color: rgba(217, 54, 62, 0.35); box-shadow: 0 0 22px rgba(217, 54, 62, 0.45); } 100% { box-shadow: 0 0 0 transparent; } }
+.dfp-uc__top { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 34px; }
+.dfp-uc__top .dsh-tools { position: static; margin-left: auto; }
+.dfp-tag { font-family: var(--dsb-title); font-size: 9.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dfp-c); }
+.dfp-cc { padding: 2px 9px; font-family: var(--dsb-text); font-size: 13px; font-style: normal; color: var(--dsb-soft); background: var(--dsb-field); border: 1px solid var(--dsb-line); border-radius: 999px; white-space: nowrap; }
+.dfp-uc__top .dfp-cc { margin-left: auto; }
+.dfp-uc__top .dfp-cc + .dsh-tools { margin-left: 0; }
+.dfp-uc__name { margin: 0; font-family: var(--dsb-title); font-size: 16px; font-weight: 700; letter-spacing: 0.03em; line-height: 1.2; color: var(--dsb-ink); overflow-wrap: anywhere; }
+.dfp-uc__name--btn { display: flex; align-items: center; gap: 8px; padding: 0; text-align: left; background: none; border: 0; border-radius: 0; cursor: var(--cursor-hand); }
+.dfp-uc__name--btn:hover span { text-decoration: underline; text-decoration-color: var(--dfp-c); text-underline-offset: 4px; }
+.dfp-uc__use { display: flex; align-items: center; min-height: 28px; }
+.dfp-uc__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; }
+.dfp-count { font-family: var(--dsb-title); font-size: 15px; color: var(--dsb-soft); }
+.dfp-count strong { font-size: 18px; color: var(--dsb-ink); }
+
+.dfp-prev {
+  margin: 0; font-size: 15.5px; line-height: 1.35; color: var(--dsb-soft);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.dfp-body { display: flex; flex-direction: column; gap: 8px; animation: m-form-in 340ms var(--ease-out) backwards; }
+.dfp-body p { margin: 0; font-size: 17px; line-height: 1.45; color: var(--dsb-ink); }
+.dfp-body p.dfp-faint { font-size: 14px; color: var(--dsb-soft); }
+.dfp-empty { font-style: italic; color: var(--dsb-soft) !important; }
+.dfp-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 2px; }
+.dfp .dsh-editbox { margin: 4px 0 0; animation: m-form-in 340ms var(--ease-out) backwards; }
+
+/* ── Sempre ativas ── */
+.dfp-group { margin-top: 6px; animation: m-item-in 440ms var(--ease-out) backwards; animation-delay: calc(var(--g, 0) * 70ms); }
+.dfp-group__title {
+  display: flex; align-items: center; gap: 10px; margin: 0; padding: 14px 2px 8px; font-family: var(--dsb-title); font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dsb-ink);
+}
+.dfp-group__title::before { content: ''; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--dfp-c); }
+.dfp-group__title::after { content: ''; flex: 1; order: 2; height: 1px; background: var(--dsb-line); }
+.dfp-group__title small { order: 3; font-size: 10.5px; font-weight: 500; color: var(--dsb-soft); }
+.dfp-pas { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 6px 22px; margin: 0; padding: 0; list-style: none; align-items: start; }
+.dfp-pr {
+  min-width: 0; padding: 8px 12px; border-left: 3px solid var(--dfp-c); border-radius: 0 10px 10px 0;
+  transition: background-color 260ms var(--ease-out);
+  animation: dfp-row-in 380ms var(--ease-out) backwards; animation-delay: calc(90ms + var(--g, 0) * 70ms + min(var(--n, 0), 8) * 32ms);
+}
+@keyframes dfp-row-in { from { opacity: 0; transform: translateX(-12px); } }
+.dfp-pr:hover, .dfp-pr.is-open { background: var(--dsb-paper2); }
+.dfp-pr.is-open { grid-column: 1 / -1; }
+.dfp-pr.is-new { animation: dfp-row-in 520ms var(--ease-spring) backwards, dfp-flash 1.8s var(--ease-out); }
+.dfp-pr__head {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; padding: 0; text-align: left; background: none; border: 0; border-radius: 0; cursor: var(--cursor-hand); color: var(--dsb-ink);
+}
+.dfp-pr__name { flex: 1; min-width: 0; font-family: var(--dsb-text); font-size: 18px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; transition: transform 300ms var(--ease-out); }
+.dfp-pr__head:hover .dfp-pr__name { transform: translateX(3px); }
+.dfp-pr .dfp-prev { margin-top: 3px; }
+.dfp-pr .dfp-body { margin-top: 6px; }
+
+/* ── Espaço estreito ── */
+@container dsh (max-width: 760px) {
+  .dfp-use { grid-template-columns: minmax(0, 1fr); }
+  .dfp-pas { grid-template-columns: minmax(0, 1fr); }
+  .dfp-search { flex: 1 1 100%; }
+  .dfp-add { margin-left: 0; width: 100%; }
+  .dfp-add .dfp-btn { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dfp *, .dfp *::before, .dfp *::after { animation: none !important; transition-duration: 0.001ms !important; transition-delay: 0ms !important; }
+}
