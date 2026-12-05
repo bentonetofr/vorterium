@@ -535,7 +535,7 @@ function ConnectionDetails({ diag, status }: { diag: ScreenDiag; status: ViewerS
   if (diag.offers === 0 && status !== 'connecting') hint = 'A oferta do mestre não está chegando: confira se o mestre está com a aba do Vorterium aberta.'
   else if (iceFailed && noRelay) {
     hint = diag.turn
-      ? 'As redes não se ligaram nem pelo servidor TURN configurado. Confira as credenciais do TURN.'
+      ? 'As redes não se ligaram nem pelo servidor TURN configurado. Confira as credenciais do TURN e a cota do plano.'
       : 'As duas redes não conseguiram se ligar direto (firewall ou operadora). Isso se resolve com um servidor TURN.'
   }
   return (
@@ -547,7 +547,7 @@ function ConnectionDetails({ diag, status }: { diag: ScreenDiag; status: ViewerS
         <div><dt>Ligação de rede</dt><dd>{diag.iceState ? ICE_LABEL[diag.iceState] ?? diag.iceState : '-'}</dd></div>
         <div><dt>Suas rotas</dt><dd>{counts(diag.local)}</dd></div>
         <div><dt>Rotas do mestre</dt><dd>{counts(diag.remote)}</dd></div>
-        <div><dt>Servidor TURN</dt><dd>{diag.turn ? 'configurado' : 'não configurado'}</dd></div>
+        <div><dt>Servidor TURN</dt><dd>{diag.turn ? (diag.turnError ? `configurado, mas recusou (${diag.turnError})` : 'configurado') : 'não configurado'}</dd></div>
         {diag.route && <div><dt>Rota em uso</dt><dd>{diag.route}</dd></div>}
         {diag.lastError && <div><dt>Último erro</dt><dd>{diag.lastError}</dd></div>}
       </dl>

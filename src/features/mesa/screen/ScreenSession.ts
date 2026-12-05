@@ -103,6 +103,8 @@ export interface ScreenDiag {
   route:       string | null
   lastError:   string | null
   turn:        boolean
+  /** Último erro do servidor TURN (ex.: "401 Unauthorized"), se ele recusou a conexão. */
+  turnError:   string | null
 }
 
 export interface ScreenSnapshot {
@@ -126,7 +128,7 @@ const EMPTY_COUNTS: IceCounts = { host: 0, srflx: 0, relay: 0, prflx: 0 }
 
 export const EMPTY_DIAG: ScreenDiag = {
   offerAt: null, offers: 0, iceState: null, connState: null,
-  local: EMPTY_COUNTS, remote: EMPTY_COUNTS, route: null, lastError: null, turn: false,
+  local: EMPTY_COUNTS, remote: EMPTY_COUNTS, route: null, lastError: null, turn: false, turnError: null,
 }
 
 export const EMPTY_SNAPSHOT: ScreenSnapshot = {
@@ -181,11 +183,13 @@ const STATS_INTERVAL_MS   = 2000
 const PING_LIFETIME_MS    = 2400
 const PING_MIN_GAP_MS     = 200
 
-/** Configuração da conexão: com `relay`, só passa pelo servidor TURN (se houver). */
-function rtcConfig(relay: boolean): RTCConfiguration {
-  const config: RTCConfiguration = { iceServers: iceServers() }
-  if (relay && hasTurnServer()) config.iceTransportPolicy = 'relay'
-  return config
+/**
+ * Configuração da conexão. Sempre com todas as rotas (direta, STUN e TURN): o ICE testa os pares ao mesmo tempo e usa o que
+ * funcionar. Antes, da 2ª tentativa em diante a conexão era forçada a passar SÓ pelo TURN, e com o TURN fora do ar (cota ou
+ * credencial vencida) toda reconexão ficava impossível, até pra quem conectaria direto.
+ */
+function rtcConfig(): RTCConfiguration {
+  return { iceServers: iceServers() }
 }
 
 /** Espera a coleta de rotas de rede terminar (ou o limite): o SDP local já sai com todas elas. */
@@ -321,7 +325,7 @@ export class ScreenSession {
       on('viewer-join', (p) => {
         // Só responde quem tem algo no ar: outra aba do mestre, vazia, não apaga a arte/tela pro jogador.
         if (this.snap.live) this.sendState()
-        void this.offerTo(String(p.viewerId ?? ''), String(p.name ?? 'Jogador'), p.relay === true)
+        void this.offerTo(String(p.viewerId ?? ''), String(p.name ?? 'Jogador'))
       })
       on('answer',       (p) => { void this.handleAnswer(String(p.from ?? ''), String(p.sdp ?? '')) })
       on('ice',          (p) => { if (p.from) void this.handleMasterIce(String(p.from), p.candidate as RTCIceCandidateInit) })
@@ -567,12 +571,12 @@ export class ScreenSession {
     if (publish) this.publishViewers()
   }
 
-  private async offerTo(viewerId: string, name: string, relay = false) {
+  private async offerTo(viewerId: string, name: string) {
     const stream = this.localStream
     if (!stream || !viewerId) return
     this.closePeer(viewerId, false)
 
-    const pc = new RTCPeerConnection(rtcConfig(relay))
+    const pc = new RTCPeerConnection(rtcConfig())
     const video = stream.getVideoTracks()[0]
     const audio = stream.getAudioTracks()[0]
     const videoSender = video ? pc.addTrack(video, stream) : null
@@ -682,12 +686,7 @@ export class ScreenSession {
   private join() {
     this.lastJoinAt = performance.now()
     if (!this.snap.diag.turn && hasTurnServer()) this.diag({ turn: true })
-    this.send('viewer-join', { viewerId: this.myId, name: this.opts.name, relay: this.useRelay() })
-  }
-
-  /** Já falhou uma vez e há servidor TURN: dessa vez a conexão vai só por ele (rota certa quando a direta não passa). */
-  private useRelay(): boolean {
-    return this.reconnectAttempts >= 1 && hasTurnServer()
+    this.send('viewer-join', { viewerId: this.myId, name: this.opts.name })
   }
 
   /** "Tentar de novo" depois de desistir da reconexão automática. */
@@ -777,7 +776,7 @@ export class ScreenSession {
     this.closeViewerPc()
     this.viewerPending = early
     window.clearTimeout(this.reconnectTimer)
-    const pc = new RTCPeerConnection(rtcConfig(this.useRelay()))
+    const pc = new RTCPeerConnection(rtcConfig())
     this.viewerPc = pc
     // ficou "conectando" sem abrir: desiste dessa ligação e refaz (a ICE sozinha leva ~30 s pra desistir)
     window.clearTimeout(this.connectTimer)
@@ -788,7 +787,7 @@ export class ScreenSession {
     }, CONNECT_TIMEOUT_MS)
     this.diag({
       offerAt: performance.now(), offers: this.snap.diag.offers + 1, iceState: 'new', connState: 'new',
-      local: EMPTY_COUNTS, remote: EMPTY_COUNTS, route: null, turn: hasTurnServer(),
+      local: EMPTY_COUNTS, remote: EMPTY_COUNTS, route: null, turn: hasTurnServer(), turnError: null,
     })
     for (const c of early) this.countIce('remote', c)
     if (this.snap.status !== 'reconnecting') this.update({ status: 'connecting' })
@@ -802,6 +801,13 @@ export class ScreenSession {
     }
     pc.onicecandidate = (e) => {
       if (e.candidate) this.countIce('local', e.candidate)       // só pro diagnóstico: as rotas vão dentro da resposta
+    }
+    // O TURN recusou (credencial vencida, cota do plano acabada...): aparece em "Detalhes da conexão". 701 é só endereço que não
+    // resolveu (comum nas rotas UDP) e não conta.
+    pc.onicecandidateerror = (e) => {
+      const ev = e as RTCPeerConnectionIceErrorEvent
+      if (this.viewerPc !== pc || ev.errorCode === 701 || !/^turns?:/.test(ev.url ?? '')) return
+      this.diag({ turnError: `${ev.errorCode} ${ev.errorText || 'recusado'}` })
     }
     pc.oniceconnectionstatechange = () => {
       if (this.viewerPc !== pc) return
