@@ -202,12 +202,12 @@ describe('abas', () => {
       details: { ...base.details, spells: base.details.spells.map((s) => (s.id === 'p1' ? { ...s, class_key: 'wizard', casting_time: '1 ação' } : s)) },
     })
     const html = renderToStaticMarkup(<DndMagiasTab ctx={makeCtx({ data: withClass })} />)
-    expect(html).toContain('dsh-spellclass')
+    expect(html).toContain('dsp-it__class')
     expect(html).toContain('>Mago<')
     // a magia sem classe não leva etiqueta
-    expect(html.match(/dsh-spellclass/g)).toHaveLength(1)
+    expect(html.match(/dsp-it__class/g)).toHaveLength(1)
     const single = makeData({ classes: [cls('wizard', 5, true)], details: withClass.details })
-    expect(renderToStaticMarkup(<DndMagiasTab ctx={makeCtx({ data: single })} />)).not.toContain('dsh-spellclass')
+    expect(renderToStaticMarkup(<DndMagiasTab ctx={makeCtx({ data: single })} />)).not.toContain('dsp-it__class')
   })
 
   it('Magias sem classe conjuradora, com atributo escolhido, mostra CD e ataque', () => {
@@ -220,29 +220,47 @@ describe('abas', () => {
     expect(html).not.toContain('Nenhuma das classes do personagem conjura')
   })
 
-  it('Magias do livro mostram o texto completo, agrupadas por nível, com lápis e lixeira (o lápis abre o Personalizar)', () => {
+  it('Magias do livro: lista por nível à esquerda e, à direita, a magia escolhida com o texto completo, o lápis e a lixeira', () => {
+    primeSpellCatalog(spellCatalog)
+    const base = makeData({ classes: [cls('wizard', 5, true)] })
+    // só a Bola de Fogo (do livro): é a que o painel mostra
+    const data = makeData({ classes: base.classes, details: { ...base.details, spells: base.details.spells.filter((s) => s.id === 'p1') } })
+    const html = renderToStaticMarkup(<DndMagiasTab ctx={makeCtx({ data })} />)
+    expect(html).toContain('3º nível')
+    expect(html).toContain('Bola de Fogo')
+    expect(html).toContain('>Tempo<')
+    expect(html).toContain('45 metros')
+    expect(html).toContain('Em níveis superiores.')
+    expect(html).toContain('Suas anotações')
+    expect(html).toContain('>Editar<')
+    expect(html).toContain('Remover da ficha')
+    expect(html).toContain('+ Do livro de magias')
+    expect(html).toContain('aria-label="Bola de Fogo: preparada"')
+    expect(html).not.toContain('role="dialog"')       // o livro só abre sob demanda
+  })
+
+  it('Magias: a lista mostra todas e o painel começa na primeira (a de menor nível)', () => {
     primeSpellCatalog(spellCatalog)
     const data = makeData({ classes: [cls('wizard', 5, true)] })
     const html = renderToStaticMarkup(<DndMagiasTab ctx={makeCtx({ data })} />)
     expect(html).toContain('Truques')
-    expect(html).toContain('Ver a magia')
-    expect(html).toContain('Tempo de conjuração')
-    expect(html).toContain('45 metros')
-    expect(html).toContain('Em níveis superiores.')
-    expect(html).toContain('aria-label="Editar Bola de Fogo"')
-    expect(html).toContain('aria-label="Excluir Bola de Fogo"')
-    expect(html).toContain('Livro de magias')
-    expect(html).toContain('Abrir o livro')
-    expect(html).not.toContain('Buscar magia')       // o livro só abre sob demanda
+    expect(html).toContain('Prestidigitação')
+    expect(html).toContain('Bola de Fogo')
+    expect(html).toContain('aria-label="Magia Prestidigitação"')
+    expect(html).toContain('Buscar entre as suas magias')
   })
 
-  it('Magias em modo leitura: sem livro e sem personalizar', () => {
+  it('Magias em modo leitura: sem livro, sem editar e sem remover', () => {
     primeSpellCatalog(spellCatalog)
-    const data = makeData({ classes: [cls('wizard', 5, true)] })
+    const base = makeData({ classes: [cls('wizard', 5, true)] })
+    const data = makeData({ classes: base.classes, details: { ...base.details, spells: base.details.spells.filter((s) => s.id === 'p1') } })
     const html = renderToStaticMarkup(<DndMagiasTab ctx={makeCtx({ data, readOnly: true })} />)
-    expect(html).toContain('Ver a magia')
-    expect(html).not.toContain('Abrir o livro')
+    expect(html).toContain('45 metros')
+    expect(html).not.toContain('+ Do livro de magias')
+    expect(html).not.toContain('+ Própria')
+    expect(html).not.toContain('Remover da ficha')
     expect(html).not.toContain('Personalizar')
+    expect(html).not.toContain('role="switch"')
   })
 
   it('mestre: só um botão "Pedir teste" na lista (o formulário fica na janelinha)', () => {

@@ -27,6 +27,25 @@ function blocks(lines: readonly string[]): ({ kind: 'p'; text: string } | { kind
   return out
 }
 
+/** Só o texto corrido de uma magia (parágrafos e listas "• "), sem os dados de tempo e alcance: o painel da aba Magias mostra esses em caixas. */
+export function SpellBlocks({ lines }: { lines: readonly string[] }) {
+  return (
+    <>
+      {blocks(lines).map((b, i) => b.kind === 'p'
+        ? <p key={i}>{b.text}</p>
+        : <ul key={i}>{b.items.map((it, j) => <li key={j}>{it}</li>)}</ul>)}
+    </>
+  )
+}
+
+/** "Encantamento de 2º nível (ritual)" para a magia escrita à mão (a escola é opcional). */
+export function ownSpellSubtitle(spell: DndCharacterSpell): string {
+  const level = spellLevelLabel(spell.spell_level)
+  const school = spell.school.trim()
+  const base = spell.spell_level === 0 ? (school ? `Truque de ${school.toLowerCase()}` : 'Truque') : school ? `${school} de ${level}` : level
+  return spell.ritual ? `${base} (ritual)` : base
+}
+
 export function DndSpellDetails({ spell }: { spell: SpellEntry }) {
   return (
     <div className="dsh-spelltext">
@@ -47,10 +66,7 @@ export function DndSpellDetails({ spell }: { spell: SpellEntry }) {
 
 /** O mesmo cartão para a magia escrita à mão: escola e nível, os dados que a pessoa preencheu e o texto (com listas "• "). */
 export function DndOwnSpellDetails({ spell }: { spell: DndCharacterSpell }) {
-  const level = spellLevelLabel(spell.spell_level)
-  const school = spell.school.trim()
-  const base = spell.spell_level === 0 ? (school ? `Truque de ${school.toLowerCase()}` : 'Truque') : school ? `${school} de ${level}` : level
-  const subtitle = spell.ritual ? `${base} (ritual)` : base
+  const subtitle = ownSpellSubtitle(spell)
   const facts: [string, string][] = ([['Tempo de conjuração', spell.casting_time], ['Alcance', spell.spell_range], ['Duração', spell.duration]] as [string, string][])
     .map(([k, v]): [string, string] => [k, v.trim()]).filter(([, v]) => v)
   const lines = spell.description.split('\n').map((l) => l.trim()).filter(Boolean)

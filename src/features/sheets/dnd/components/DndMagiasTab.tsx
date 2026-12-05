@@ -4,7 +4,7 @@ import { Select } from '../../../../shared/components/Select'
 import type { DndCharacterSpell } from '../../../../shared/types'
 import { getClass, spellListClass } from '../catalog'
 import type { SpellEntry } from '../catalog/types'
-import { SPELL_SCHOOL_LABEL, SPELL_SCHOOLS, spellLevelLabel } from '../catalog/spellUtils'
+import { SPELL_SCHOOL_LABEL } from '../catalog/spellUtils'
 import { useSpellCatalog } from '../hooks/useSpellCatalog'
 import { ABILITIES } from '../rules/abilities'
 import { PACT_SLOT_KEY, spellSlotKey, spellSlotLabel } from '../model/slots'
@@ -13,13 +13,12 @@ import { autoSpellClass, spellClassLabel } from '../model/spellClasses'
 import { createDndSpell, deleteDndSpell, updateDndSpell } from '../services/dndSheetService'
 import { saveDndResource, setDndResourceCurrent } from '../services/dndResourceService'
 import { DerivedField, NumberField, Pips } from './DndControls'
-import { Bump, ChipRow, StatChip, StatusPill } from './DndVisuals'
+import { Bump, StatusPill } from './DndVisuals'
 import { DndSpellBrowser } from './DndSpellBrowser'
-import { DndOwnSpellDetails, DndSpellDetails } from './DndSpellDetails'
+import { DndSpellsPanel } from './DndSpellsPanel'
 import type { DndForm } from '../model/sheetForm'
 import type { SheetCtx } from './sheetContext'
 import { leaveThen, useFreshKeys } from './motion'
-import { CardTools, EditBox, EditField } from './DndCardTools'
 import { RollButton } from '../rolls/RollButton'
 import { useDndRoll } from '../rolls/DndRollProvider'
 import { spellAttackCheck } from '../rolls/checkModel'
@@ -32,8 +31,6 @@ import { spellAttackCheck } from '../rolls/checkModel'
 // cópia própria para editar o texto.
 // ────────────────────────────────────────────────────────
 
-const LEVEL_OPTIONS = Array.from({ length: 10 }, (_, level) => ({ value: String(level), label: level === 0 ? 'Truque' : `${level}º nível` }))
-const SCHOOL_OPTIONS = [{ value: '', label: 'Sem escola' }, ...SPELL_SCHOOLS.map((k) => ({ value: SPELL_SCHOOL_LABEL[k], label: SPELL_SCHOOL_LABEL[k] }))]
 const ABILITY_OPTIONS = [{ value: '', label: 'Automático (pela classe)' }, ...ABILITIES.map((a) => ({ value: a.key, label: a.label }))]
 const LEARNING_LABEL = { known: 'conhece', prepared: 'prepara', 'prepared-half': 'prepara', spellbook: 'prepara (do grimório)' } as const
 
@@ -52,7 +49,6 @@ export function DndMagiasTab({ ctx }: { ctx: SheetCtx }) {
   const cantripCount = data.details.spells.filter((s) => s.spell_level === 0).length
   const cantripLimit = casting?.classes.reduce((n, c) => n + c.cantripsKnown, 0) ?? 0
   const haveKeys = new Set(data.details.spells.flatMap((s) => (s.catalog_key ? [s.catalog_key] : [])))
-  const levels = Array.from({ length: 10 }, (_, n) => n).filter((n) => spells.some((s) => s.spell_level === n))
   const preparedCount = data.details.spells.filter((s) => s.prepared && s.spell_level > 0).length
   const preparedLimit = casting?.classes.filter((c) => getClass(c.classKey)?.spellcasting?.learning !== 'known').reduce((n, c) => n + c.spellsKnownOrPrepared, 0) ?? 0
 
@@ -133,7 +129,6 @@ export function DndMagiasTab({ ctx }: { ctx: SheetCtx }) {
     data.setDetails((d) => ({ ...d, spells: [...d.spells, saved] }))
   })
 
-  const [editing, setEditing] = useState<string | null>(null)
   const patchSpell = (s: DndCharacterSpell, patch: Partial<Pick<DndCharacterSpell, 'name' | 'spell_level' | 'prepared' | 'concentration' | 'ritual' | 'description' | 'catalog_key' | 'school' | 'casting_time' | 'spell_range' | 'duration' | 'class_key'>>) =>
     run(s.id, async () => {
       const saved = await updateDndSpell(s.id, patch)
@@ -271,127 +266,19 @@ export function DndMagiasTab({ ctx }: { ctx: SheetCtx }) {
         </div>
       )}
 
-      <section className="dsh-card dsh-wide">
-        <div className="dsh-card__header">
-          <h4 className="dsh-card__title">Magias do personagem</h4>
-          <span className="dsh-card__badges">
-            {cantripLimit > 0 && <span className={`dsh-badge${cantripCount > cantripLimit ? ' dsh-badge--bad' : ''}`}>Truques <Bump value={cantripCount} /> / {cantripLimit}</span>}
-            {preparedLimit > 0 && <span className={`dsh-badge${preparedCount > preparedLimit ? ' dsh-badge--bad' : ''}`}>Preparadas <Bump value={preparedCount} /> / {preparedLimit}</span>}
-          </span>
-        </div>
-        {spells.length === 0 && (
-          <div className="dsh-noattack">
-            <strong>Nenhuma magia ainda</strong>
-            <span>Abra o livro de magias abaixo e clique em uma magia para trazê-la, ou escreva uma à mão.</span>
-          </div>
-        )}
-        {levels.map((lv) => (
-          <div key={lv} className="dsh-spell-group">
-            <h5 className="dsh-spell-group__title">{lv === 0 ? 'Truques' : spellLevelLabel(lv)} <span className="dsh-faint">{spells.filter((s) => s.spell_level === lv).length}</span></h5>
-            <ul className="dsh-list">
-              {spells.filter((s) => s.spell_level === lv).map((s) => {
-                const cat = s.catalog_key ? catalogMod?.getSpell(s.catalog_key) : undefined
-                const meta = [s.school, s.casting_time, s.spell_range, s.duration].filter(Boolean)
-                const classChip = multiclass && s.class_key ? spellClassLabel(s.class_key, form.class_names) : null
-                const isPrepared = s.prepared && s.spell_level > 0
-                return (
-                  <li key={s.id} className={`dsh-spell${isPrepared ? ' is-prepared' : ''}${isNew(s.id) ? ' is-new' : ''}${readOnly ? '' : ' has-tools'}`}>
-                    <div className="dsh-spell__main">
-                      <span className="dsh-tag">{s.spell_level === 0 ? 'Truque' : `${s.spell_level}º`}</span>
-                      <strong className="dsh-spell__name">{s.name}</strong>
-                      {s.concentration && <span className="dsh-badge" title="Exige concentração">C</span>}
-                      {s.ritual && <span className="dsh-badge" title="Pode ser conjurada como ritual">R</span>}
-                      {s.spell_level > 0 && (
-                        <button type="button" className={`dsh-flag${s.prepared ? ' is-on' : ''}`} aria-pressed={s.prepared} disabled={readOnly || busy === s.id}
-                          title="Magia preparada" onClick={() => void patchSpell(s, { prepared: !s.prepared })}>{s.prepared ? '✓ Preparada' : 'Preparada'}</button>
-                      )}
-                    </div>
-                    {!readOnly && (
-                      <CardTools name={s.name} editing={editing === s.id} onEdit={() => setEditing(editing === s.id ? null : s.id)}
-                        onDelete={(from) => void removeSpell(s, from)} busy={busy === s.id} />
-                    )}
-                    {(meta.length > 0 || classChip) && (
-                      <div className="dsh-spellchips">
-                        {classChip && <span className="dsh-cardchip dsh-cardchip--accent dsh-spellclass" title="Classe a que a magia pertence">{classChip}</span>}
-                        {meta.map((m) => <span key={m} className="dsh-cardchip">{m}</span>)}
-                      </div>
-                    )}
-                    {editing === s.id && !readOnly ? (
-                      <EditBox onDone={() => setEditing(null)}>
-                        <EditField label="Nome" value={s.name} required max={160} onSave={(name) => void patchSpell(s, { name })} />
-                        <div className="dsh-field dsh-field--tile"><span className="dsh-label">Nível</span>
-                          <Select options={LEVEL_OPTIONS} value={String(s.spell_level)} disabled={busy === s.id} onChange={(v) => void patchSpell(s, { spell_level: Number(v) })} aria-label={`Nível de ${s.name}`} /></div>
-                        {multiclass && (
-                          <div className="dsh-field dsh-field--tile"><span className="dsh-label">Classe da magia</span>
-                            <Select
-                              options={s.class_key && !classOptions.some((o) => o.value === s.class_key) ? [...classOptions, { value: s.class_key, label: spellClassLabel(s.class_key, form.class_names) }] : classOptions}
-                              value={s.class_key ?? ''} disabled={busy === s.id} onChange={(v) => void patchSpell(s, { class_key: v || null })} aria-label={`Classe de ${s.name}`} /></div>
-                        )}
-                        {!cat && (
-                          <>
-                            <div className="dsh-field dsh-field--tile"><span className="dsh-label">Escola</span>
-                              <Select options={SCHOOL_OPTIONS.some((o) => o.value === s.school) ? SCHOOL_OPTIONS : [...SCHOOL_OPTIONS, { value: s.school, label: s.school }]} value={s.school} disabled={busy === s.id}
-                                onChange={(v) => void patchSpell(s, { school: v })} aria-label={`Escola de ${s.name}`} /></div>
-                            <EditField label="Tempo de conjuração" value={s.casting_time} max={80} placeholder="1 ação" onSave={(casting_time) => void patchSpell(s, { casting_time })} />
-                            <EditField label="Alcance" value={s.spell_range} max={80} placeholder="18 metros" onSave={(spell_range) => void patchSpell(s, { spell_range })} />
-                            <EditField label="Duração" value={s.duration} max={80} placeholder="Instantânea" onSave={(duration) => void patchSpell(s, { duration })} />
-                            <ChipRow>
-                              <button type="button" className={`dsh-flag dsh-flag--sm${s.concentration ? ' is-on' : ''}`} aria-pressed={s.concentration}
-                                onClick={() => void patchSpell(s, { concentration: !s.concentration })}>Concentração</button>
-                              <button type="button" className={`dsh-flag dsh-flag--sm${s.ritual ? ' is-on' : ''}`} aria-pressed={s.ritual}
-                                onClick={() => void patchSpell(s, { ritual: !s.ritual })}>Ritual</button>
-                            </ChipRow>
-                          </>
-                        )}
-                        <EditField label={cat ? 'Suas anotações' : 'Texto da magia'} value={s.description} multiline rows={cat ? 3 : 6} max={8000}
-                          placeholder={cat ? 'Suas anotações sobre esta magia' : 'O texto da magia. Uma linha começando com "• " vira item de lista; linhas separadas viram parágrafos.'}
-                          onSave={(description) => void patchSpell(s, { description })} />
-                        {cat && (
-                          <button type="button" className="dsh-link dsh-editbox__wide" disabled={busy === s.id} onClick={() => void makeOwnCopy(s, cat)}
-                            title="Troca a magia do livro por uma cópia sua, com o texto nas notas para você editar tudo">
-                            Personalizar (virar cópia própria, para editar escola, alcance e o texto)
-                          </button>
-                        )}
-                      </EditBox>
-                    ) : (cat || s.description.trim() || meta.length > 0) && (
-                      <details className="dsh-spell__more">
-                        <summary>Ver a magia</summary>
-                        {cat && <DndSpellDetails spell={cat} />}
-                        {!cat && <DndOwnSpellDetails spell={s} />}
-                        {cat && s.description.trim() && (
-                          <div className="dsh-attack__desctext"><span className="dsh-label">Suas anotações</span>
-                            {s.description.split('\n').filter((l) => l.trim()).map((l, n) => <p key={n} className="dsh-note">{l}</p>)}</div>
-                        )}
-                      </details>
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        ))}
-        {!readOnly && (
-          <div className="dsh-newattack">
-            <label className="dsh-field dsh-field--tile"><span className="dsh-label">Magia própria</span>
-              <input type="text" className="dsh-focus__input" value={name} maxLength={160} placeholder="Nome da magia"
-                onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void addSpell() } }} /></label>
-            <div className="dsh-field dsh-field--tile"><span className="dsh-label">Nível</span>
-              <Select options={LEVEL_OPTIONS} value={level} onChange={setLevel} aria-label="Nível da magia" /></div>
-            <button type="button" className="dsh-newattack__add" onClick={() => void addSpell()} disabled={busy === 'new'}>+ Adicionar magia</button>
-          </div>
-        )}
-      </section>
+      <DndSpellsPanel
+        spells={spells} readOnly={readOnly} busy={busy} getCatalog={(key) => catalogMod?.getSpell(key)}
+        counts={{ cantrips: cantripCount, cantripLimit, prepared: preparedCount, preparedLimit }}
+        slots={Object.fromEntries(slotList.filter((x) => x.max > 0).map(({ level: lv, max }) => {
+          const row = slotRows.find((r) => r.key === spellSlotKey(lv))
+          return [lv, { max, available: row ? Math.min(row.current_value, max) : max }]
+        }))}
+        multiclass={multiclass} classLabel={(key) => spellClassLabel(key, form.class_names)} classOptions={classOptions} isNew={isNew}
+        onPatch={patchSpell} onRemove={removeSpell} onOwnCopy={makeOwnCopy}
+        addName={name} setAddName={setName} addLevel={level} setAddLevel={setLevel} onAdd={addSpell}
+        onOpenBook={() => setBookOpen(true)}
+      />
 
-      {!readOnly && (
-        <section className="dsh-card dsh-wide dsh-bookcta">
-          <div className="dsh-bookcta__text">
-            <h4 className="dsh-card__title">Livro de magias</h4>
-            <p className="dsh-note">Todas as magias do SRD em cards. Clique em uma para levá-la à ficha na hora, ou em "Ver mais" para ler o texto completo.</p>
-            <ChipRow><StatChip label="No livro">{catalogMod ? `${catalogMod.SPELLS.length} magias` : '319 magias'}</StatChip><StatChip label="Fonte">SRD 5.1</StatChip><StatChip label="Filtros">nível · classe · escola</StatChip></ChipRow>
-          </div>
-          <button type="button" className="dsh-bookcta__open" aria-haspopup="dialog" onClick={() => setBookOpen(true)}>Abrir o livro</button>
-        </section>
-      )}
       {!readOnly && (
         <Presence show={bookOpen}>{() => (
           <DndSpellBrowser catalog={catalogMod?.SPELLS ?? null} have={haveKeys} myClasses={casting?.classes.map((c) => spellListClass(c.classKey, data.classes.find((r) => r.class_key === c.classKey)?.subclass_key)) ?? []}
