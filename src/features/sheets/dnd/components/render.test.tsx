@@ -316,11 +316,12 @@ describe('abas', () => {
 
   it('Inventário: abre o livro de itens e só cria item próprio no formulário', () => {
     const html = renderToStaticMarkup(<DndInventarioTab ctx={makeCtx()} />)
-    expect(html).toContain('Livro de itens')
-    expect(html).toContain('Abrir o livro')
-    expect(html).toContain('Item próprio')
+    expect(html).toContain('+ Do livro de itens')
+    expect(html).toContain('+ Item próprio')
     expect(html).not.toContain('Item do catálogo')
-    expect(renderToStaticMarkup(<DndInventarioTab ctx={makeCtx({ readOnly: true })} />)).not.toContain('Abrir o livro')
+    const ro = renderToStaticMarkup(<DndInventarioTab ctx={makeCtx({ readOnly: true })} />)
+    expect(ro).not.toContain('+ Do livro de itens')
+    expect(ro).not.toContain('+ Item próprio')
   })
 
   it('Características: formulário da habilidade própria pede a origem, nível, usos e descrição; a lista ganha títulos por origem', () => {
@@ -343,34 +344,31 @@ describe('abas', () => {
     expect(html.indexOf('Origem: Raça')).toBeLessThan(html.indexOf('Origem: Classe'))
   })
 
-  it('Inventário: setas e alça para reordenar, tipos e botões de organizar; descrição comprida fica recolhida com "Ver mais"', () => {
-    const base = makeData()
-    const long = { ...base.details.inventory[3], id: 'varinha', name: 'Varinha longa', notes: 'Texto muito longo do item mágico. '.repeat(20) }
-    const data = makeData({ details: { ...base.details, inventory: [...base.details.inventory, long] } })
-    const html = renderToStaticMarkup(<DndInventarioTab ctx={makeCtx({ data })} />)
-    expect(html).toContain('aria-label="Subir Corda"')
-    expect(html).toContain('aria-label="Descer Corda"')
-    expect(html).toContain('dsh-reorder__grip')
-    for (const t of ['Armas', 'Armaduras', 'Próprios', 'A–Z', 'Por tipo']) expect(html).toContain(t)
-    expect(html).toContain('dsh-itemdesc is-clamped')
-    expect(html).toContain('aria-expanded="false"')
-    // só leitura: sem reordenar nem organizar
-    const ro = renderToStaticMarkup(<DndInventarioTab ctx={makeCtx({ data, readOnly: true })} />)
-    expect(ro).not.toContain('Subir Corda')
-    expect(ro).not.toContain('Por tipo')
-    expect(ro).toContain('aria-expanded="false"')
+  it('Inventário: Equipado à esquerda (armadura, escudo, armas) e Na mochila por tipo, sem ícones', () => {
+    const html = renderToStaticMarkup(<DndInventarioTab ctx={makeCtx()} />)
+    for (const t of ['Equipado', 'Armadura', 'Escudo', 'Armas', 'Na mochila', 'Classe de armadura', 'Cota de malha 16 + Escudo +2']) expect(html).toContain(t)
+    // equipados ficam nos espaços (com "Tirar"); o resto vai para a mochila, em grupos, com "Equipar" só no que se equipa
+    expect(html).toContain('Tirar')
+    expect(html.match(/class="dip-group g-/g)).toHaveLength(2)          // Armas (espada longa) e Próprios (corda)
+    expect(html).toContain('g-weapon')
+    expect(html).toContain('g-custom')
+    expect(html.match(/>Equipar</g)).toHaveLength(1)                    // só a espada longa
+    expect(html).toContain('aria-label="Mais um Corda"')
+    expect(html).toContain('A–Z')
+    // só leitura: sem alterar nada
+    const ro = renderToStaticMarkup(<DndInventarioTab ctx={makeCtx({ readOnly: true })} />)
+    expect(ro).not.toContain('Tirar')
+    expect(ro).not.toContain('>Equipar<')
+    expect(ro).not.toContain('Mais um Corda')
+    expect(ro).not.toContain('A–Z')
   })
 
-  it('Inventário: descrição curta aparece inteira, sem "Ver mais"', () => {
-    const base = makeData()
-    const short = { ...base.details.inventory[3], notes: 'Uma linha só.\nOutra linha.' }
-    const data = makeData({ details: { ...base.details, inventory: [short] } })
-    const html = renderToStaticMarkup(<DndInventarioTab ctx={makeCtx({ data })} />)
-    expect(html).toContain('Outra linha.')
-    expect(html).not.toContain('aria-expanded')
-    expect(html).not.toContain('is-clamped')
+  it('Inventário: a carga vira uma barra em fatias por tipo, com a legenda', () => {
+    const html = renderToStaticMarkup(<DndInventarioTab ctx={makeCtx()} />)
+    expect(html).toContain('dip-bar-load')
+    expect(html).toContain('dip-legend')
+    for (const t of ['Armaduras', 'Armas', 'Próprios']) expect(html).toContain(t)
   })
-
   it('Livro de magias: lista o catálogo, marca o que já está na ficha e mostra o filtro da ficha', () => {
     const html = renderToStaticMarkup(
       <DndSpellBrowser catalog={spellCatalog.SPELLS} have={new Set(['jump'])} myClasses={['wizard']} readOnly={false} busy={null} onAdd={() => {}} />,
