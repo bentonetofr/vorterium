@@ -13,7 +13,7 @@ import { EMPTY_SNAPSHOT, ScreenSession, type ScreenSnapshot, type ScreenZoom } f
 // a aba Mesa só desenha o vídeo (mudo) por cima do mesmo stream.
 // ────────────────────────────────────────────────────────
 
-interface ScreenShareValue extends ScreenSnapshot {
+export interface ScreenShareValue extends ScreenSnapshot {
   enabled:      boolean
   isMaster:     boolean
   /** A transmissão está na tela agora (aba Mesa aberta) (o aviso de "ao vivo" não aparece por cima dela). */
@@ -43,7 +43,7 @@ interface ScreenShareValue extends ScreenSnapshot {
   retry:        () => void
 }
 
-const ScreenShareContext = createContext<ScreenShareValue | null>(null)
+export const ScreenShareContext = createContext<ScreenShareValue | null>(null)
 
 const VOLUME_KEY = 'vorterium:mesa-volume'
 

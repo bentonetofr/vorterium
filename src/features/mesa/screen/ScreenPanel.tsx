@@ -3,6 +3,7 @@ import { useScreenShare } from './ScreenShareProvider'
 import { canShareScreen } from '../mesaRtc'
 import type { ScreenArt, ScreenDiag, ScreenPing, ScreenViewer, ScreenZoom, ViewerStatus } from './ScreenSession'
 import '../components/MesaPanel.css'
+import './Transmissao.css'
 
 // ────────────────────────────────────────────────────────
 // Transmissão (topo da aba Mesa da Sessão): o mestre transmite a tela (com som); aponta
@@ -188,33 +189,47 @@ function IconFullscreen({ exit }: { exit: boolean }) {
   )
 }
 
-// ── Cena de espera (arte do site) ────────────────────────
+// ── Ícones (traço fino, como no telaê) ───────────────────
 
-const RUNES = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ'
-
-function MesaScene({ title, text, action, busy }: { title: string; text?: string; action?: ReactNode; busy?: boolean }) {
+function Ico({ children, sw = 1.7 }: { children: ReactNode; sw?: number }) {
   return (
-    <div className={`mesa-scene${busy ? ' mesa-scene--busy' : ''}`}>
-      <div className="mesa-scene__sigil" aria-hidden="true">
-        <svg viewBox="0 0 200 200" className="mesa-scene__ring">
-          <circle cx="100" cy="100" r="92" className="mesa-scene__circle" />
-          <circle cx="100" cy="100" r="70" className="mesa-scene__circle mesa-scene__circle--thin" />
-          {RUNES.split('').map((rune, i, all) => {
-            const a = (i / all.length) * Math.PI * 2
-            return (
-              <text key={i} x={100 + Math.cos(a) * 81} y={100 + Math.sin(a) * 81} className="mesa-scene__rune"
-                transform={`rotate(${(a * 180) / Math.PI + 90} ${100 + Math.cos(a) * 81} ${100 + Math.sin(a) * 81})`}>
-                {rune}
-              </text>
-            )
-          })}
-        </svg>
-        <img src="/assets/logo-campaign-lab-mark.png" alt="" className="mesa-scene__knight" draggable={false} />
-      </div>
-      <p className="mesa-scene__title">{title}</p>
-      {text && <p className="mesa-scene__text">{text}</p>}
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {children}
+    </svg>
+  )
+}
+const IconScreen = () => <Ico><rect x="3" y="4" width="18" height="12" rx="2.5" /><path d="M8 20h8M12 16v4" /></Ico>
+const IconPause  = () => <Ico><path d="M9 6v12M15 6v12" strokeWidth="2.4" /></Ico>
+const IconPlay   = () => <Ico><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></Ico>
+const IconSwitch = () => <Ico><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5" /></Ico>
+const IconZoom   = () => <Ico><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.4-4.4M11 8.5v5M8.5 11h5" /></Ico>
+const IconStop   = () => <Ico><rect x="6" y="6" width="12" height="12" rx="2.5" /></Ico>
+const IconImage  = () => <Ico><rect x="3" y="5" width="18" height="14" rx="2.5" /><circle cx="9" cy="10" r="1.6" /><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5" /></Ico>
+
+// ── Estado vazio (ícone fino e uma frase) ────────────────
+
+function TlEmpty({ title, text, busy, action }: { title: string; text?: string; busy?: boolean; action?: ReactNode }) {
+  return (
+    <div className="tl-empty">
+      {busy ? <span className="tl-spin" aria-hidden="true" /> : <span className="tl-empty__ico"><IconScreen /></span>}
+      <p className="tl-empty__title">{title}</p>
+      {text && <p className="tl-empty__text">{text}</p>}
       {action}
     </div>
+  )
+}
+
+/** Botão da barra de controles: ícone em cima, rótulo embaixo. */
+function DockBtn({ icon, label, onClick, variant, pressed, disabled }: {
+  icon: ReactNode; label: string; onClick: () => void
+  variant?: 'live' | 'danger'; pressed?: boolean; disabled?: boolean
+}) {
+  const cls = `tl-dock__btn${pressed ? ' tl-dock__btn--on' : ''}${variant ? ` tl-dock__btn--${variant}` : ''}`
+  return (
+    <button type="button" className={cls} onClick={onClick} disabled={disabled} aria-pressed={pressed}>
+      <span className="tl-dock__ico">{icon}</span>
+      <span className="tl-dock__lbl">{label}</span>
+    </button>
   )
 }
 
@@ -284,19 +299,21 @@ function MasterView() {
     if (zoom) mesa.setZoom({ x: zoom.x, y: zoom.y, level: next })
   }
 
-  const shareButton = canShare ? (
-    <button type="button" className="btn btn-primary mesa-scene__cta" onClick={() => void mesa.startShare()} disabled={mesa.starting}>
-      {mesa.starting ? 'Escolhendo a tela…' : 'Transmitir tela'}
-    </button>
-  ) : null
-
   return (
     <>
       <div ref={frameRef} className={`mesa-stage${showing ? ' mesa-stage--live' : ''}`}>
         {showing ? (
           <StageMedia stream={stream} art={art} pings={mesa.pings} zoom={zoom} onPoint={onPoint} frameRef={frameRef}>
-            <span className="mesa-live-badge">{art ? 'Na mesa' : 'Ao vivo'}</span>
-            {stage.paused && !art && <span className="mesa-paused-badge">Pausada para os jogadores</span>}
+            <div className="tl-caps">
+              <span className="tl-cap tl-cap--live"><i aria-hidden="true" />{art ? 'Na mesa' : 'Ao vivo'}</span>
+              {sharing && (
+                <span className="tl-cap">
+                  {watching === 0 ? 'Ninguém assistindo ainda' : `${watching} ${watching === 1 ? 'jogador assistindo' : 'jogadores assistindo'}`}
+                </span>
+              )}
+              {sharing && <span className={`tl-cap${stage.audio ? '' : ' tl-cap--off'}`}><IconSpeaker muted={!stage.audio} />{stage.audio ? 'Com som' : 'Sem som'}</span>}
+              {stage.paused && !art && <span className="tl-cap tl-cap--warn">Pausada para os jogadores</span>}
+            </div>
             {fullscreen.supported && (
               <div className="mesa-controls mesa-controls--corner">
                 <button type="button" className="mesa-ctrl" onClick={(e) => { e.stopPropagation(); fullscreen.toggle() }} aria-label={fullscreen.active ? 'Sair da tela cheia' : 'Tela cheia'}>
@@ -306,93 +323,66 @@ function MasterView() {
             )}
           </StageMedia>
         ) : (
-          <MesaScene
+          <TlEmpty
             title="Transmita sua tela para os jogadores"
             text={canShare
               ? 'Mapas, vídeos e música: o que estiver na tela escolhida aparece aqui para todos, com som.'
               : 'Neste aparelho não dá para transmitir a tela (use o Chrome ou o Edge no computador).'}
-            action={shareButton}
           />
         )}
       </div>
+
+      {(canShare || showing) && (
+        <nav className="tl-dock" aria-label="Controles da transmissão">
+          {!sharing && canShare && (
+            <DockBtn variant="live" icon={<IconScreen />} label={mesa.starting ? 'Escolhendo…' : 'Transmitir tela'} onClick={() => void mesa.startShare()} disabled={mesa.starting} />
+          )}
+          {sharing && (
+            <>
+              <DockBtn icon={stage.paused ? <IconPlay /> : <IconPause />} label={stage.paused ? 'Retomar' : 'Pausar'} pressed={stage.paused} onClick={() => mesa.setPaused(!stage.paused)} />
+              <DockBtn icon={<IconSwitch />} label={mesa.starting ? 'Escolhendo…' : 'Trocar tela'} onClick={() => void mesa.switchScreen()} disabled={mesa.starting} />
+            </>
+          )}
+          {showing && (
+            <>
+              <DockBtn icon={<IconZoom />} label="Zoom" pressed={zoomMode} onClick={() => setZoomMode((on) => !on)} />
+              {(zoomMode || zoom) && (
+                <div className="tl-seg" role="group" aria-label="Intensidade do zoom">
+                  {ZOOM_PRESETS.map((p) => (
+                    <button
+                      key={p.label}
+                      type="button"
+                      className={`tl-seg__btn${Math.abs(level - p.level) < 0.01 ? ' tl-seg__btn--on' : ''}`}
+                      onClick={() => pickLevel(p.level)}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {zoom && <DockBtn icon={<IconZoom />} label="Tirar zoom" onClick={() => mesa.setZoom(null)} />}
+            </>
+          )}
+          {art && <DockBtn icon={<IconImage />} label="Tirar da mesa" onClick={mesa.hideArt} />}
+          {sharing && (
+            <>
+              <span className="tl-dock__sep" aria-hidden="true" />
+              <DockBtn variant="danger" icon={<IconStop />} label="Parar transmissão" onClick={mesa.stopShare} />
+            </>
+          )}
+        </nav>
+      )}
 
       {showing && (
         <p className="mesa-hint mesa-hint--center">
           {zoomMode
             ? 'Clique no ponto para onde a câmera deve ir: o zoom desliza para todos ao mesmo tempo.'
             : 'Clique na imagem para apontar um lugar para todos.'}
+          {art && <> Arte na mesa: <strong>{art.name}</strong>{sharing ? ' (por cima da tela; o som continua).' : '.'}</>}
         </p>
       )}
 
-      {showing && (
-        <div className="mesa-bar mesa-zoombar">
-          <div className="mesa-bar__info">
-            <button
-              type="button"
-              className={`btn btn-ghost${zoomMode ? ' mesa-btn--resume' : ''}`}
-              onClick={() => setZoomMode((on) => !on)}
-              aria-pressed={zoomMode}
-            >
-              Zoom
-            </button>
-            <div className="mesa-zoombar__levels" role="group" aria-label="Intensidade do zoom">
-              {ZOOM_PRESETS.map((p) => (
-                <button
-                  key={p.label}
-                  type="button"
-                  className={`mesa-zoombar__level${Math.abs(level - p.level) < 0.01 ? ' mesa-zoombar__level--on' : ''}`}
-                  onClick={() => pickLevel(p.level)}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="mesa-bar__actions">
-            <button type="button" className="btn btn-ghost" onClick={() => mesa.setZoom(null)} disabled={!zoom}>
-              Tirar zoom
-            </button>
-          </div>
-        </div>
-      )}
-
-      {art && (
-        <div className="mesa-bar">
-          <div className="mesa-bar__info">
-            <span className="mesa-bar__count">
-              Arte na mesa: <strong>{art.name}</strong>{sharing ? ' (por cima da tela; o som continua)' : ''}
-            </span>
-          </div>
-          <div className="mesa-bar__actions">
-            <button type="button" className="btn btn-ghost" onClick={mesa.hideArt}>Tirar da mesa</button>
-          </div>
-        </div>
-      )}
-
       {mesa.shareError && <p className="mesa-msg mesa-msg--error" role="alert">{mesa.shareError}</p>}
-
-      {sharing && (
-        <div className="mesa-bar">
-          <div className="mesa-bar__info">
-            <span className={`mesa-audio-tag${stage.audio ? '' : ' mesa-audio-tag--off'}`}>
-              <IconSpeaker muted={!stage.audio} />
-              {stage.audio ? 'Com som' : 'Sem som'}
-            </span>
-            <span className="mesa-bar__count">
-              {watching === 0 ? 'Ninguém assistindo ainda' : `${watching} ${watching === 1 ? 'jogador assistindo' : 'jogadores assistindo'}`}
-            </span>
-          </div>
-          <div className="mesa-bar__actions">
-            <button type="button" className={`btn btn-ghost${stage.paused ? ' mesa-btn--resume' : ''}`} onClick={() => mesa.setPaused(!stage.paused)}>
-              {stage.paused ? 'Retomar' : 'Pausar'}
-            </button>
-            <button type="button" className="btn btn-ghost" onClick={() => void mesa.switchScreen()} disabled={mesa.starting}>
-              {mesa.starting ? 'Escolhendo…' : 'Trocar tela'}
-            </button>
-            <button type="button" className="btn btn-danger" onClick={mesa.stopShare}>Parar transmissão</button>
-          </div>
-        </div>
-      )}
 
       {sharing && !stage.audio && (
         <p className="mesa-hint">
@@ -436,17 +426,20 @@ function PlayerView() {
       <div ref={frameRef} className={`mesa-stage${showing ? ' mesa-stage--live' : ''}`}>
         {showing ? (
           <StageMedia stream={showVideo ? stream : null} art={art} pings={mesa.pings} zoom={stage.zoom} frameRef={frameRef}>
-            {art && <span className="mesa-live-badge">Na mesa</span>}
-            {!art && showVideo && mesa.status === 'live' && !stage.paused && <span className="mesa-live-badge">Ao vivo</span>}
+            {(art || (showVideo && mesa.status === 'live' && !stage.paused)) && (
+              <div className="tl-caps">
+                <span className="tl-cap tl-cap--live"><i aria-hidden="true" />{art ? 'Na mesa' : 'Ao vivo'}</span>
+              </div>
+            )}
 
             {!art && showVideo && stage.paused && (
               <div className="mesa-paused">
-                <span className="mesa-paused__sigil" aria-hidden="true">ᛉ</span>
+                <span className="tl-paused__ico" aria-hidden="true"><IconPause /></span>
                 <p className="mesa-paused__title">Mestre ajustando a cena…</p>
               </div>
             )}
             {!art && showVideo && mesa.status === 'reconnecting' && (
-              <div className="mesa-paused"><p className="mesa-paused__title">Reconectando…</p></div>
+              <div className="mesa-paused"><span className="tl-spin" aria-hidden="true" /><p className="mesa-paused__title">Reconectando…</p></div>
             )}
 
             {hasAudio && mesa.audioBlocked && (
@@ -493,12 +486,12 @@ function PlayerView() {
             </div>
           </StageMedia>
         ) : (
-          <MesaScene
+          <TlEmpty
             title={scene.title}
             text={scene.text}
             busy={scene.busy}
             action={mesa.status === 'lost'
-              ? <button type="button" className="btn btn-primary mesa-scene__cta" onClick={mesa.retry}>Tentar de novo</button>
+              ? <button type="button" className="tl-dock__btn tl-dock__btn--live tl-empty__cta" onClick={mesa.retry}><span className="tl-dock__lbl">Tentar de novo</span></button>
               : undefined}
           />
         )}
@@ -569,7 +562,7 @@ export function ScreenPanel() {
   }, [setViewing])
 
   return (
-    <section className="mesa">
+    <section className="mesa tl">
       {mesa.channelError && <p className="mesa-msg mesa-msg--error" role="alert">{mesa.channelError}</p>}
       {mesa.isMaster ? <MasterView /> : <PlayerView />}
       {!mesa.isMaster && mesa.stage.screenId && mesa.stage.audio && mesa.remoteStream && (
