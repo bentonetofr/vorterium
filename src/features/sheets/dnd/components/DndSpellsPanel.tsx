@@ -92,6 +92,48 @@ export function DndSpellsPanel(p: SpellsPanelProps) {
 
   const pick = (id: string) => { setSelectedId(id); setEditing(null); setView('detail') }
 
+  // o painel entra vindo de cima ou de baixo, conforme a magia escolhida esteja acima ou abaixo da anterior na lista
+  const selIndex = sel ? spells.findIndex((s) => s.id === sel.id) : 0
+  const lastIndex = useRef(selIndex)
+  const dir = selIndex >= lastIndex.current ? 1 : -1
+  useEffect(() => { lastIndex.current = selIndex }, [selIndex])
+
+  // o destaque da magia escolhida: uma moldura que desliza de uma linha para a outra (acompanha também a lista quando ela se reorganiza)
+  const listRef = useRef<HTMLDivElement>(null)
+  const [ring, setRing] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
+  const [ringMoves, setRingMoves] = useState(false)
+  const selId = sel?.id ?? null
+  const selShown = !!sel && shown.some((s) => s.id === sel.id)
+  useEffect(() => {
+    const wrap = listRef.current
+    if (!wrap) return
+    const measure = () => {
+      const li = selShown && selId ? wrap.querySelector<HTMLElement>(`[data-spell="${selId}"]`) : null
+      if (!li || li.offsetParent === null) { setRing(null); return }
+      const next = { x: li.offsetLeft, y: li.offsetTop, w: li.offsetWidth, h: li.offsetHeight }
+      setRing((c) => (c && c.x === next.x && c.y === next.y && c.w === next.w && c.h === next.h ? c : next))
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(measure)
+    ro.observe(wrap)
+    return () => ro.disconnect()
+  }, [selId, selShown, shown, view])
+  // a primeira posição aparece já no lugar; só as seguintes deslizam
+  useEffect(() => {
+    if (!ring || ringMoves) return
+    const id = requestAnimationFrame(() => requestAnimationFrame(() => setRingMoves(true)))
+    return () => cancelAnimationFrame(id)
+  }, [ring, ringMoves])
+
+  // abrir "+ Própria" leva o cursor para o nome
+  const ownName = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (!adding) return
+    const id = window.setTimeout(() => ownName.current?.focus({ preventScroll: true }), 180)
+    return () => window.clearTimeout(id)
+  }, [adding])
+
   return (
     <section className="dsh-card dsh-wide dsp" data-view={view}>
       <div className="dsh-card__header">
@@ -120,14 +162,18 @@ export function DndSpellsPanel(p: SpellsPanelProps) {
         )}
       </div>
 
-      {adding && !readOnly && (
-        <div className="dsh-newattack dsp-own">
-          <label className="dsh-field dsh-field--tile"><span className="dsh-label">Magia própria</span>
-            <input type="text" className="dsh-focus__input" value={p.addName} maxLength={160} placeholder="Nome da magia" autoFocus
-              onChange={(e) => p.setAddName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void p.onAdd() } }} /></label>
-          <div className="dsh-field dsh-field--tile"><span className="dsh-label">Nível</span>
-            <Select options={LEVEL_OPTIONS} value={p.addLevel} onChange={p.setAddLevel} aria-label="Nível da magia" /></div>
-          <button type="button" className="dsh-newattack__add" onClick={() => void p.onAdd()} disabled={busy === 'new'}>+ Adicionar magia</button>
+      {!readOnly && (
+        <div className={`dsp-ownwrap${adding ? ' is-open' : ''}`}>
+          <div className="dsp-ownwrap__in">
+            <div className="dsh-newattack dsp-own">
+              <label className="dsh-field dsh-field--tile"><span className="dsh-label">Magia própria</span>
+                <input ref={ownName} type="text" className="dsh-focus__input" value={p.addName} maxLength={160} placeholder="Nome da magia"
+                  onChange={(e) => p.setAddName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void p.onAdd() } }} /></label>
+              <div className="dsh-field dsh-field--tile"><span className="dsh-label">Nível</span>
+                <Select options={LEVEL_OPTIONS} value={p.addLevel} onChange={p.setAddLevel} aria-label="Nível da magia" /></div>
+              <button type="button" className="dsh-newattack__add" onClick={() => void p.onAdd()} disabled={busy === 'new'}>+ Adicionar magia</button>
+            </div>
+          </div>
         </div>
       )}
 
@@ -138,25 +184,29 @@ export function DndSpellsPanel(p: SpellsPanelProps) {
         </div>
       ) : (
         <div className="dsp-grid">
-          <div className="dsp-listwrap">
+          <div className="dsp-listwrap" ref={listRef}>
+            <span
+              className={`dsp-ring${ring ? ' is-on' : ''}${ringMoves ? ' is-moving' : ''}`} aria-hidden="true"
+              style={ring ? { transform: `translate(${ring.x}px, ${ring.y}px)`, width: ring.w, height: ring.h } : undefined}
+            />
             {shown.length === 0 && <p className="dsp-none">Nenhuma magia combina com a busca.</p>}
-            {levels.map((lv) => {
+            {levels.map((lv, gi) => {
               const group = shown.filter((s) => s.spell_level === lv)
               const slot = lv > 0 ? slots[lv] : undefined
               return (
-                <div key={lv} className="dsp-group">
+                <div key={lv} className="dsp-group" style={{ ['--g' as string]: gi }}>
                   <h5 className="dsp-group__title">
                     <span>{lv === 0 ? 'Truques' : spellLevelLabel(lv)} <small>{group.length}</small></span>
                     {slot && slot.max > 0 && <Pips total={slot.max} filled={Math.min(slot.available, slot.max)} size="sm" label={`Espaços de ${lv}º nível disponíveis`} />}
                   </h5>
                   <ul className="dsp-list">
-                    {group.map((s) => {
+                    {group.map((s, ni) => {
                       const prep = s.prepared && s.spell_level > 0
                       const selected = sel?.id === s.id
                       const cat = s.catalog_key ? getCatalog(s.catalog_key) : undefined
                       const classChip = p.multiclass && s.class_key ? p.classLabel(s.class_key) : null
                       return (
-                        <li key={s.id} className={`dsp-it dsp-s-${schoolKey(cat ? SPELL_SCHOOL_LABEL[cat.school] : s.school)}${selected ? ' is-sel' : ''}${prep ? ' is-prep' : ''}${p.isNew(s.id) ? ' is-new' : ''}`}>
+                        <li key={s.id} data-spell={s.id} style={{ ['--n' as string]: ni }} className={`dsp-it dsp-s-${schoolKey(cat ? SPELL_SCHOOL_LABEL[cat.school] : s.school)}${selected ? ' is-sel' : ''}${prep ? ' is-prep' : ''}${p.isNew(s.id) ? ' is-new' : ''}`}>
                           <button type="button" className="dsp-it__main" aria-current={selected || undefined} onClick={() => pick(s.id)}>
                             <span className="dsp-it__name">{s.name}</span>
                             {s.concentration && <i className="dsp-badge" title="Exige concentração">C</i>}
@@ -181,11 +231,12 @@ export function DndSpellsPanel(p: SpellsPanelProps) {
 
           {sel && (
             <SpellDetail
-              key={sel.id} s={sel} cat={sel.catalog_key ? getCatalog(sel.catalog_key) : undefined} readOnly={readOnly} busy={busy === sel.id}
+              key={sel.id} dir={dir} s={sel} cat={sel.catalog_key ? getCatalog(sel.catalog_key) : undefined} readOnly={readOnly} busy={busy === sel.id}
               editing={editing === sel.id} multiclass={p.multiclass} classLabel={p.classLabel} classOptions={p.classOptions}
               onBack={() => setView('list')} onEdit={() => setEditing(editing === sel.id ? null : sel.id)}
               onPatch={(patch) => p.onPatch(sel, patch)} onOwnCopy={(cat) => p.onOwnCopy(sel, cat)}
-              onRemove={async (from) => { await p.onRemove(sel, from); setView('list'); setEditing(null) }}
+              // ao remover, é a linha da lista que fecha e some (o painel já troca para a magia seguinte)
+              onRemove={async (btn) => { await p.onRemove(sel, listRef.current?.querySelector(`[data-spell="${sel.id}"]`) ?? btn); setView('list'); setEditing(null) }}
             />
           )}
         </div>
@@ -195,6 +246,8 @@ export function DndSpellsPanel(p: SpellsPanelProps) {
 }
 
 interface DetailProps {
+  /** 1 = a magia veio de baixo na lista (o painel entra descendo), -1 = de cima. */
+  dir: 1 | -1
   s: DndCharacterSpell
   cat?: SpellEntry
   readOnly: boolean
@@ -210,7 +263,7 @@ interface DetailProps {
   onRemove: (from: Element) => Promise<void>
 }
 
-function SpellDetail({ s, cat, readOnly, busy, editing, multiclass, classLabel, classOptions, onBack, onEdit, onPatch, onOwnCopy, onRemove }: DetailProps) {
+function SpellDetail({ dir, s, cat, readOnly, busy, editing, multiclass, classLabel, classOptions, onBack, onEdit, onPatch, onOwnCopy, onRemove }: DetailProps) {
   const school = cat ? SPELL_SCHOOL_LABEL[cat.school] : s.school
   const sub = [cat ? spellSubtitle(cat) : ownSpellSubtitle(s), s.concentration ? 'concentração' : ''].filter(Boolean).join(' · ')
   const tiles: [string, string][] = (cat
@@ -220,7 +273,7 @@ function SpellDetail({ s, cat, readOnly, busy, editing, multiclass, classLabel, 
   const noteLines = s.description.split('\n').map((l) => l.trim()).filter(Boolean)
   const prep = s.prepared && s.spell_level > 0
   return (
-    <article className={`dsp-detail dsp-s-${schoolKey(school)}`} data-leave aria-label={`Magia ${s.name}`}>
+    <article className={`dsp-detail dsp-s-${schoolKey(school)}`} style={{ ['--dir' as string]: dir }} data-leave aria-label={`Magia ${s.name}`}>
       <header className="dsp-detail__top">
         <button type="button" className="dsp-back" onClick={onBack}>← Voltar às magias</button>
         <div className="dsp-detail__id">
