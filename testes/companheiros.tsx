@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import '../src/index.css'
 import '../src/features/sheets/dnd/components/DndSheet.css'
+import '../src/features/sheets/dnd/components/DndBook.css'
 import '../src/features/sheets/dnd/components/DndCompanheiros.css'
 import { cls, makeCtx, makeData } from '../src/features/sheets/dnd/components/fixtures'
 import { DndCompanheirosTab } from '../src/features/sheets/dnd/components/DndCompanheirosTab'
@@ -12,6 +13,7 @@ import type { DndForm } from '../src/features/sheets/dnd/model/sheetForm'
 import type { SheetCtx } from '../src/features/sheets/dnd/components/sheetContext'
 
 const params = new URLSearchParams(location.search)
+if (params.get('tema') === 'claro') document.documentElement.setAttribute('data-theme', 'light') // `?tema=claro`
 const klass = params.get('classe') ?? 'artificer'
 const data = makeData({ classes: [cls(klass === 'artificer' ? 'hb_artificeiro' : klass, 5, true)] })
 const base = makeCtx({ data })

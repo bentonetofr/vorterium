@@ -176,3 +176,124 @@
 @media (prefers-reduced-motion: reduce) {
   .dsh-sheet .dsh-stat, .dsh-sheet .dsh-ability { transition: none; }
 }
+
+/* ═══════════════════════════════════════════════════════
+   Tema claro: a mesma ficha de papel, agora folha de pergaminho. Troca só os tokens (papel, tinta, linhas) e as poucas cores
+   fixas que só funcionam no escuro (escudo da CA, números azuis, etiquetas claras); a estrutura e o lugar de tudo são os mesmos.
+   ═══════════════════════════════════════════════════════ */
+[data-theme="light"] {
+  --dsh-k16: rgba(110, 80, 30, 0.064);
+  --dsh-k18: rgba(110, 80, 30, 0.072);
+  --dsh-k2: rgba(110, 80, 30, 0.08);
+  --dsh-k22: rgba(110, 80, 30, 0.088);
+  --dsh-k24: rgba(110, 80, 30, 0.096);
+  --dsh-k25: rgba(110, 80, 30, 0.1);
+  --dsh-k28: rgba(110, 80, 30, 0.112);
+  --dsh-k3: rgba(110, 80, 30, 0.12);
+  --dsh-k35: rgba(110, 80, 30, 0.14);
+  --dsh-w02: rgba(110, 80, 30, 0.028);
+  --dsh-w025: rgba(110, 80, 30, 0.035);
+  --dsh-w03: rgba(110, 80, 30, 0.042);
+  --dsh-w04: rgba(110, 80, 30, 0.056);
+  --dsh-w05: rgba(110, 80, 30, 0.07);
+  --dsh-w06: rgba(110, 80, 30, 0.084);
+}
+[data-theme="light"] .dsh-sheet {
+  --dsb-band: #e8ddbd;
+  --dsb-paper: #f7f1df;
+  --dsb-paper2: #fcf8ec;
+  --dsb-field: #eee5ca;
+  --dsb-hover: #f1e8cc;
+  --dsb-ink: #2b2118;
+  --dsb-soft: #6b5a40;
+  --dsb-line: #bba97f;
+  --dsh-accent: #c62d35;
+  --dsh-accent-soft: rgba(198, 45, 53, 0.1);
+  --dsh-accent-line: rgba(198, 45, 53, 0.4);
+  --dsh-accent-glow: rgba(198, 45, 53, 0.22);
+  --dsh-ink: #2b2118;
+  --dsh-good: #1f7a45;
+  --dsh-bad: #b3261e;
+  --dsh-warn: #8f5c00;
+}
+[data-theme="light"] .dsh-sheet .dsh-hero__stats > .dsh-stat:first-child,
+[data-theme="light"] .dsh-sheet .dsh-defense__ac {
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20100%20112%27%20preserveAspectRatio=%27none%27%3E%3Cpath%20d=%27M7%202H93Q98%202%2098%207V68Q98%2075%2092%2079L55%20107Q50%20111%2045%20107L8%2079Q2%2075%202%2068V7Q2%202%207%202Z%27%20fill=%27%23fcf8ec%27%20stroke=%27%232b2118%27%20stroke-width=%272.6%27%20stroke-linejoin=%27round%27%20vector-effect=%27non-scaling-stroke%27/%3E%3C/svg%3E");
+}
+[data-theme="light"] .dsh-sheet .dsh-hero__stats > .dsh-stat:first-child:hover { filter: drop-shadow(0 6px 8px rgba(60, 40, 10, 0.25)); }
+[data-theme="light"] .dsh-sheet .dsh-hero { box-shadow: inset 0 0 0 3px var(--dsb-paper), inset 0 0 0 4px var(--dsb-line), 0 8px 24px -12px rgba(60, 40, 10, 0.35); }
+[data-theme="light"] .dsh-sheet .dsh-chip--primary:hover:not(:disabled) { background: #d63b43; border-color: #d63b43; }
+/* cores claras demais pro papel: números azuis dos PV temporários, etiquetas e interruptores */
+[data-theme="light"] .dsh-sheet .dsh-hp .dsh-num.dsh-hp__input--temp,
+[data-theme="light"] .dsh-sheet .dsh-hp__tempfield,
+[data-theme="light"] .dsh-sheet .dsh-hptile--temp > .dsh-label,
+[data-theme="light"] .dsh-sheet .dsh-hptile--temp .dsh-num.dsh-num--field { color: #1f6aa5; }
+[data-theme="light"] .dsh-sheet .dsh-cardchip--accent { color: #a8242c; }
+[data-theme="light"] .dsh-sheet .dsh-cardchip--bad { color: #a8281f; border-color: rgba(168, 40, 31, 0.5); }
+[data-theme="light"] .dsh-sheet .dsh-feature summary:hover strong { color: var(--dsh-accent); }
+[data-theme="light"] .dsh-sheet .dsh-pip.is-on { border-color: #8f1f26; }
+[data-theme="light"] .dsh-sheet .dsh-hp--down { border-color: rgba(179, 38, 30, 0.6); }
+
+/* janelas (importar, automatizar, livros) e cartões da mesa do mestre têm os próprios tokens escuros: no claro viram a mesma folha */
+[data-theme="light"] .dsh-sheet.dimp, [data-theme="light"] .dsh-sheet.dsh-auto, [data-theme="light"] .dsh-sheet.dsh-book {
+  --dsb-band: #e8ddbd;
+  --dsb-paper: #f7f1df;
+  --dsb-paper2: #fcf8ec;
+  --dsb-field: #eee5ca;
+  --dsb-hover: #f1e8cc;
+  --dsb-ink: #2b2118;
+  --dsb-soft: #6b5a40;
+  --dsb-line: #bba97f;
+  --dsb-gold: #c99a2a;
+  --dimp-accent: #c62d35;
+}
+[data-theme="light"] .dsh-sheet .dimp__error { color: #a8281f; background: rgba(179, 38, 30, 0.07); border-left-color: #b3261e; }
+[data-theme="light"] .dsc {
+  --dsc-band: #e8ddbd;
+  --dsc-paper: #f7f1df;
+  --dsc-paper2: #fcf8ec;
+  --dsc-hover: #f1e8cc;
+  --dsc-ink: #2b2118;
+  --dsc-soft: #6b5a40;
+  --dsc-line: #bba97f;
+  --dsc-accent: #c62d35;
+  --dsc-accent-line: rgba(198, 45, 53, 0.5);
+  --dsc-good: #1f7a45;
+  --dsc-warn: #8f5c00;
+  --dsc-bad: #b3261e;
+}
+[data-theme="light"] .dsc-tag--accent { color: #a8242c; }
+
+/* painéis de Magias, Inventário e Características */
+[data-theme="light"] .dsp-filter.is-on { color: var(--dsb-paper2); }
+[data-theme="light"] .dsp-it.is-prep .dsp-it__name { color: var(--dsb-ink); }
+[data-theme="light"] .dsp-btn--bad, [data-theme="light"] .dip-btn--bad, [data-theme="light"] .dfp-btn--bad { color: #a8242c; border-color: rgba(198, 45, 53, 0.5); }
+[data-theme="light"] .dsp-btn--bad:hover:not(:disabled), [data-theme="light"] .dip-btn--bad:hover:not(:disabled), [data-theme="light"] .dfp-btn--bad:hover:not(:disabled) { color: #fff; background: var(--dsh-accent); }
+[data-theme="light"] .dip-tag { color: #a8242c; border-color: rgba(198, 45, 53, 0.5); }
+[data-theme="light"] .dsp-badge { color: #3d5db0; border-color: #3d5db0; }
+[data-theme="light"] .dsp-badge--r { color: #8a6a14; border-color: #8a6a14; }
+[data-theme="light"] .dcm-hp__num em { color: #2f6f9a; }
+
+/* cores de origem (Características), tipo (Inventário) e escola (Magias): versões mais escuras, que leem bem no papel */
+[data-theme="light"] .dfp-o-resource { --dfp-c: #c62d35; }
+[data-theme="light"] .dfp-o-race { --dfp-c: #2f8a47; }
+[data-theme="light"] .dfp-o-subrace { --dfp-c: #3f8f55; }
+[data-theme="light"] .dfp-o-background { --dfp-c: #8a6a14; }
+[data-theme="light"] .dfp-o-class { --dfp-c: #3d6fb3; }
+[data-theme="light"] .dfp-o-subclass { --dfp-c: #6a4cb8; }
+[data-theme="light"] .dfp-o-feat { --dfp-c: #c4491f; }
+[data-theme="light"] .dfp-o-item { --dfp-c: #1f8f96; }
+[data-theme="light"] .dfp-o-manual { --dfp-c: #7a6a50; }
+[data-theme="light"] .g-weapon { --dip-c: #c4491f; }
+[data-theme="light"] .g-armor { --dip-c: #3d6fb3; }
+[data-theme="light"] .g-gear { --dip-c: #8a6a14; }
+[data-theme="light"] .g-tool { --dip-c: #2f8a47; }
+[data-theme="light"] .g-custom { --dip-c: #7a55b8; }
+[data-theme="light"] .dsp-s-abj { --dsp-c: #3d6fb3; }
+[data-theme="light"] .dsp-s-con { --dsp-c: #8a7a14; }
+[data-theme="light"] .dsp-s-div { --dsp-c: #1f8f96; }
+[data-theme="light"] .dsp-s-enc { --dsp-c: #b8457a; }
+[data-theme="light"] .dsp-s-evo { --dsp-c: #c4491f; }
+[data-theme="light"] .dsp-s-ilu { --dsp-c: #6a4cb8; }
+[data-theme="light"] .dsp-s-nec { --dsp-c: #2f8a47; }
+[data-theme="light"] .dsp-s-tra { --dsp-c: #8a6a14; }

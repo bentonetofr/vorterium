@@ -3,7 +3,7 @@
 // /testes/ficha-viva.html. Cabeçalho, as sete abas, salvar, adicionar e remover
 // de verdade, num banco falso na memória (_ficha-viva-db.ts), sem login.
 // `?largura=820` põe a ficha numa caixa dessa largura (o painel do Vortable);
-// `?atraso=800` deixa a "rede" mais lenta; `?vazia=1` abre uma ficha nova.
+// `?atraso=800` deixa a "rede" mais lenta; `?vazia=1` abre uma ficha nova; `?tema=claro` abre no tema claro.
 // ────────────────────────────────────────────────────────
 import { seedFakeDb } from './_ficha-viva-db'
 import { useState } from 'react'
@@ -21,6 +21,8 @@ import type { DndCharacterSheet, DndCharacterSheetUpdateInput } from '../src/sha
 
 const params = new URLSearchParams(location.search)
 const width = Number(params.get('largura')) || undefined
+// `?tema=claro` abre no tema claro
+if (params.get('tema') === 'claro') document.documentElement.setAttribute('data-theme', 'light')
 
 const example = details()
 // `?vazia=1`: ficha nova, como recém-criada no site (sem classes, itens nem magias)
