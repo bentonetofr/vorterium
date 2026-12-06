@@ -124,6 +124,15 @@ describe('coleção: as 34 conquistas', () => {
     expect(has(hist([d20(7), d20(20), d20(20)]), 'inverno-subito')).toBe(true)
     expect(has(hist([d20(20), d20(20), d20(5), d20(20)]), 'o-vortice-chamou')).toBe(false)
     expect(has(hist([d20(5), d20(20), d20(20), d20(20)]), 'o-vortice-chamou')).toBe(true)
+    // d4 e moeda não valem nas sequências raras: o máximo sai toda hora
+    const d4 = (v: number) => roll(4, [v])
+    expect(has(hist([d4(4), d4(4)]), 'inverno-subito')).toBe(false)
+    expect(has(hist([d4(4), d4(4), d4(4)]), 'o-vortice-chamou')).toBe(false)
+    expect(has(hist([d4(2), d4(2), d4(2), d4(2)]), 'estrela-caida')).toBe(false)
+    expect(has(hist([roll(2, [1]), roll(2, [1]), roll(2, [1]), roll(2, [1])]), 'estrela-caida')).toBe(false)
+    // mas o crítico marcado pela ficha vale em qualquer dado
+    const crit = (): RollLite => d20(20, { roll_context: { crit: 'crit' } })
+    expect(has(hist([crit(), crit(), crit()]), 'o-vortice-chamou')).toBe(true)
   })
 
   it('magma: todos os dados no máximo numa rolagem de 3 ou mais', () => {

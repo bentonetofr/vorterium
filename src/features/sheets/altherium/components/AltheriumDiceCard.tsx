@@ -6,6 +6,7 @@ import { DEFAULT_SKIN, getSkin, skinsFor } from '../../../dice3d/skins'
 import { playSkinPreview } from '../../../dice3d/sound'
 import { useCollection } from '../../../collection/collectionService'
 import { CollectionProgress, LockedSkins } from '../../../collection/LockedSkins'
+import { SkinTip, useSkinTip } from '../../../collection/SkinTip'
 import type { DiceShowcase } from '../../../dice3d/DiceShowcase'
 import { useFeatureAccess } from '../../../control/siteFeatures'
 import { useRollSkin } from '../../../dice3d/useRollSkin'
@@ -260,7 +261,8 @@ function SkinList({ skin, error, onPick }: { skin: string; error: string | null;
   const showcase = useRef<DiceShowcase | null>(null)
   const [simple, setSimple] = useState(false)
   // os de todos e os exclusivos liberados para esta conta
-  const { unlocked, loaded } = useCollection()
+  const { unlocked, info, loaded } = useCollection()
+  const { bind, anchor } = useSkinTip()
   const skins = skinsFor(useFeatureAccess(), unlocked)
   const skinKey = skins.map((k) => k.id).join(',')
 
@@ -291,7 +293,7 @@ function SkinList({ skin, error, onPick }: { skin: string; error: string | null;
         {skins.map((k) => (
           <li key={k.id}>
             <button type="button" role="radio" aria-checked={skin === k.id} className={`alth-dice__skin-row${skin === k.id ? ' is-on' : ''}`} onClick={() => { playSkinPreview(k.sound); onPick(k.id) }}
-              onMouseEnter={() => hover(k.id)} onMouseLeave={() => hover(null)} onFocus={() => hover(k.id)} onBlur={() => hover(null)}>
+              {...bind(k.id, hover)}>
               <span className="alth-dice__skin-die" ref={(el) => { if (el) pedestals.current.set(k.id, el); else pedestals.current.delete(k.id) }}>
                 {simple && (
                   <svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
@@ -309,6 +311,7 @@ function SkinList({ skin, error, onPick }: { skin: string; error: string | null;
         <LockedSkins unlocked={unlocked} loaded={loaded} className="col-locked--row" />
       </ul>
       {error && <p className="alth-test__note alth-test__note--warn" role="alert">{error}</p>}
+      <SkinTip anchor={anchor} info={info} />
     </div>
   )
 }

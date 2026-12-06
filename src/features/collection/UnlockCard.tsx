@@ -6,19 +6,16 @@ import type { DiceShowcase } from '../dice3d/DiceShowcase'
 import { playUnlockSound } from './unlockSound'
 import { playDiceRattle } from '../dice3d/sound'
 import { didOf } from './achievements'
+import { TIER_COLOR, TIER_LABEL } from './tiers'
 import type { UnlockEvent } from './collectionService'
 import './UnlockCard.css'
 
 // ────────────────────────────────────────────────────────
 // O cartão suspenso da conquista: cai do alto da tela com o dado novo girando num pedestal de luz, raios, chuva de faíscas,
-// o nome da raridade e os parabéns. A conquista é secreta: o cartão só mostra o nome dela, nunca como se ganha.
+// a raridade, o nome do dado e o que a pessoa fez pra ganhar (a regra é secreta até ganhar). Só o essencial: dado, nome e dois botões.
 // ────────────────────────────────────────────────────────
 
-export const TIER_LABEL: Record<Tier, string> = { comum: 'Comum', incomum: 'Incomum', rara: 'Rara', epica: 'Épica', lendaria: 'Lendária', mitica: 'Mítica' }
-/** Cor principal e cor funda de cada raridade. */
-export const TIER_COLOR: Record<Tier, [string, string]> = {
-  comum: ['#d9c9a3', '#7a6a48'], incomum: ['#5fe0a8', '#1f7a56'], rara: ['#5ab4ff', '#1f5fa8'], epica: ['#c284ff', '#6a2ab0'], lendaria: ['#ffc23a', '#b8620c'], mitica: ['#ff5d8f', '#7a0c3a'],
-}
+export { TIER_COLOR, TIER_LABEL }
 
 const SPARKS = Array.from({ length: 30 }, (_, i) => i)
 const STARS = Array.from({ length: 10 }, (_, i) => i)
@@ -36,6 +33,7 @@ export function UnlockCard({ event, onClose }: { event: UnlockEvent; onClose: ()
   const pedestalRef = useRef<HTMLDivElement>(null)
   const showcase = useRef<DiceShowcase | null>(null)
   const [simple, setSimple] = useState(false)
+  const did = didOf(event.achievement)
   const [equip, setEquip] = useState<'idle' | 'saving' | 'done' | 'error'>('idle')
 
   // o dado girando (o 3D baixa na hora, num pedaço separado) e o som de entrada
@@ -69,7 +67,7 @@ export function UnlockCard({ event, onClose }: { event: UnlockEvent; onClose: ()
   }
 
   return (
-    <div className={`uc uc--${tier}`} data-state={presence} role="alertdialog" aria-live="polite" aria-label={`Conquista desbloqueada: ${event.title}`}
+    <div className={`uc uc--${tier}`} data-state={presence} role="alertdialog" aria-live="polite" aria-label={`Você ganhou o dado ${skin.name}`}
       style={{ ['--tc' as string]: c1, ['--tc2' as string]: c2 }}>
       <button type="button" className="uc__close" onClick={onClose} aria-label="Fechar">×</button>
       <span className="uc__shine" aria-hidden="true" />
@@ -90,28 +88,19 @@ export function UnlockCard({ event, onClose }: { event: UnlockEvent; onClose: ()
       </div>
 
       <div className="uc__text">
-        <span className="uc__tier">{TIER_LABEL[tier]}</span>
-        <h2 className="uc__title">Parabéns!</h2>
-        <p className="uc__sub">Conquista desbloqueada</p>
-        <p className="uc__name">{event.title}</p>
-        {didOf(event.achievement) && <p className="uc__did"><span aria-hidden="true">✓</span> {didOf(event.achievement)}</p>}
-        <p className="uc__gift">Você ganhou o dado <strong>{skin.name}</strong></p>
+        <p className="uc__top"><span className="uc__tier">{TIER_LABEL[tier]}</span><span className="uc__ach">{event.title}</span></p>
+        <h2 className="uc__title">{skin.name}</h2>
+        {did && <p className="uc__did"><span aria-hidden="true">✓</span> {did}</p>}
       </div>
 
       <footer className="uc__foot">
-        {equip === 'done'
-          ? <p className="uc__ok" role="status">Pronto! Suas próximas rolagens já saem com ele.</p>
-          : equip === 'error'
-            ? <p className="uc__err" role="alert">Não deu para trocar agora. Escolha ele depois em "Meus dados", no cartão de dados.</p>
-            : <p className="uc__hint">Ele fica guardado na sua coleção, em "Meus dados".</p>}
         <div className="uc__actions">
           <button type="button" className="btn btn-ghost" onClick={onClose}>{equip === 'done' ? 'Fechar' : 'Depois'}</button>
-          {equip !== 'done' && (
-            <button type="button" className="btn btn-primary uc__use" onClick={() => void equipNow()} disabled={equip === 'saving'}>
-              {equip === 'saving' ? 'Trocando...' : 'Usar agora'}
-            </button>
-          )}
+          <button type="button" className="btn btn-primary uc__use" onClick={() => void equipNow()} disabled={equip === 'saving' || equip === 'done'}>
+            {equip === 'done' ? '✓ Em uso' : equip === 'saving' ? 'Trocando...' : 'Usar agora'}
+          </button>
         </div>
+        {equip === 'error' && <p className="uc__err" role="alert">Não deu para trocar agora. Escolha em "Meus dados".</p>}
       </footer>
       <span className="uc__timer" aria-hidden="true" style={{ animationDuration: `${STAY_MS}ms` }} />
     </div>

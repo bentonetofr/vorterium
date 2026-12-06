@@ -45,6 +45,7 @@ vi.mock('../../shared/lib/supabase', () => {
 
 import { markForcedRoll } from '../owner/ownerTools'
 import { noteRoll, onUnlock, resetCollection, type UnlockEvent } from './collectionService'
+import { REVEAL_DELAY_MS } from '../dice3d/timing'
 import type { DiceRoll } from '../../shared/types'
 
 let n = 0
@@ -175,6 +176,35 @@ describe('coleção: conferir as conquistas a cada rolagem', () => {
     db.rolls.push(lite(forte)); db.total = 2
     await noteRoll(forte)
     expect(db.rpc).toEqual([])
+  })
+
+  it('conta pra mesa o dado novo, mas só depois de o dado de quem rolou parar (o texto entregaria o resultado)', async () => {
+    vi.useFakeTimers()
+    try {
+      const forte = d20(20, { campaign_id: 'mesa-dos-amigos' })
+      db.rolls = [lite(forte)]; db.total = 1
+      await noteRoll(forte)
+      expect(db.rpc.map((c) => c.name)).toEqual(['unlock_dice_skin'])
+      await vi.advanceTimersByTimeAsync(REVEAL_DELAY_MS - 50)
+      expect(db.rpc.map((c) => c.name)).toEqual(['unlock_dice_skin'])
+      await vi.advanceTimersByTimeAsync(100)
+      expect(db.rpc[1]).toEqual({
+        name: 'announce_dice_unlock',
+        args: { p_campaign: 'mesa-dos-amigos', p_skin: 'argila', p_skin_name: 'Argila Cozida', p_did: 'Tirou o seu primeiro resultado forte (crítico).' },
+      })
+    } finally { vi.useRealTimers() }
+  })
+
+  it('dado que já era da conta (outro aparelho ganhou primeiro) não é anunciado de novo', async () => {
+    vi.useFakeTimers()
+    try {
+      db.rpcResult = false
+      const forte = d20(20)
+      db.rolls = [lite(forte)]; db.total = 1
+      await noteRoll(forte)
+      await vi.advanceTimersByTimeAsync(REVEAL_DELAY_MS + 100)
+      expect(db.rpc.map((c) => c.name)).toEqual(['unlock_dice_skin'])
+    } finally { vi.useRealTimers() }
   })
 
   it('rolagem de outra conta ou sem login não faz nada', async () => {

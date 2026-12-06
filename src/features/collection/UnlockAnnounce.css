@@ -1,0 +1,49 @@
+/* ═══════════════════════════════════════════════════════
+   O aviso de "fulano ganhou um dado" que a mesa toda vê: cartão pequeno embaixo da tela, na cor da raridade (--tc / --tc2).
+   ═══════════════════════════════════════════════════════ */
+
+.ua-wrap {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 1450; width: min(380px, calc(100vw - 20px));
+  display: flex; justify-content: center; pointer-events: none;
+}
+
+.ua {
+  --tc: #ffc23a; --tc2: #b8620c;
+  position: relative; display: flex; align-items: center; gap: var(--space-3); width: 100%; overflow: hidden; padding: 11px 14px 13px; cursor: pointer; pointer-events: auto;
+  color: var(--text-primary);
+  background:
+    radial-gradient(ellipse at 0% 50%, color-mix(in srgb, var(--tc) 24%, transparent), transparent 62%),
+    var(--bg-elevated);
+  border: 1px solid color-mix(in srgb, var(--tc) 60%, var(--border-base)); border-radius: 18px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), 0 0 26px color-mix(in srgb, var(--tc) 22%, transparent);
+  animation: ua-in 520ms cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+}
+.ua[data-state='closing'] { animation: ua-out 280ms ease-in forwards; }
+@keyframes ua-in { from { opacity: 0; transform: translateY(26px) scale(0.94); } }
+@keyframes ua-out { to { opacity: 0; transform: translateY(18px) scale(0.96); } }
+
+.ua__die {
+  flex-shrink: 0; display: grid; place-items: center; width: 46px; height: 46px; font: 700 17px 'EB Garamond', Georgia, serif;
+  clip-path: polygon(50% 2%, 94% 26%, 94% 74%, 50% 98%, 6% 74%, 6% 26%);
+  box-shadow: inset 0 0 0 2px var(--edge, var(--tc)); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--tc) 55%, transparent));
+}
+
+.ua__body { min-width: 0; flex: 1; }
+.ua__line { margin: 0; font-size: var(--text-sm); line-height: 1.3; color: var(--text-secondary); }
+.ua__line strong { color: var(--text-primary); }
+.ua__skin { font-family: var(--font-display); font-weight: 700; color: color-mix(in srgb, var(--tc) 62%, var(--text-primary)); }
+.ua__did { margin: 3px 0 0; font-size: var(--text-xs); line-height: 1.35; color: var(--text-muted); }
+.ua__meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 6px 0 0; }
+.ua__tier {
+  padding: 1px 8px; font-family: var(--font-label); font-size: 9.5px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #170c02;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tc) 55%, #fff), var(--tc)); border-radius: 999px;
+}
+.ua--lendaria .ua__tier { background: linear-gradient(100deg, #ffe08a, #ff9a3a, #ff5a6a, #c284ff); }
+.ua--mitica .ua__tier { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); background: linear-gradient(100deg, #ff5d8f, #ffb347, #5fe0a8, #5ab4ff, #c284ff); }
+.ua__camp { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-xs); color: var(--text-muted); }
+
+.ua__timer { position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; transform-origin: 0 50%; background: linear-gradient(90deg, var(--tc2), var(--tc)); animation: ua-timer linear forwards; }
+@keyframes ua-timer { to { transform: scaleX(0); } }
+
+@media (prefers-reduced-motion: reduce) { .ua, .ua[data-state='closing'] { animation-duration: 1ms; } .ua__timer { animation: none; } }

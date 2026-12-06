@@ -1,5 +1,5 @@
 import { COLLECTION_SKINS } from '../dice3d/skins'
-import { TIER_COLOR, TIER_LABEL } from './UnlockCard'
+import { TIER_COLOR, TIER_LABEL } from './tiers'
 import './LockedSkins.css'
 
 // ────────────────────────────────────────────────────────

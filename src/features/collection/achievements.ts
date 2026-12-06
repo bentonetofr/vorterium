@@ -73,8 +73,9 @@ const usedSides = (rolls: readonly RollLite[]): Set<number> => {
 const dayOf = (r: RollLite) => new Date(r.created_at).toLocaleDateString('en-CA')
 const last = (rolls: readonly RollLite[], n: number) => (rolls.length >= n ? rolls.slice(-n) : null)
 
-// As conquistas de sorte da segunda leva só contam dado "de teste" (d10 pra cima): com d4 ou d6 o máximo sai toda hora e a
-// sequência rara virava questão de insistir. O crítico que a ficha marcou (roll_context.crit) vale sempre.
+// As conquistas de sorte em sequência (resultados fortes seguidos, resultado repetido, escadinha, falhas) só contam dado "de teste"
+// (d10 pra cima): com d2, d4 ou d6 o máximo sai toda hora e a sequência rara virava questão de insistir. O crítico que a ficha
+// marcou (roll_context.crit) vale sempre.
 const bigDice = (r: RollLite) => { const g = groups(r); return g.length > 0 && g.every((x) => x.sides >= 10) }
 const isBigStrong = (r: RollLite) => r.roll_context?.crit === 'crit' || (bigDice(r) && isStrong(r))
 const isBigWeak = (r: RollLite) => r.roll_context?.crit === 'fumble' || (bigDice(r) && isWeak(r))
@@ -125,9 +126,9 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'cacos-coloridos', skin: 'vitral', title: 'Cacos Coloridos', tier: 'incomum', test: (h) => h.rolls.filter(isWeak).length >= 3 },
   { id: 'letra-por-letra', skin: 'pergaminho', title: 'Letra por Letra', tier: 'incomum', test: (h) => new Set(h.rolls.flatMap(d20s)).size >= 20 },
   // Raras
-  { id: 'inverno-subito', skin: 'gelo', title: 'Inverno Súbito', tier: 'rara', test: (h) => { const l = last(h.rolls, 2); return !!l && l.every(isStrong) } },
+  { id: 'inverno-subito', skin: 'gelo', title: 'Inverno Súbito', tier: 'rara', test: (h) => { const l = last(h.rolls, 2); return !!l && l.every(isBigStrong) } },
   { id: 'coracao-de-vulcao', skin: 'magma', title: 'Coração de Vulcão', tier: 'rara', test: (h) => h.rolls.some((r) => diceIn(r) >= 3 && fullRollKind(r) === 'critical') },
-  { id: 'estrela-caida', skin: 'meteorito', title: 'Estrela Caída', tier: 'rara', test: (h) => { const l = last(h.rolls, 4); return !!l && l.every((r) => r.result === l[0].result) } },
+  { id: 'estrela-caida', skin: 'meteorito', title: 'Estrela Caída', tier: 'rara', test: (h) => { const l = last(h.rolls, 4); return !!l && l.every(bigDice) && l.every((r) => r.result === l[0].result) } },
   { id: 'raizes-no-escuro', skin: 'fungo', title: 'Raízes no Escuro', tier: 'rara', test: (h) => h.total >= 500 },
   { id: 'preso-no-tempo', skin: 'ambar', title: 'Preso no Tempo', tier: 'rara', test: (h) => { const m = maxedSides(h.rolls); return SIDES.every((s) => m.has(s)) } },
   { id: 'badalada-da-meia-noite', skin: 'sino', title: 'Badalada da Meia-Noite', tier: 'rara', test: (h) => h.rolls.some((r) => hourOf(r) === 0 && isBigStrong(r)) },
@@ -141,7 +142,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'o-abismo-olhou-de-volta', skin: 'olho', title: 'O Abismo Olhou de Volta', tier: 'epica', test: (h) => h.rolls.filter(isBigWeak).length >= 13 },
   { id: 'alinhamento-dos-astros', skin: 'galaxia', title: 'Alinhamento dos Astros', tier: 'epica', test: (h) => h.rolls.some((r) => { const d = allDice(r); return d.length >= 4 && groups(r).every((g) => g.sides >= 6) && d.every((x) => x === d[0]) }) },
   // Lendárias
-  { id: 'o-vortice-chamou', skin: 'vortice', title: 'O Vórtice Chamou', tier: 'lendaria', test: (h) => { const l = last(h.rolls, 3); return !!l && l.every(isStrong) } },
+  { id: 'o-vortice-chamou', skin: 'vortice', title: 'O Vórtice Chamou', tier: 'lendaria', test: (h) => { const l = last(h.rolls, 3); return !!l && l.every(isBigStrong) } },
   { id: 'tesouro-do-dragao', skin: 'dragao', title: 'Tesouro do Dragão', tier: 'lendaria', test: (h) => h.total >= 2000 },
   { id: 'sete-anos-de-azar', skin: 'espelho', title: 'Sete Anos de Azar', tier: 'lendaria', test: (h) => mirrored(h.rolls, 7, 4) },
   // Míticas
@@ -150,7 +151,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
 ]
 
 /**
- * O que o jogador fez pra ganhar, dito depois que ele ganhou (só o cartão da conquista mostra isto; antes, a regra é segredo).
+ * O que o jogador fez pra ganhar, dito depois que ele ganhou: o cartão da conquista, o aviso pra mesa e o cardzinho do dado
+ * mostram isto (antes de ganhar, a regra é segredo). Escrito em terceira pessoa neutra, porque os outros jogadores também leem.
  */
 const DID: Record<string, string> = {
   'osso-do-oficio': 'Fez 10 rolagens de dado.',
@@ -166,7 +168,7 @@ const DID: Record<string, string> = {
   'fumaca-no-salao': 'Tirou o número máximo em 3 tipos de dado diferentes.',
   'inverno-subito': 'Tirou 2 resultados fortes seguidos.',
   'coracao-de-vulcao': 'Tirou o máximo em todos os dados de uma rolagem de 3 ou mais dados.',
-  'estrela-caida': 'Tirou o mesmo resultado 4 vezes seguidas.',
+  'estrela-caida': 'Tirou o mesmo resultado 4 vezes seguidas, em dados d10 ou maiores.',
   'raizes-no-escuro': 'Fez 500 rolagens de dado.',
   'preso-no-tempo': 'Tirou o número máximo em todos os tipos de dado, do d4 ao d100.',
   'apertou-a-mao-da-morte': 'Passou em 3 testes de morte com resultado forte.',
@@ -178,13 +180,13 @@ const DID: Record<string, string> = {
   'cacos-coloridos': 'Tirou 3 falhas críticas.',
   'letra-por-letra': 'Tirou todos os números do d20, do 1 ao 20.',
   'badalada-da-meia-noite': 'Tirou um resultado forte entre a meia-noite e a 1 da manhã.',
-  'engrenagens-no-lugar': 'Tirou três resultados em escada, um depois do outro (como 7, 8 e 9).',
+  'engrenagens-no-lugar': 'Tirou três resultados em escada, um depois do outro, em dados d10 ou maiores (como 7, 8 e 9).',
   'perola-na-lama': 'Tirou uma falha crítica e, logo em seguida, um resultado forte.',
   'o-raio-caiu-duas-vezes': 'Tirou 20 em dois d20 na mesma rolagem.',
   'o-abismo-olhou-de-volta': 'Tirou 13 falhas críticas.',
   'alinhamento-dos-astros': 'Tirou o mesmo número em todos os dados de uma rolagem de 4 ou mais dados.',
   'tesouro-do-dragao': 'Fez 2.000 rolagens de dado.',
-  'sete-anos-de-azar': 'Suas últimas 7 rolagens formaram um espelho perfeito (como 3, 9, 14, 20, 14, 9, 3).',
+  'sete-anos-de-azar': 'As últimas 7 rolagens formaram um espelho perfeito (como 3, 9, 14, 20, 14, 9, 3).',
   'o-nada-respondeu': 'Tirou 4 falhas críticas seguidas.',
   'todas-as-cores': `Reuniu ${PRISM_NEEDS} dados da coleção.`,
 }

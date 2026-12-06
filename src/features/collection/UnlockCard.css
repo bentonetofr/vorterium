@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════
    O cartão suspenso da conquista: cai do alto da tela com o dado girando num pedestal de luz, raios que giram, uma chuva de
-   faíscas, estrelinhas, o brilho que passa e o nome da raridade. A cor vem de --tc (clara) e --tc2 (funda) da raridade.
+   faíscas, estrelinhas, o brilho que passa; embaixo só a raridade, o nome do dado, o que a pessoa fez e dois botões. A cor vem de --tc (clara) e --tc2 (funda) da raridade.
    O dado é um canvas só por cima da .uc__show (DiceShowcase), centrado no .uc__pedestal.
    ═══════════════════════════════════════════════════════ */
 
@@ -11,6 +11,8 @@
 
 .uc {
   --tc: #ffc23a; --tc2: #b8620c;
+  /* o cartão é sempre escuro, no tema claro também: o texto e os botões usam as cores do escuro */
+  --text-primary: #eef1f7; --text-secondary: #bcc4d8; --text-muted: #8e98b4; --border-base: #3a4258; --bg-overlay: #1a2033; color: var(--text-primary); color-scheme: dark;
   position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); width: 100%; overflow: hidden;
   padding: var(--space-4) var(--space-5) var(--space-3); text-align: center; pointer-events: auto;
   background:
@@ -47,7 +49,7 @@
 @keyframes uc-shine { 0% { left: -50%; } 60%, 100% { left: 140%; } }
 
 /* ── A vitrine: raios, faíscas e o dado ── */
-.uc__show { position: relative; z-index: 1; width: 100%; height: 190px; display: grid; place-items: center; }
+.uc__show { position: relative; z-index: 1; width: 100%; height: 176px; display: grid; place-items: center; }
 .uc__rays {
   position: absolute; left: 50%; top: 46%; width: 330px; height: 330px; margin: -165px 0 0 -165px; border-radius: 50%; pointer-events: none;
   background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--tc) 42%, transparent) 0deg 6deg, transparent 6deg 22deg);
@@ -115,29 +117,25 @@
 }
 @media (prefers-reduced-motion: reduce) { .uc--mitica { animation: none; } }
 @keyframes uc-shimmer { to { background-position: 300% 0; } }
+.uc__top { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 10px; margin: 0; }
+.uc__ach { font-family: var(--font-label); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); animation: uc-rise 420ms var(--ease-out) 700ms backwards; }
 .uc__title {
-  margin: 4px 0 0; font-family: var(--font-display); font-size: clamp(30px, 8vw, 38px); font-weight: 700; line-height: 1.05; color: color-mix(in srgb, var(--tc) 38%, #fff);
+  margin: 6px 0 0; font-family: var(--font-display); font-size: clamp(24px, 6.4vw, 31px); font-weight: 700; line-height: 1.1; color: color-mix(in srgb, var(--tc) 38%, #fff);
   text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45), 0 0 28px color-mix(in srgb, var(--tc) 70%, transparent);
   animation: uc-title 800ms var(--ease-spring) 600ms backwards;
 }
 @keyframes uc-title { from { opacity: 0; transform: scale(0.4) rotate(-6deg); } 60% { transform: scale(1.14) rotate(2deg); } }
-.uc__sub { margin: 0; font-family: var(--font-label); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-muted); animation: uc-rise 420ms var(--ease-out) 760ms backwards; }
-.uc__name { margin: 2px 0 0; font-family: var(--font-display); font-size: var(--text-xl); color: #fff; animation: uc-rise 480ms var(--ease-out) 860ms backwards; }
 /* o que o jogador fez pra ganhar (só aparece depois de ganhar) */
 .uc__did {
-  display: inline-flex; align-items: flex-start; gap: 6px; max-width: 100%; margin: 6px 0 0; padding: 5px 12px; text-align: left; font-size: var(--text-sm); line-height: 1.35; color: var(--text-primary);
+  display: inline-flex; align-items: flex-start; gap: 6px; max-width: 100%; margin: 8px 0 0; padding: 5px 12px; text-align: left; font-size: var(--text-sm); line-height: 1.35; color: var(--text-primary);
   background: color-mix(in srgb, var(--tc) 14%, transparent); border: 1px solid color-mix(in srgb, var(--tc) 45%, transparent); border-radius: 12px;
-  animation: uc-rise 480ms var(--ease-out) 940ms backwards;
+  animation: uc-rise 480ms var(--ease-out) 900ms backwards;
 }
 .uc__did span { color: var(--tc); font-weight: 800; }
-.uc__gift { margin: 2px 0 0; font-size: var(--text-sm); color: var(--text-secondary); animation: uc-rise 480ms var(--ease-out) 980ms backwards; }
-.uc__gift strong { color: color-mix(in srgb, var(--tc) 50%, #fff); }
 @keyframes uc-rise { from { opacity: 0; transform: translateY(10px); } }
 
-.uc__foot { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); width: 100%; animation: uc-rise 480ms var(--ease-out) 1100ms backwards; }
-.uc__hint, .uc__ok, .uc__err { margin: 0; font-size: var(--text-xs); color: var(--text-muted); }
-.uc__ok { color: #8be0a4; }
-.uc__err { color: #ff9a9a; }
+.uc__foot { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); width: 100%; margin-top: var(--space-1); animation: uc-rise 480ms var(--ease-out) 1000ms backwards; }
+.uc__err { margin: 0; font-size: var(--text-xs); color: #ff9a9a; }
 .uc__actions { display: flex; gap: var(--space-3); }
 .uc__use { min-width: 150px; }
 

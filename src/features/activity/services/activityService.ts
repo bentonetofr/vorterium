@@ -24,7 +24,7 @@ export type ActivityType =
   | 'session_created'    | 'session_updated'    | 'session_deleted'
   | 'sheet_updated'      | 'dice_rolled'
   | 'note_created'       | 'note_updated'       | 'note_deleted'
-  | 'triumph_used'       | 'sheet_changed'
+  | 'triumph_used'       | 'sheet_changed'     | 'dice_unlocked'
 
 /** Ícone para cada tipo de evento. */
 export const ACTIVITY_ICONS: Record<string, string> = {
@@ -45,6 +45,7 @@ export const ACTIVITY_ICONS: Record<string, string> = {
   note_deleted:       '◇',
   triumph_used:       '⚜',
   sheet_changed:      '✎',
+  dice_unlocked:      '✦',
 }
 
 // ────────────────────────────────────────────────────────
@@ -260,6 +261,8 @@ const NOTIFICATION_ACTIVITY_TYPES: ActivityType[] = [
   'member_joined', 'member_left', 'member_removed',
   'session_created', 'session_updated', 'session_deleted',
   'note_created',
+  // alguém ganhou um dado da coleção (o aviso na tela vem ao vivo, ver collection/UnlockAnnounce)
+  'dice_unlocked',
 ]
 
 /** Busca quando o usuário autenticado viu notificações pela última vez. */

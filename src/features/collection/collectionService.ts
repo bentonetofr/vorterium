@@ -1,9 +1,11 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import { supabase } from '../../shared/lib/supabase'
+import { supabase, uniqueChannel } from '../../shared/lib/supabase'
 import { isForcedRoll } from '../owner/ownerTools'
 import type { DiceRoll } from '../../shared/types'
 import { ACHIEVEMENTS, satisfied, type Achievement, type History, type RollLite } from './achievements'
-import { isCollectionSkin } from '../dice3d/skins'
+import { getSkin, isCollectionSkin } from '../dice3d/skins'
+import { createRevealScope } from '../dice/utils/reveal'
+import { didOf } from './achievements'
 
 // ────────────────────────────────────────────────────────
 // As conquistas valem só pra quem rola como JOGADOR: rolagem em campanha que a conta mestra não conta (nem pro histórico, nem pra
@@ -25,9 +27,13 @@ const START_MS = Date.parse(COLLECTION_START)
 
 export interface UnlockEvent { skin: string; achievement: string; title: string; at: number }
 
-interface Store { userId: string | null; loaded: boolean; unlocked: ReadonlySet<string> }
+/** Como e quando a conta ganhou um conjunto (vem da tabela dice_skin_unlocks). */
+export interface UnlockInfo { achievement: string; at: string }
 
-let store: Store = { userId: null, loaded: false, unlocked: new Set() }
+interface Store { userId: string | null; loaded: boolean; unlocked: ReadonlySet<string>; info: ReadonlyMap<string, UnlockInfo> }
+
+const EMPTY: Store = { userId: null, loaded: false, unlocked: new Set(), info: new Map() }
+let store: Store = EMPTY
 const storeListeners = new Set<() => void>()
 const unlockListeners = new Set<(e: UnlockEvent) => void>()
 
@@ -42,8 +48,8 @@ export function onUnlock(fn: (e: UnlockEvent) => void): () => void {
   return () => { unlockListeners.delete(fn) }
 }
 
-/** Os conjuntos da coleção que a conta já tem (e se já carregou). */
-export function useCollection(): { unlocked: ReadonlySet<string>; loaded: boolean } {
+/** Os conjuntos da coleção que a conta já tem, como cada um foi ganho (e se já carregou). */
+export function useCollection(): { unlocked: ReadonlySet<string>; info: ReadonlyMap<string, UnlockInfo>; loaded: boolean } {
   // quem mostra a coleção garante que ela foi lida (o aviso de conquista, no layout, também lê)
   useEffect(() => { void loadCollection() }, [])
   return useSyncExternalStore(
@@ -60,12 +66,19 @@ async function currentUserId(): Promise<string | null> {
 /** Lê a coleção da conta logada (de novo, se trocou de conta). Devolve false se não deu (sem a migration, sem rede). */
 export async function loadCollection(force = false): Promise<boolean> {
   const userId = await currentUserId()
-  if (!userId) { if (store.userId) setStore({ userId: null, loaded: false, unlocked: new Set() }); return false }
+  if (!userId) { if (store.userId) setStore(EMPTY); return false }
   if (!force && store.userId === userId && store.loaded) return true
-  if (store.userId !== userId) { history = null; masterOf = new Set(); known = new Set(); setStore({ userId, loaded: false, unlocked: new Set() }) }
-  const { data, error } = await supabase.from('dice_skin_unlocks').select('skin_id').eq('user_id', userId)
+  if (store.userId !== userId) { history = null; masterOf = new Set(); known = new Set(); setStore({ ...EMPTY, userId }) }
+  const { data, error } = await supabase.from('dice_skin_unlocks').select('skin_id, achievement_id, unlocked_at').eq('user_id', userId)
   if (error) return false
-  setStore({ userId, loaded: true, unlocked: new Set((data as { skin_id: string }[]).map((r) => r.skin_id).filter(isCollectionSkin)) })
+  // a conta pode ter trocado enquanto a leitura voltava: o que chegou é de outra pessoa, não vale
+  if (store.userId !== userId) return false
+  const rows = (data as { skin_id: string; achievement_id: string; unlocked_at: string }[]).filter((r) => isCollectionSkin(r.skin_id))
+  setStore({
+    userId, loaded: true,
+    unlocked: new Set(rows.map((r) => r.skin_id)),
+    info: new Map(rows.map((r) => [r.skin_id, { achievement: r.achievement_id, at: r.unlocked_at }])),
+  })
   return true
 }
 
@@ -150,17 +163,59 @@ async function check(roll: DiceRoll): Promise<void> {
     if (h.rolls.length > HISTORY_LIMIT) h.rolls.splice(0, h.rolls.length - HISTORY_LIMIT)
   }
   const fresh = satisfied(view()).filter((a) => !store.unlocked.has(a.skin))
-  for (const a of fresh) await grant(a)
+  for (const a of fresh) await grant(a, roll.campaign_id)
   // um dado ganho agora pode ter completado a conquista que premia a coleção: confere mais uma vez, já com os novos na conta
-  if (fresh.length > 0) for (const a of satisfied(view()).filter((x) => !store.unlocked.has(x.skin))) await grant(a)
+  if (fresh.length > 0) for (const a of satisfied(view()).filter((x) => !store.unlocked.has(x.skin))) await grant(a, roll.campaign_id)
 }
 
-async function grant(a: Achievement): Promise<void> {
+async function grant(a: Achievement, campaignId: string): Promise<void> {
+  const userId = store.userId
   const { data, error } = await supabase.rpc('unlock_dice_skin', { p_skin: a.skin, p_achievement: a.id })
   if (error) return
-  setStore({ ...store, unlocked: new Set([...store.unlocked, a.skin]) })
+  // a conta trocou durante a chamada: o conjunto é da outra, esta lista não é mais a dela
+  if (store.userId !== userId) return
+  setStore({
+    ...store,
+    unlocked: new Set([...store.unlocked, a.skin]),
+    info: new Map([...store.info, [a.skin, { achievement: a.id, at: new Date().toISOString() }]]),
+  })
   // false = já era da conta (outro aparelho ganhou primeiro): só atualiza a lista, sem aviso
-  if (data === true) unlockListeners.forEach((fn) => fn({ skin: a.skin, achievement: a.id, title: a.title, at: Date.now() }))
+  if (data !== true) return
+  unlockListeners.forEach((fn) => fn({ skin: a.skin, achievement: a.id, title: a.title, at: Date.now() }))
+  announce(a, campaignId)
+}
+
+/**
+ * Conta pra mesa toda (atividade da campanha, sino e aviso na tela). Espera o dado de quem rolou parar: o que a pessoa fez pra
+ * ganhar ("tirou uma falha crítica") entregaria o resultado da rolagem antes da hora. Sem a migration 20240248 não faz nada.
+ */
+function announce(a: Achievement, campaignId: string): void {
+  createRevealScope().later(() => {
+    void Promise.resolve(supabase.rpc('announce_dice_unlock', {
+      p_campaign: campaignId, p_skin: a.skin, p_skin_name: getSkin(a.skin).name, p_did: didOf(a.id) ?? '',
+    })).catch(() => { /* o aviso é extra: nunca atrapalha */ })
+  })
+}
+
+/** Um dado ganho por outra pessoa da mesa (o aviso que todos veem). */
+export interface UnlockAnnouncement { id: string; campaignId: string; who: string; skin: string; achievement: string }
+
+/**
+ * Avisa quando alguém de uma das campanhas da conta ganha um dado (atividade "dice_unlocked", migration 20240248). O Realtime
+ * respeita a RLS: só chega o que a pessoa já poderia ver. O próprio ganhador não entra aqui (ele tem o cartão grande).
+ */
+export function subscribeToUnlockAnnouncements(userId: string, onAnnounce: (a: UnlockAnnouncement) => void): () => void {
+  const channel = supabase
+    .channel(uniqueChannel('dice-unlock-announce'))
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'campaign_activity' }, (payload) => {
+      const row = payload.new as { id: string; campaign_id: string; actor_id: string | null; type: string; metadata: Record<string, unknown> | null }
+      if (row.type !== 'dice_unlocked' || row.actor_id === userId) return
+      const skin = String(row.metadata?.skin ?? '')
+      if (!isCollectionSkin(skin)) return
+      onAnnounce({ id: row.id, campaignId: row.campaign_id, who: String(row.metadata?.who ?? 'Alguém'), skin, achievement: String(row.metadata?.achievement ?? '') })
+    })
+    .subscribe()
+  return () => { void supabase.removeChannel(channel) }
 }
 
 /** Só pra testes. */
@@ -168,7 +223,7 @@ export function resetCollection(): void {
   history = null
   masterOf = new Set(); known = new Set()
   chain = Promise.resolve()
-  store = { userId: null, loaded: false, unlocked: new Set() }
+  store = EMPTY
 }
 
 export const TOTAL_SKINS = ACHIEVEMENTS.length

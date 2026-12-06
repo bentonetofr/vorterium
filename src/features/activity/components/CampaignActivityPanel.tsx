@@ -46,7 +46,7 @@ const CATEGORIES: { id: Category; label: string }[] = [
 
 function categoryOf(type: string): Exclude<Category, 'todas'> {
   if (type === 'sheet_changed' || type === 'sheet_updated') return 'fichas'
-  if (type === 'dice_rolled') return 'dados'
+  if (type === 'dice_rolled' || type === 'dice_unlocked') return 'dados'
   if (type === 'triumph_used') return 'triunfos'
   return 'campanha'
 }
