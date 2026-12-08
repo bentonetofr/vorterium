@@ -86,6 +86,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Testes com os Dados de Dualidade rolando em 3D: um d12 dourado de Esperança e um d12 roxo de Medo (mais o d6 de vantagem ou desvantagem), com o resultado do livro (sucesso ou falha com Esperança ou Medo, crítico nos dados iguais), Experiências que gastam Esperança, Esperança em d20 e dano com Proficiência. Tudo aparece no histórico de rolagens da mesa.',
       'Descansos curto e longo, Movimento de Morte, Forma de Fera do druida e Companheiro Animal do patrulheiro. O mestre vê e edita as fichas da mesa e cria fichas de NPC.',
       'DaggerHeart: ao abrir a ficha em branco, agora aparece um botão "Criar ficha" em vez da janela de como montar já aberta. A janela só abre ao clicar nele, e ganhou um × no canto para fechar e voltar ao botão.',
+      'Quadro: novo botão Componente na barra de ferramentas. Ele coloca uma página HTML inteira dentro do quadro (uma linha do tempo, uma tabela, um mapa, o que você tiver feito). Clique em Componente, escolha Abrir arquivo .html (ou cole o código) e salve; ou arraste o arquivo .html direto para o quadro. Duplo clique, ou o botão Usar, deixa você clicar e rolar dentro dele; clicar fora ou Esc devolve o mouse ao quadro. O botão Código edita o HTML depois. A página roda isolada, sem acesso à sua conta nem ao site, e pode ter até 200 KB. Precisa rodar a migration 20240249.',
     ],
   },
   {

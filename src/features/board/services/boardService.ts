@@ -14,7 +14,7 @@ import { isObserver } from '../../../shared/lib/observer'
 /** Quadro geral (todos) ou o escudo do mestre (só mestres — a RLS garante). */
 export type BoardId = 'geral' | 'mestre'
 
-export type BoardKind = 'note' | 'text' | 'shape' | 'image' | 'file' | 'frame' | 'connector' | 'drawing' | 'timeline'
+export type BoardKind = 'note' | 'text' | 'shape' | 'image' | 'file' | 'frame' | 'connector' | 'drawing' | 'timeline' | 'component'
 export type ShapeType = 'rect' | 'ellipse' | 'diamond' | 'triangle'
 
 /** Ponta de uma seta: presa num item (id) ou solta num ponto do quadro. */
@@ -73,6 +73,16 @@ export interface BoardData {
   width?:  number
   /** Linha do tempo. */
   events?: TimelineEvent[]
+  /** Componente: uma página HTML completa (com seu CSS e JS), que roda isolada dentro do quadro. */
+  html?: string
+}
+
+/** Tamanho máximo do HTML de um componente (o banco guarda no máximo 256 KB por item). */
+export const COMPONENT_MAX_BYTES = 200_000
+
+/** Quantos bytes o HTML ocupa de verdade (acento vale 2). */
+export function htmlBytes(html: string): number {
+  return new TextEncoder().encode(html).length
 }
 
 export interface BoardItem {

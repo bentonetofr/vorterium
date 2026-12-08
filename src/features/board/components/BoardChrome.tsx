@@ -4,7 +4,7 @@ import {
   documentKind, getThumbUrls, listCampaignDocuments, DOCUMENT_ACCEPT, type CampaignDocument,
 } from '../../library/services/campaignDocumentsService'
 import { listMesaArts, type MesaArt } from '../../mesa/services/mesaImagesService'
-import type { BoardItem, ShapeType, TimelineEvent } from '../services/boardService'
+import { COMPONENT_MAX_BYTES, htmlBytes, type BoardItem, type ShapeType, type TimelineEvent } from '../services/boardService'
 import {
   INK_COLORS, NOTE_COLORS, OUTLINE, SHAPE_COLORS, SHAPE_LABEL, curvePoints, inkColor, newId,
 } from '../boardGeometry'
@@ -40,6 +40,7 @@ export const Icons = {
   pen:       <Icon><path d="M4 20c3-1 4-5 7-6s4 3 7 1" /><path d="M16 4l4 4-8 8-5 1 1-5z" /></Icon>,
   frame:     <Icon><path d="M7 3v18M17 3v18M3 7h18M3 17h18" /></Icon>,
   timeline:  <Icon><path d="M3 12h18" /><circle cx="6" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="18" cy="12" r="2" /><path d="M6 10V6M12 14v4M18 10V6" /></Icon>,
+  component: <Icon><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18" /><path d="M10 13l-2 2 2 2M14 13l2 2-2 2" /></Icon>,
   upload:    <Icon><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="M21 16l-5-5-9 9" /></Icon>,
   library:   <Icon><path d="M4 4h4v16H4zM10 4h4v16h-4z" /><path d="M16 5l3.5-1 2.5 15.5-3.5 1z" /></Icon>,
   undo:      <Icon><path d="M9 14L4 9l5-5" /><path d="M4 9h11a5 5 0 010 10h-3" /></Icon>,
@@ -101,6 +102,8 @@ interface ToolbarProps {
   onLibrary: () => void
   /** Abre as artes e referências da campanha (aba Mesa). */
   onArts:    () => void
+  /** Põe um componente (página HTML) no quadro. */
+  onComponent: () => void
   canUndo:   boolean
   canRedo:   boolean
   onUndo:    () => void
@@ -133,6 +136,9 @@ export function BoardToolbar(p: ToolbarProps) {
         </button>
         <button type="button" className="board-tool" onClick={p.onArts} title="Artes e referências (G)" aria-label="Artes e referências">
           {Icons.arts}
+        </button>
+        <button type="button" className="board-tool" onClick={p.onComponent} title="Componente: uma página HTML dentro do quadro" aria-label="Componente">
+          {Icons.component}
         </button>
       </div>
       <div className="board-toolbar__group">
@@ -239,6 +245,10 @@ export interface ContextActions {
   onLock:       () => void
   onDelete:     () => void
   onTimeline:   () => void
+  /** Componente: abre o código (HTML) pra trocar. */
+  onComponentCode: () => void
+  /** Componente: passa a usar (o clique vai pra dentro dele). */
+  onComponentUse:  () => void
   onOpenLibrary: () => void
   onZoomImage:  () => void
 }
@@ -400,6 +410,13 @@ export function BoardContextBar({ items, left, top, isMaster, openLabel, fontsOp
         <button type="button" className="board-context__btn board-context__btn--text" onClick={a.onTimeline}>{Icons.edit} Eventos</button>
       )}
 
+      {only === 'component' && items.length === 1 && (
+        <>
+          <button type="button" className="board-context__btn board-context__btn--text" onClick={a.onComponentUse}>{Icons.select} Usar</button>
+          <button type="button" className="board-context__btn board-context__btn--text" onClick={a.onComponentCode}>{Icons.edit} Código</button>
+        </>
+      )}
+
       {only === 'image' && items.length === 1 && (
         <button type="button" className="board-context__btn" onClick={a.onZoomImage} title="Ampliar" aria-label="Ampliar">{Icons.zoomImg}</button>
       )}
@@ -471,6 +488,53 @@ export function TimelineEditor({ events, onSave, onClose }: { events: TimelineEv
         <footer className="board-modal__foot">
           <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>Cancelar</button>
           <button type="button" className="btn btn-primary btn-sm" onClick={() => onSave(list)}>Salvar</button>
+        </footer>
+      </div>
+    </ModalOverlay>
+  )
+}
+
+// ── Componente: colar ou abrir o HTML ───────────────────
+
+export function ComponentEditor({ title, html, onSave, onClose }: { title: string; html: string; onSave: (v: { title: string; html: string }) => void; onClose: () => void }) {
+  const [name, setName] = useState(title)
+  const [code, setCode] = useState(html)
+  const [error, setError] = useState<string | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const bytes = htmlBytes(code)
+  const tooBig = bytes > COMPONENT_MAX_BYTES
+
+  async function readFile(file: File) {
+    try {
+      const text = await file.text()
+      setCode(text)
+      setError(null)
+      // o nome do arquivo vira o título, se ainda está o padrão
+      if (!name.trim() || name === 'Componente') setName(file.name.replace(/\.html?$/i, ''))
+    } catch { setError('Não foi possível ler o arquivo.') }
+  }
+
+  return (
+    <ModalOverlay onClose={onClose}>
+      <div className="board-modal board-modal--wide" role="dialog" aria-modal="true" aria-labelledby="board-cmp-title">
+        <header className="board-modal__head">
+          <h3 id="board-cmp-title" className="board-modal__title">Componente</h3>
+          <button type="button" className="board-modal__close" onClick={onClose} aria-label="Fechar">✕</button>
+        </header>
+        <div className="board-modal__body">
+          <p className="board-modal__hint">Uma página HTML completa (com o CSS e o JavaScript dentro) que aparece no quadro e funciona sozinha. Ela roda isolada: não enxerga o site nem a sua conta. Todos da campanha veem o mesmo componente.</p>
+          <div className="board-cmp-row">
+            <input className="input" value={name} maxLength={60} placeholder="Título do componente" onChange={(e) => setName(e.target.value)} aria-label="Título" />
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => fileRef.current?.click()}>Abrir arquivo .html</button>
+            <input ref={fileRef} type="file" accept=".html,.htm,text/html" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void readFile(f) }} />
+          </div>
+          <textarea className="input board-cmp-code" value={code} spellCheck={false} placeholder="<!doctype html> … cole o código aqui" onChange={(e) => setCode(e.target.value)} aria-label="Código HTML" />
+          <p className={`board-cmp-size${tooBig ? ' is-over' : ''}`}>{Math.round(bytes / 1024)} KB de {Math.round(COMPONENT_MAX_BYTES / 1024)} KB{tooBig ? ' · grande demais para o quadro' : ''}</p>
+          {error && <p className="board-modal__error" role="alert">{error}</p>}
+        </div>
+        <footer className="board-modal__foot">
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>Cancelar</button>
+          <button type="button" className="btn btn-primary btn-sm" disabled={!code.trim() || tooBig} onClick={() => onSave({ title: name.trim() || 'Componente', html: code })}>Salvar</button>
         </footer>
       </div>
     </ModalOverlay>

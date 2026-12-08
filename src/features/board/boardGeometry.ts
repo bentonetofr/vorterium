@@ -372,6 +372,7 @@ export const DEFAULT_SIZE: Partial<Record<BoardKind, { w: number; h: number }>> 
   shape:    { w: 220, h: 140 },
   frame:    { w: 960, h: 600 },
   timeline: { w: 960, h: 240 },
+  component: { w: 1100, h: 700 },
   file:     { w: 280, h: 96 },
 }
 
@@ -393,6 +394,7 @@ export function defaultData(kind: BoardKind, opts: { shape?: ShapeType; color?: 
         { id: newId(), when: '', title: 'Hoje' },
       ],
     }
+    case 'component': return { title: 'Componente', html: '' }
     case 'connector': return { color: opts.color ?? INK, arrow: 'end' }
     default:          return {}
   }

@@ -102,6 +102,8 @@ export interface ItemViewProps {
   onText:    (id: string, text: string) => void
   onDone:    (id: string) => void
   onMeasure: (id: string, h: number) => void
+  /** Componente: a pessoa está usando ele (o clique vai pra dentro, em vez de mover o item). */
+  interactive?: boolean
 }
 
 function box(item: BoardItem): CSSProperties {
@@ -118,6 +120,7 @@ export const BoardItemView = memo(function BoardItemView(props: ItemViewProps) {
     case 'file':     return <FileView {...props} />
     case 'drawing':  return <DrawingView {...props} />
     case 'timeline': return <TimelineView {...props} />
+    case 'component': return <ComponentView {...props} />
     default:         return null
   }
 })
@@ -317,6 +320,29 @@ function DrawingView({ item }: ItemViewProps) {
           strokeLinejoin="round"
         />
       </svg>
+    </div>
+  )
+}
+
+// ── Componente (uma página HTML que roda isolada) ───────
+
+/**
+ * O HTML roda num iframe com sandbox "allow-scripts" e sem "allow-same-origin": a página tem o próprio JS, mas não enxerga o
+ * site, a sessão nem os dados da conta de quem está olhando. Por padrão o iframe não recebe o mouse (pra dar pra arrastar,
+ * selecionar e redimensionar o item como qualquer outro); com duplo clique ele passa a receber, até clicar fora.
+ */
+function ComponentView({ item, interactive }: ItemViewProps) {
+  const html = item.data.html ?? ''
+  const title = item.data.title || 'Componente'
+  return (
+    <div className={`board-item board-component${item.locked ? ' is-locked' : ''}${interactive ? ' is-live' : ''}`} data-board-id={item.id} style={box(item)}>
+      <div className="board-component__bar">
+        <span className="board-component__title">{title}</span>
+        <span className="board-component__hint">{interactive ? 'Usando · clique fora para sair' : 'Duplo clique para usar'}</span>
+      </div>
+      {html
+        ? <iframe className="board-component__frame" sandbox="allow-scripts" srcDoc={html} title={title} />
+        : <p className="board-component__empty">Componente vazio. Selecione e use "Código" para colar o HTML.</p>}
     </div>
   )
 }

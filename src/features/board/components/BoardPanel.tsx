@@ -6,7 +6,7 @@ import { documentKind, uploadDocument, uploadShieldFile, type CampaignDocument }
 import { signBoardPhotos, uploadBoardPhoto, type BoardPhoto } from '../../mesa/services/mesaImagesService'
 import type { CampaignWithRole } from '../../../shared/types'
 import {
-  connectBoard, deleteBoardItems, imageSize, listBoardItems, peerColor, saveBoardItems, signBoardPaths,
+  COMPONENT_MAX_BYTES, connectBoard, deleteBoardItems, htmlBytes, imageSize, listBoardItems, peerColor, saveBoardItems, signBoardPaths,
   type BoardConnection, type BoardId, type BoardItem, type BoardKind, type BoardPeer, type CursorMessage, type Endpoint, type ShapeType,
 } from '../services/boardService'
 import {
@@ -16,7 +16,7 @@ import {
 } from '../boardGeometry'
 import { BoardItemView, ConnectorLabel, ConnectorView, setEditCaret, strokePath } from './BoardItemView'
 import {
-  ArtsPicker, BOARD_ACCEPT, BoardContextBar, BoardHelp, BoardToolbar, BoardZoomBar, Icons, ImageLightbox, LibraryPicker, TimelineEditor,
+  ArtsPicker, BOARD_ACCEPT, BoardContextBar, BoardHelp, BoardToolbar, BoardZoomBar, ComponentEditor, Icons, ImageLightbox, LibraryPicker, TimelineEditor,
   type PenSettings, type Tool,
 } from './BoardChrome'
 import { BoardFontPanel } from './BoardFontPanel'
@@ -218,6 +218,10 @@ function BoardCanvas({ campaign, board, tabs, full, setFull, enter }: CanvasProp
   const [artsOpen, setArtsOpen] = useState(false)
   const [fontsOpen, setFontsOpen] = useState(false)
   const [timelineId, setTimelineId] = useState<string | null>(null)
+  /** Componente aberto no editor de código: `id` null = um novo. */
+  const [componentEdit, setComponentEdit] = useState<{ id: string | null } | null>(null)
+  /** Componente que está sendo usado (o clique vai pra dentro dele). */
+  const [interactId, setInteractId] = useState<string | null>(null)
   const [lightbox, setLightbox] = useState<{ url: string; name: string; data: BoardItem['data'] } | null>(null)
   const [uploading, setUploading] = useState(0)
   const [peers, setPeers]       = useState<BoardPeer[]>([])
@@ -818,6 +822,18 @@ function BoardCanvas({ campaign, board, tabs, full, setFull, enter }: CanvasProp
     return el ? { x: (el.clientWidth / 2 - v.tx) / v.zoom, y: (el.clientHeight / 2 - v.ty) / v.zoom } : { x: 0, y: 0 }
   }, [])
 
+  /** Põe um componente (página HTML) no quadro, no ponto dado (ou no meio da tela). */
+  const addComponent = useCallback((title: string, html: string, at: Point | null) => {
+    if (htmlBytes(html) > COMPONENT_MAX_BYTES) { flash('Esse HTML é grande demais para o quadro (o limite é 200 KB).'); return null }
+    const base = at ?? viewCenter()
+    const size = DEFAULT_SIZE.component!
+    const it = blank('component', base.x - size.w / 2, base.y - size.h / 2, size.w, size.h, { title: title.trim() || 'Componente', html })
+    commit({ [it.id]: it }, { [it.id]: null })
+    setToolState('select')
+    setSelection([it.id])
+    return it.id
+  }, [blank, commit, flash, setSelection, viewCenter])
+
   const uploadFiles = useCallback(async (files: File[], at: Point | null) => {
     const base = at ?? viewCenter()
     const placed: string[] = []
@@ -970,6 +986,8 @@ function BoardCanvas({ campaign, board, tabs, full, setFull, enter }: CanvasProp
     const target = e.target as HTMLElement
     if (target.isContentEditable) return
     if (e.button === 2) return
+    // clicar fora (ou na barra) do componente que está sendo usado devolve o mouse ao quadro
+    setInteractId(null)
     active.current = true
     stopZoomAnim()
     endEditingIfAny()
@@ -1333,6 +1351,7 @@ function BoardCanvas({ campaign, board, tabs, full, setFull, enter }: CanvasProp
     // No vazio não faz nada (post-it é pela ferramenta ou pela tecla N).
     if (!it) return
     if (it.kind === 'timeline' && !it.locked) setTimelineId(it.id)
+    else if (it.kind === 'component') { if (it.data.html) { setSelection([it.id]); setInteractId(it.id) } else if (!it.locked) setComponentEdit({ id: it.id }) }
     else if (it.kind === 'image') {
       const url = it.data.path ? urls.get(it.data.path) : null
       if (url) setLightbox({ url, name: it.data.name ?? 'Imagem', data: it.data })
@@ -1418,6 +1437,7 @@ function BoardCanvas({ campaign, board, tabs, full, setFull, enter }: CanvasProp
       if (e.shiftKey && e.code === 'Digit0') { e.preventDefault(); const el = vpRef.current!; zoomAt(el.clientWidth / 2, el.clientHeight / 2, 1 / viewRef.current.zoom); return }
       if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSelection(); return }
       if (e.key === 'Escape') {
+        if (interactId) { setInteractId(null); return }
         if (selRef.current.length) setSelection([])
         else if (tool !== 'select') setToolState('select')
         else if (full) setFull(false)
@@ -1582,7 +1602,14 @@ function BoardCanvas({ campaign, board, tabs, full, setFull, enter }: CanvasProp
         onDrop={(e) => {
           if (!e.dataTransfer.files.length) return
           e.preventDefault()
-          void uploadFiles([...e.dataTransfer.files], toWorld(e.clientX, e.clientY))
+          const at = toWorld(e.clientX, e.clientY)
+          const all = [...e.dataTransfer.files]
+          const pages = all.filter((f) => /\.html?$/i.test(f.name))
+          const rest = all.filter((f) => !pages.includes(f))
+          pages.forEach((f, i) => {
+            void f.text().then((html) => addComponent(f.name.replace(/\.html?$/i, ''), html, { x: at.x + i * 40, y: at.y + i * 40 }))
+          })
+          if (rest.length) void uploadFiles(rest, at)
         }}
       >
         {loading ? (
@@ -1613,6 +1640,7 @@ function BoardCanvas({ campaign, board, tabs, full, setFull, enter }: CanvasProp
               item={it}
               {...itemProps}
               editing={editingId === it.id}
+              interactive={it.id === interactId}
               imageUrl={it.kind === 'image' && it.data.path ? (urls.has(it.data.path) ? urls.get(it.data.path) : undefined) : undefined}
             />
           ))}
@@ -1757,6 +1785,8 @@ function BoardCanvas({ campaign, board, tabs, full, setFull, enter }: CanvasProp
             onLock={toggleLock}
             onDelete={deleteSelection}
             onTimeline={() => single && setTimelineId(single.id)}
+            onComponentCode={() => single && setComponentEdit({ id: single.id })}
+            onComponentUse={() => { if (single?.data.html) setInteractId(single.id) }}
             openLabel={sourceOf(single?.data)?.label ?? null}
             onOpenLibrary={() => sourceOf(single?.data)?.open()}
             onZoomImage={() => {
@@ -1778,6 +1808,7 @@ function BoardCanvas({ campaign, board, tabs, full, setFull, enter }: CanvasProp
           onUpload={() => { uploadAt.current = null; fileRef.current?.click() }}
           onLibrary={() => setPicker(true)}
           onArts={() => setArtsOpen(true)}
+          onComponent={() => setComponentEdit({ id: null })}
           canUndo={history.current.undo.length > 0}
           canRedo={history.current.redo.length > 0}
           onUndo={undo}
@@ -1829,6 +1860,23 @@ function BoardCanvas({ campaign, board, tabs, full, setFull, enter }: CanvasProp
           }}
         />
       )}
+      {componentEdit && (() => {
+        const cur = componentEdit.id ? items[componentEdit.id] : null
+        return (
+          <ComponentEditor
+            title={cur?.data.title ?? 'Componente'}
+            html={cur?.data.html ?? ''}
+            onClose={() => setComponentEdit(null)}
+            onSave={({ title, html }) => {
+              if (cur) {
+                const it = itemsRef.current[cur.id]
+                if (it) commit({ [it.id]: withData(it, { title, html }) })
+              } else addComponent(title, html, null)
+              setComponentEdit(null)
+            }}
+          />
+        )
+      })()}
       {artsOpen && (
         <ArtsPicker
           campaignId={campaign.id}

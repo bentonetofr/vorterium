@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Altherium — linha do tempo da campanha</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..800&family=Figtree:wght@400..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0c0f17; --panel: #131824; --panel2: #1a2030; --line: #2a3248; --ink: #eef1f8; --soft: #c3cae0; --mut: #8e98b6;
+    --g: #b78cff; --t: #f2a24b; --j: #5fd9c1; --warn: #ffc857; --lost: #ff7a8a;
+    --serif: 'Fraunces', Georgia, 'Times New Roman', serif; --sans: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 14px/1.45 var(--sans); overflow: hidden; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .app { display: flex; flex-direction: column; height: 100%; background:
+      radial-gradient(900px 300px at 12% -10%, rgba(183, 140, 255, 0.12), transparent 70%),
+      radial-gradient(900px 300px at 92% -10%, rgba(242, 162, 75, 0.1), transparent 70%), var(--bg); }
+
+  /* ── Cabeçalho ── */
+  .top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 18px 10px; border-bottom: 1px solid var(--line); }
+  .brand { min-width: 0; margin-right: auto; }
+  .brand h1 { margin: 0; font: 700 21px/1.1 var(--serif); letter-spacing: 0.01em; }
+  .brand p { margin: 2px 0 0; font-size: 12px; color: var(--mut); }
+  .tabs { display: flex; gap: 4px; padding: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: 11px; }
+  .tab { padding: 6px 13px; background: none; border: 0; border-radius: 8px; font-weight: 600; font-size: 13px; color: var(--mut); transition: background .15s, color .15s; }
+  .tab:hover { color: var(--ink); }
+  .tab.on { background: var(--panel2); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+  .tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .search { width: 190px; padding: 7px 11px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; color: var(--ink); font: inherit; font-size: 13px; outline: none; }
+  .search:focus { border-color: var(--g); }
+  .search::placeholder { color: var(--mut); }
+  .chips { display: flex; gap: 5px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--soft); transition: border-color .15s, background .15s; }
+  .chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--mut)); }
+  .chip:hover { border-color: var(--c, var(--mut)); }
+  .chip.on { background: color-mix(in srgb, var(--c, var(--mut)) 18%, var(--panel)); border-color: var(--c, var(--mut)); color: var(--ink); }
+  .who { display: none; align-items: center; gap: 6px; padding: 4px 6px 4px 11px; background: color-mix(in srgb, var(--warn) 14%, var(--panel)); border: 1px solid var(--warn); border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .who.on { display: inline-flex; }
+  .who button { width: 20px; height: 20px; padding: 0; line-height: 1; background: rgba(255,255,255,.1); border: 0; border-radius: 50%; }
+
+  /* ── Linha do tempo ── */
+  .view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .view[hidden] { display: none; }
+  .tl { position: relative; flex: 0 0 auto; overflow-x: auto; overflow-y: hidden; border-bottom: 1px solid var(--line); cursor: grab; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  .tl.drag { cursor: grabbing; user-select: none; }
+  .tl-inner { position: relative; }
+  .arc { position: absolute; top: 8px; height: 28px; display: flex; align-items: center; gap: 7px; padding: 0 11px; overflow: hidden; white-space: nowrap; background: color-mix(in srgb, var(--c) 14%, transparent); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); border-radius: 9px; font-size: 12px; font-weight: 700; color: var(--ink); transition: background .15s; }
+  .arc:hover, .arc.on { background: color-mix(in srgb, var(--c) 28%, transparent); }
+  .arc b { font-family: var(--serif); color: var(--c); }
+  .arc small { font-weight: 500; color: var(--soft); }
+  .lane { position: absolute; left: 0; right: 0; }
+  .lane::before { content: ''; position: absolute; inset: 6px 0; background: color-mix(in srgb, var(--c) 4%, transparent); border-top: 1px dashed color-mix(in srgb, var(--c) 18%, transparent); }
+  .lane-label { position: sticky; left: 10px; display: inline-flex; align-items: center; gap: 6px; margin: 8px 0 0 10px; padding: 3px 10px; background: color-mix(in srgb, var(--c) 20%, var(--bg)); border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--ink); z-index: 4; }
+  .lane-label small { font-weight: 500; color: var(--soft); letter-spacing: 0; }
+  svg.lines { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+  .cap { position: absolute; transform: translateX(-50%); font-size: 11px; font-style: italic; color: var(--mut); white-space: nowrap; z-index: 2; pointer-events: none; }
+
+  .node { position: absolute; width: 96px; margin-left: -48px; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 0; background: none; border: 0; z-index: 3; transition: opacity .2s, transform .2s; }
+  .node .dot { position: relative; display: grid; place-items: center; width: 36px; height: 36px; background: var(--bg); border: 2px solid var(--c); border-radius: 50%; font: 700 14px var(--serif); color: var(--ink); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 14%, transparent); transition: transform .18s, box-shadow .18s, background .18s; }
+  .node:hover .dot { transform: scale(1.12); background: color-mix(in srgb, var(--c) 22%, var(--bg)); }
+  .node.on .dot { background: var(--c); color: #0b0d14; transform: scale(1.22); box-shadow: 0 0 0 5px color-mix(in srgb, var(--c) 30%, transparent), 0 0 24px color-mix(in srgb, var(--c) 55%, transparent); }
+  .node .name { max-width: 94px; font-size: 11px; font-weight: 600; line-height: 1.2; text-align: center; color: var(--soft); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .node.on .name { color: var(--ink); }
+  .node.lost .dot { border-style: dashed; border-color: var(--lost); }
+  .node.lost .dot::after { content: '?'; position: absolute; top: -9px; right: -9px; display: grid; place-items: center; width: 17px; height: 17px; background: var(--lost); border-radius: 50%; font: 800 11px var(--sans); color: #200a0e; }
+  .node.dim { opacity: 0.2; }
+  .node .when { position: absolute; top: -17px; font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--mut); white-space: nowrap; }
+  .hint { padding: 5px 18px 7px; font-size: 11px; color: var(--mut); }
+
+  /* ── Detalhe ── */
+  .detail { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 18px 22px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  .dhead { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+  .big { flex: none; display: grid; place-items: center; width: 54px; height: 54px; border: 2px solid var(--c); border-radius: 16px; background: color-mix(in srgb, var(--c) 16%, var(--panel)); font: 700 25px var(--serif); }
+  .dtitle { min-width: 0; margin-right: auto; }
+  .dtitle h2 { margin: 0; font: 700 23px/1.15 var(--serif); }
+  .dtitle h2 em { font-style: normal; color: var(--mut); font-weight: 500; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .tag { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; background: color-mix(in srgb, var(--c, var(--mut)) 16%, var(--panel)); border: 1px solid color-mix(in srgb, var(--c, var(--mut)) 55%, transparent); border-radius: 999px; font-size: 11px; font-weight: 700; color: var(--ink); }
+  .tag.plain { --c: var(--mut); font-weight: 600; color: var(--soft); }
+  .nav { display: flex; gap: 6px; }
+  .nav button { width: 34px; height: 34px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; font-size: 16px; }
+  .nav button:hover:not(:disabled) { border-color: var(--c); }
+  .nav button:disabled { opacity: .3; cursor: default; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 22px; }
+  @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } .search { width: 140px; } }
+  h3 { margin: 0 0 8px; font: 700 11px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--mut); }
+  .events { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  .events li { position: relative; padding: 9px 12px 9px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 11px; color: var(--soft); }
+  .events li::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; background: var(--c); border-radius: 0 3px 3px 0; }
+  .side { display: grid; gap: 16px; align-content: start; }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill { padding: 3px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; font-size: 12px; color: var(--soft); }
+  button.pill:hover { border-color: var(--warn); color: var(--ink); }
+  button.pill.on { background: color-mix(in srgb, var(--warn) 18%, var(--panel)); border-color: var(--warn); color: var(--ink); }
+  .callout { padding: 9px 12px; border: 1px solid color-mix(in srgb, var(--k) 55%, transparent); border-left-width: 4px; border-radius: 10px; background: color-mix(in srgb, var(--k) 10%, var(--panel)); color: var(--soft); font-size: 13px; }
+  .callout b { color: var(--ink); }
+  .callout.warn { --k: var(--warn); } .callout.lost { --k: var(--lost); } .callout.info { --k: var(--j); }
+  .arcsum { padding: 12px 14px; background: color-mix(in srgb, var(--c) 10%, var(--panel)); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); border-radius: 12px; color: var(--soft); }
+  .eplist { display: grid; gap: 6px; margin-top: 12px; }
+  .eplist button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  .eplist button:hover { border-color: var(--c); }
+  .eplist b { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid var(--c); border-radius: 50%; font: 700 12px var(--serif); }
+  .eplist span { color: var(--soft); }
+
+  /* ── Notas ── */
+  .notes { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 18px 26px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  .notes section { max-width: 940px; margin: 0 auto 26px; }
+  .notes h2 { margin: 0 0 10px; font: 700 19px var(--serif); }
+  .notes p { margin: 0 0 8px; color: var(--soft); }
+  .notes ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; }
+  .notes li { padding: 8px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; color: var(--soft); }
+  .notes li b { color: var(--ink); }
+  .twocol { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 7px; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 13px; }
+  th, td { padding: 7px 11px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+  th { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--mut); background: var(--panel2); }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { font: 700 14px var(--serif); width: 38px; color: var(--ink); }
+  td { color: var(--soft); }
+  tr.clk { cursor: pointer; } tr.clk:hover td { background: var(--panel2); }
+  .bar { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--c); }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <h1>Altherium</h1>
+      <p>Linha do tempo da campanha · episódios 1 a 22 · notas da Bruna</p>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab on" data-tab="tl" role="tab">Linha do tempo</button>
+      <button class="tab" data-tab="notes" role="tab">Notas e dúvidas</button>
+    </nav>
+    <div class="tools" id="tools">
+      <input class="search" id="q" type="search" placeholder="Buscar nome, lugar, evento…" aria-label="Buscar">
+      <div class="chips" id="chips"></div>
+      <span class="who" id="who"></span>
+    </div>
+  </header>
+
+  <section class="view" id="v-tl">
+    <div class="tl" id="tl"><div class="tl-inner" id="inner"></div></div>
+    <div class="hint">Clique num episódio para ver o que aconteceu. Arraste a linha para os lados. Setas do teclado trocam de episódio.</div>
+    <div class="detail" id="detail"></div>
+  </section>
+  <section class="view notes" id="v-notes" hidden></section>
+</div>
+
+<script>
+/* ────────────────────────────────────────────────────────
+   Dados. Fonte: as anotações da Bruna (22 episódios). Os nomes aparecem na forma mais usada nas notas;
+   as variações de grafia estão na aba "Notas e dúvidas". Trilhas: g = Garotas, t = Tropa, j = grupo junto.
+   ──────────────────────────────────────────────────────── */
+var LANES = {
+  g: { name: 'Garotas', sub: 'Kareena e Cora', color: '#b78cff' },
+  j: { name: 'Juntos', sub: 'o grupo reunido', color: '#5fd9c1' },
+  t: { name: 'Tropa', sub: 'Gutris, Gunnar, Leona, Kael…', color: '#f2a24b' }
+};
+var ARCS = [
+  { id: 'skaldheim', name: 'Skaldheim', from: 1, to: 4, color: '#7cc4ff',
+    text: 'Nos eps. 1 a 5 o grupo todo está junto, Kareena e Cora inclusive. Os personagens jogadores são Kareena (a narradora das notas), Leona, Gutris, Gunnar, Kael e a garota-lobo sem nome, que só ganha o nome Cora no ep. 3.' },
+  { id: 'travessia', name: 'Travessia e separação', from: 5, to: 9, color: '#ff8fb1',
+    text: 'O grupo embarca para o sul e se divide em duas trilhas que correm ao mesmo tempo. As garotas viajam por terra, por cerca de três meses, até Torvalenn (ep. 9). A tropa fica cerca de seis meses perdida no mar (eps. 7 e 13).' },
+  { id: 'torvalenn', name: 'Torvalenn e Saltmore', from: 10, to: 14, color: '#c9a6ff',
+    text: 'As garotas chegam a Torvalenn e passam de escravas a hóspedes do imperador, enquanto a tropa desembarca em Saltmore. As garotas servem no conselho, vão ao calabouço e fogem pelos túneis.' },
+  { id: 'eryndor', name: 'Eryndor e a biblioteca', from: 15, to: 19, color: '#ffb36b',
+    text: 'A luta contra o Kraf deixa o Gutris paraplégico e, na mesma noite, as duas trilhas se tocam por um sonho compartilhado através do diário da Kareena. As garotas acham o portão de Eryndor e depois investigam a biblioteca.' },
+  { id: 'sul', name: 'Reencontro no sul', from: 20, to: 22, color: '#6fe0a8',
+    text: 'Os três episódios têm data de sessão (17 out, 31 out e 07 nov). Cada um começa durante o final do anterior, contado de outro ponto de vista.' }
+];
+
+var EPS = [
+ { n: 1, t: 'Skaldheim', lanes: ['j'], trail: 'Grupo reunido',
+   places: ['Ruínas de Skaldheim', 'Lago Nyph (flashback)', 'Salão do conselho'],
+   who: ['Leona', 'Kareena', 'Kael', 'Gutris', 'Gunnar', 'Cora', 'Asmund', 'Halvar Morne', 'Olaf Skaldrof', 'Hati', 'Skal'],
+   ev: ['O rei Asmund manda o grupo atrás de um exilado, Caulc, que destrói as ruínas.',
+        'Nas ruínas acham dois draugrs, um deles com as roupas do Flipick.',
+        'Encontram garras enormes e um dente podre igual ao do Gutris.',
+        'O garoto Olaf, de uns 5 anos, viu dois homens com runas controlando um lobo gigante.',
+        'No conselho: o frio piora, e Asmund propõe que o segundo filho de cada clã vá a Torvalenn negociar terras, com o grupo como guardião.',
+        'O clã Ulfgar vai invadir um vilarejo.'] },
+ { n: 2, t: 'O Lobo', lanes: ['j'], trail: 'Grupo reunido',
+   places: ['Vilarejo invadido', 'Casa de Gutris e Gunnar', 'Floresta das Sombras'],
+   who: ['Hirsa', 'Freya Ulfgar', 'Kael', 'Pinvald', 'Mordren', 'Gutris', 'Gunnar', 'Hati', 'Skoll'],
+   ev: ['Um barco-dragão ataca o vilarejo.',
+        'Hirsa examina o Hati.',
+        'Freya beija o Kael e quer matar o Skoll.',
+        'Pinvald pede ajuda para recuperar a tagelharpa, levada por um corvo branco.',
+        'Mordren, exilado que “viu a morte”, conta da praga de 85 anos atrás e prevê visões para os gêmeos.',
+        'Skoll, um lobo de 10 m com olhos vermelhos, aparece e a luta começa.'] },
+ { n: 3, t: 'O Corvo', lanes: ['j'], trail: 'Grupo reunido',
+   places: ['Campo de batalha', 'Casa dos gêmeos', 'Clã dos mercadores (rumo a leste)'],
+   who: ['Cora', 'Kael', 'Gunnar', 'Gutris', 'Kareena', 'Hrafn', 'Calif', 'Frida', 'Mikkel', 'Skoll'],
+   ev: ['O Skoll perde uma pata e os dois olhos. Arrancam o braço direito do Kael.',
+        'Cora mata o Skoll.',
+        'Gutris tem uma visão: um corvo humanoide mata o Gunnar.',
+        'Chega o Hrafn, nascido em Svarland, nas terras de Eldmire, como os gêmeos.',
+        'Gunnar delira com “Valraven” e “Téron”.',
+        'A garota-lobo sem nome recebe o nome Cora.',
+        'Frida dá a sua aljava à Kareena.',
+        'Os mercadores são capturados a leste.'],
+   notes: [['info', 'O carimbo de data (01 out) vem depois dos eps. 4 a 6, mas o conteúdo continua o ep. 2.']] },
+ { n: 4, t: 'Ser Skald', lanes: ['j'], trail: 'Grupo reunido',
+   places: ['Mercado de Skaldheim', 'Casa dos gêmeos', 'Salão da reunião dos clãs'],
+   who: ['Brynjar', 'Helga', 'Gunnar', 'Gutris', 'Asmund', 'Einar Ulfgard', 'Livi Bjarn'],
+   ev: ['Vendem os restos do Skoll (5.500, mais um olho).',
+        'Helga diz que os gêmeos nasceram de uma maldição e que “Theron II Kaldren, o fantasma” é o nome que o Gunnar repete.',
+        'Gunnar sai de um labirinto onde enfrentou o Valhrafn.',
+        'Einar quer matar o Gutris.',
+        'Asmund confirma o plano de paz: os segundos filhos negociam com o rei Zalvros, e o grupo os guarda.',
+        'Partida de Orlog, com ganho total de +3.400 hacksilvers.'] },
+ { n: 5, t: 'Perda', lanes: ['j'], trail: 'Grupo reunido · o grupo se divide',
+   places: ['Celeiro do clã Skaldrof (flashback)', 'Navio', 'Mar Rubro'],
+   who: ['Leona', 'Helga', 'York (a rena)', 'Livi', 'Pinvald', 'Einar', 'Gunnar', 'Gutris', 'Kareena', 'Cora', 'Magnis', 'Jormungandr'],
+   ev: ['Flashback: a rena York, melhor amiga da Leona, morre, e a Helga ensina o rito skald de queimar o corpo com a arma.',
+        'Uma semana depois de sair do porto, a Jormungandr ataca o navio.',
+        'Kareena anula as mortes de Kalif, Thore, Inga, Elara e Einar.',
+        'Gunnar tem uma visão: um príncipe e uma runaskin ruiva grávida que afunda o navio com uma runa.',
+        'A serpente engole a Kareena e a Cora. É aqui que o grupo se divide.',
+        'Magnis sai do mar de dentro dela.'],
+   notes: [['info', 'O episódio começa com um flashback (a rena York). A partir daqui, “Tropa” quer dizer “sem as garotas”.']] },
+ { n: 6, t: 'O Mercenário', lanes: ['g'], trail: 'Garotas',
+   places: ['Dentro da serpente', 'Praia', 'Acampamento', 'Saltmore', 'Estrada do Peregrino'],
+   who: ['Kareena', 'Cora', 'Homem sem nome (dentro da serpente)', 'Alistar', 'Rei Asrael de Emberfield'],
+   ev: ['A visão do Gunnar era o príncipe Lior e a esposa.',
+        'Dentro da cobra, um homem morrendo crava a lança da Cora na carne, e a serpente vomita as duas.',
+        'Alistar as compra por 50 mil de um pescador, algemadas, para revender em Crausent (Crows End) por mais de 100 mil.',
+        'Os cavalos são Âmbar, Ferrugem e Eclipse.',
+        'Alistar fala do rei Aurick IV e de Asmund.',
+        'A estrada do Peregrino passa por Oakendale, Leafwood, Highstone, Greyhold e Torvalenn.'] },
+ { n: 7, t: 'Cadê as garotas?', lanes: ['t'], trail: 'Tropa (no navio)',
+   places: ['Navio', 'Mar aberto', 'Costa de Saltmore'],
+   who: ['Magnis', 'Kael', 'Einar', 'Mordren', 'Leona', 'Gunnar', 'Gutris', 'Kalif', 'Pinvald', 'Soren', 'Rhaevor (em sonho)'],
+   ev: ['Magnis conta que passou semanas dentro da cobra.',
+        'Kael dá uma cabeçada no Einar.',
+        'Mordren localiza as garotas por runa: não estão na serpente nem mortas.',
+        'Gunnar sonha que está no palácio de Torvalenn e fala com um garoto loiro (o Rhaevor), que diz que as garotas foram achadas em Crows End, estão no palácio, “estranhas”, e que “meses” já passaram.',
+        'Perdidos, usam o sol para achar o norte. Passam duas estações no mar.',
+        'Chegam a Saltmore.'],
+   par: 'Corre ao mesmo tempo que a trilha das garotas (eps. 6, 8 e 9).',
+   notes: [['info', 'O fim (“chegaram em saltmore”) é o começo do ep. 13.']] },
+ { n: 8, t: 'A Jornada', lanes: ['g'], trail: 'Garotas',
+   places: ['Oakendale', 'Padaria Bragorim', 'Estrada', 'Crows End'],
+   who: ['Alistar', 'Kareena', 'Cora', 'Penelope Eldren', 'Dois centauros', 'Rei de Amberfield'],
+   ev: ['Penelope, hoje mestra da moeda, repreende o Alistar e avisa que há patrulhas atrás de runaskins.',
+        'Dois centauros atacam, e o Alistar morre e revive.',
+        'Em Crows End, o rei não quer as escravas, e o Alistar o convence a presenteá-las ao imperador.',
+        'O rei manda o neto junto, da idade delas.'] },
+ { n: 9, t: 'O Garoto', lanes: ['g'], trail: 'Garotas',
+   places: ['Estrada do Peregrino', 'Leafwood', 'Midfold', 'Torvalenn'],
+   who: ['Rhaevor', 'Alistar', 'Kareena', 'Cora', 'Atacantes noturnos', 'Guarda pálida'],
+   ev: ['Rhaevor conta a linhagem dos Kaldren e se revela runaskin.',
+        'Uma emboscada à noite faz o arco da Kareena mudar de forma.',
+        'Alistar se regenera de um tiro.',
+        'Compram um arco novo em Leafwood.',
+        'Em Torvalenn, a guarda pálida deixa todos passarem por causa do Rhaevor.',
+        'Três meses desde a partida.'] },
+ { n: 10, t: 'Entranhas de Torvalenn', lanes: ['g'], trail: 'Garotas',
+   places: ['Palácio de Torvalenn', 'Aposentos do Alvino', 'Jardim do palácio'],
+   who: ['Alistar Cronswell', 'Kareena', 'Cora', 'Rhaevor', 'Alvino', 'Godrick', 'Penelope', 'Lennard', 'Gunnar', 'Gutris', 'Outra escrava'],
+   ev: ['Chegam a Torvalenn, “o centro de tudo”. Os criados do palácio usam azul com detalhes em prata, e todos reverenciam o Rhaevor, futuro imperador. A Cora sente o lugar como o centro de todo o poder dela. O Alistar parece não pertencer ali.',
+        'As garotas se sentem perdidas e com medo diante de tanta grandiosidade. Entendem por que chamam o imperador de enviado dos deuses.',
+        'O Alistar diz para contarem a verdade à Penelope e entrega o arco à Kareena, para usar quando estiver pronta.',
+        'O mestre chanceler Alvino vem buscá-las. O Alistar as apresenta como presente do rei de Crows End ao imperador: escravas experientes de alto nível, que serviam o rei diretamente e nunca fizeram trabalho braçal. O Rhaevor pede para ir junto.',
+        'O Rhaevor conta que o tio não gosta dele, provavelmente porque ele não é um Kaldren, e que depois de perder todos os filhos o imperador ficou estranho e quase nunca sai dos aposentos. Pede que o avisem se o Lennard for chato com elas.',
+        'O mestre das sombras, Godrick, diz que os boatos chegaram antes delas. Explica que ajuda o imperador com as informações do reino e sabe o que se trama contra a majestade, e que dizem que é vidente. Afirma que elas queriam estar ali havia tempo e que tem a sensação de que “o corvo morreu”.',
+        'Nos aposentos do Alvino, a Cora aceita o vinho. Elas servirão os mestres e a majestade nas reuniões, o que inclui a princesa Thalia e o Rhaevor, e terão de aceitar e cumprir todo pedido. Receberão aulas de boas maneiras e etiqueta. “Mestre” é um título dado a quem foi nomeado pelo palácio de Dark Hollow, onde todos estudaram. Talvez haja reunião do conselho ainda hoje.',
+        'A Cora fica sem ar, e a Kareena a leva a um jardim enorme dentro do palácio.',
+        'O Gunnar aparece, doente. A Kareena diz que estão no jardim do palácio de Torvalenn e descreve o Alistar, em quem confia. O Gunnar conta que o Gutris não parou de pensar nela nem por um momento.',
+        'Terão aulas rigorosas todo dia. Para amanhã, devem ler e resumir dois contos de Altherium, um de um Kaldren (Edras II) e outro de um Vosmater.'],
+   par: 'As garotas chegam ao fim da jornada do ep. 9. A tropa continua perdida no mar (ep. 7).',
+   notes: [['warn', 'O Gunnar “aparece”, mas as notas não dizem como (provavelmente um sonho, como no ep. 7, que mostra o Gunnar sonhando com o palácio e o Rhaevor).'],
+           ['info', 'O texto termina com a palavra solta “hagren”, sem contexto.'],
+           ['info', 'O ep. 7 já mostra o Gunnar sonhando com o palácio de Torvalenn, e o ep. 10 dá a resposta às garotas.']] },
+ { n: 11, t: 'As Cavernas', lanes: ['g'], trail: 'Garotas',
+   places: ['Palácio de Torvalenn', 'Sala do conselho', 'Calabouço', 'Túneis sob a cidade'],
+   who: ['Rhaevor', 'Zalvros III', 'Godrick', 'Penelope', 'Alvino', 'Lennard', 'Kareena', 'Cora', 'Laurian', 'Thalia'],
+   ev: ['Rhaevor e a mãe preparam o aniversário dela.',
+        'Na reunião do conselho, as garotas servem vinho.',
+        'Zalvros quer procurar a “salvação dos Kaldren” em Skaldheim.',
+        'Godrick lembra que o Alistar entrou em Eryndor com o irmão do imperador e chama as garotas de “duas skalds”.',
+        'As duas vão para o calabouço.',
+        'Rhaevor, como rato azul, as solta e leva aos aposentos da mãe.',
+        'Aparece o nome Laurian.'],
+   notes: [['info', 'Confirmado pelo autor das notas: é este o ep. 11. O arquivo o trazia também no lugar do ep. 10, que era uma cópia.']] },
+ { n: 12, t: 'Relacionamentos', lanes: ['g'], trail: 'Garotas',
+   places: ['Túneis sob a cidade', 'Salão das Cinzas', 'Salão do aniversário'],
+   who: ['Laurian', 'Kareena', 'Cora', 'Rhaevor', 'Thalia', 'Zalvros III', 'Godrick'],
+   ev: ['Laurian vive nos túneis. Tem cartas de amor da Penelope, mapas e baralhos, e explica o que é um “pilar”: quem manipula sorte e azar.',
+        'Raízes atacam, e a Cora corta os dedos dele (o Laurian, pelo contexto).',
+        'Saem no Salão das Cinzas, onde estão enterrados os Kaldren.',
+        'Thalia e o imperador acolhem as garotas como convidadas até os skalds chegarem.',
+        'Aniversário da Thalia: Cora e Rhaevor dançam e se beijam.',
+        'Zalvros fala do filho Lior e do neto Olaf, que nunca conheceu.'] },
+ { n: 13, t: 'Saltmore', lanes: ['t'], trail: 'Tropa',
+   places: ['Costa de Saltmore', 'Vila dos pescadores', 'Estrada para Oakendale'],
+   who: ['Gunnar', 'Gutris', 'Leona', 'Pinvald', 'Magnis', 'Kalif', 'Sovnir', 'Frisquila', 'Einar', 'Mordren'],
+   ev: ['Depois de seis meses no mar, desembarcam.',
+        'O pescador Sovnir revela que o Alistar passou ali com as garotas.',
+        'Acham as coisas das garotas e deixam o pescador vivo.',
+        'Einar e Mordren ficam na vila.',
+        'Frisquila dá um cavalo, um mapa de atalho e conserta a espada da Leona.',
+        'O reino está dividido entre quem quer o Zalvros morto e quem quer o Rhaevor morto.',
+        'Leona beija o rosto do Gunnar.'],
+   par: 'Ocorre ao mesmo tempo que os eps. 12 e 14.' },
+ { n: 14, t: 'Penhasco', lanes: ['g'], trail: 'Garotas',
+   places: ['Jardins do palácio', 'Passeio por Torvalenn', 'Penhasco', 'Praça'],
+   who: ['Penelope', 'Kareena', 'Rhaevor', 'Alvino', 'Zalvros'],
+   ev: ['Dois dias depois da festa, a Penelope conta que a família a obriga a casar com o Rhaevor (15 ou 16 anos).',
+        'Kareena encontra o Rhaevor preso na forma de rato.',
+        'Ele vira um owlbear.',
+        'Ela cai duas vezes do penhasco, e ele pula atrás.',
+        'Alvino anuncia que o Rhaevor Tharion será o próximo imperador e que o casamento será em alguns meses.'] },
+ { n: 15, t: 'Conflitos', lanes: ['t'], trail: 'Tropa',
+   places: ['Oakendale (padaria Bragorim — suposição)'],
+   who: ['Kraf', 'Sprint', 'Gutris', 'Gunnar', 'Kael', 'Leona'],
+   ev: ['Luta contra o general Kraf, que luta sem armadura e sem armas.',
+        'Gunnar acerta 42 de dano, e o Gutris arranca o olho dele.',
+        'Kraf bate no peito, e o grupo perde equilíbrio e defesa.',
+        'Ele quebra o próprio braço, dá 60 de dano na cabeça do Gutris e quebra a coluna dele.',
+        'Gutris não sente mais as pernas.',
+        'Kraf sai dizendo que haverá um casamento “que unirá tudo”.'],
+   notes: [['warn', 'O arquivo traz este texto junto com o do ep. 16 (linhas 910–963). Aqui ficou só a luta contra o Kraf (linhas 910–931).'],
+           ['info', 'O local vem do recap do ep. 20; as notas do ep. 15 não dizem onde foi.']] },
+ { n: 16, t: 'O Diário', lanes: ['g', 't'], trail: 'Tropa + Garotas',
+   places: ['Cabana do Alistar', 'Cavernas sob Torvalenn', 'Portão de Eryndor'],
+   who: ['Alistar', 'Gunnar', 'Leona', 'Hati', 'Kareena', 'Rhaevor', 'Valhrafn'],
+   ev: ['Alistar reaparece, explica a política (Kaldren contra Tharion) e pede desculpas pelas garotas.',
+        'Avisa de um atentado no dia do casamento e de que o Godrick é traidor.',
+        'Promete um suporte de madeira para o Gutris.',
+        'Gunnar e Leona dormem com o diário e se projetam (projeção astral).',
+        'Kareena e Rhaevor acham um esqueleto real e o portão de Eryndor.',
+        'Valhrafn se revela: é o cadáver, Rhaen Kaldren, irmão do Zalvros.'],
+   notes: [['info', 'É a noite em que as duas trilhas se tocam: o diário da Kareena leva o Gunnar e a Leona a um sonho compartilhado com ela.'],
+           ['warn', 'Aqui ficou o resto do texto repetido no arquivo (linhas 933–963). O original do ep. 16 se perdeu.']] },
+ { n: 17, t: 'As Esferas', lanes: ['g'], trail: 'Garotas',
+   places: ['Cavernas', 'Portal de Eryndor', 'Poça d’água', 'Chafariz do jardim'],
+   who: ['Kareena', 'Cora', 'Laurian', 'Rhaevor', 'Lior III', 'Lyra Scarven'],
+   ev: ['Portal fechado, com quatro encaixes. Kareena tira uma esfera roxa.',
+        'Cora e Laurian sentem três outras esferas ligadas: terra rosa, terra vulcânica preta e um frio familiar.',
+        'Laurian conta que o Lior III levou as esferas e que a companheira dele, Lyra Scarven, as escondeu com uma runa.',
+        'As sagas passam a ser Degelo e Cinza.',
+        'Mergulham numa poça e saem no chafariz do jardim.',
+        'Cora beija o Rhaevor.'] },
+ { n: 18, t: 'Livros do Conhecimento', lanes: ['g'], trail: 'Garotas', date: '01 out',
+   places: ['Salão das Cinzas', 'Quarto do Rhaevor', 'Biblioteca'],
+   who: ['Laurian', 'Rhaevor', 'Thalia (mãe do Rhaevor)', 'Trai', 'Bibliotecário', 'Kareena', 'Cora', 'Aldarin Vesperal'],
+   ev: ['Acusam o Laurian de matar um guarda.',
+        'Trai, mestre da guerra, é achado nu no Salão das Cinzas depois de matar um dos próprios homens.',
+        'Na biblioteca acham dois livros do Aldarin Vesperal: “As Seis Crianças” e “O Imperador Podre”.',
+        'Kareena descobre que o registro dos exilados e o símbolo dela estão na seção proibida.'],
+   notes: [['info', 'O título está escrito “EPISODIO” no arquivo, sem acento. Existe e não foi pulado.']] },
+ { n: 19, t: 'Consequências', lanes: ['g'], trail: 'Garotas', date: '08 out',
+   places: ['Biblioteca', 'Seção secreta', 'Quarto do Rhaevor'],
+   who: ['Kareena', 'Cora', 'Rhaevor', 'Bibliotecário', 'Zalvros III', 'Godrick', 'Aurel', 'Corr'],
+   ev: ['Estudam a rotina do bibliotecário, e o Rhaevor rouba a chave.',
+        'Kareena entra na seção secreta e pega livros do Aldarin e um envelope com o símbolo dela.',
+        'Um urso gigante mata o bibliotecário. É o Rhaevor, que diz que foi sem querer.',
+        'O imperador manda as duas, com dois soldados, a uma vila no fim de Midfold, onde está a tropa.',
+        'O Rhaevor deve ficar.'] },
+ { n: 20, t: 'Confluência', lanes: ['j'], trail: 'Tropa, depois todos', date: '17 out',
+   places: ['Cabana do Alistar', 'Cidade com biblioteca e marceneiro', 'Estrada para Leafwood', 'Midfold'],
+   who: ['Alistar', 'Kael', 'Gutris', 'Gunnar', 'Leona', 'Frisquila', 'Mordren', 'Soren', 'Kareena', 'Cora', 'Rhaevor', 'Aurel', 'Corr'],
+   ev: ['Alistar tosse sangue, e as cicatrizes dele sangram.',
+        'Contam a ele de Eryndor. Ele explica que o Rhaen lhe deu a imortalidade e que ele próprio colocou uma esfera no portão.',
+        'O marceneiro faz um suporte de andar para o Gutris, por 4 mil.',
+        'Seguem para o sul, com abrigo em Eldmire para os outros.',
+        'Uma vila de bandidos aparece vazia, com espadas enferrujadas cravadas no chão.',
+        'Em Midfold, Gutris e Gunnar encontram um soldado.',
+        'Lado das garotas: o Rhaevor foge com elas como besouro e fica.',
+        'Reencontro. Leona beija o Gunnar, e o Rhaevor beija a Cora.',
+        'Kael tem um acesso de fúria e esmaga um coelho.'],
+   par: 'O reencontro acontece no fim do episódio.' },
+ { n: 21, t: 'Alinhamento', lanes: ['j'], trail: 'Todos', date: '31 out',
+   places: ['Acampamento em Midfold', 'Cachoeira'],
+   who: ['Kael', 'Cora', 'Kareena', 'Leona', 'Gutris', 'Rhaevor', 'Brout', 'Guardas'],
+   ev: ['Kael destrói árvores e deixa partículas vermelhas no ar.',
+        'Kareena se queima ao tocar nelas.',
+        'Brout, artesão de Brumavau que “inventou a colher”, fala de Stonevik.',
+        'Rhaevor tem um pesadelo com o bibliotecário.',
+        'Gutris tira um machado da cabeça de um soldado do rei Vaelor, que pedia ajuda.',
+        'A barraca cai em cima das garotas.'],
+   par: 'Começa durante o final do ep. 20.' },
+ { n: 22, t: '(sem título)', lanes: ['j'], trail: 'Todos', date: '07 nov', untitled: true,
+   places: ['Beira do rio', 'Midfold', 'Campo de batalha', 'Stonevik'],
+   who: ['Gutris', 'Leona', 'Kael', 'Gunnar', 'Alistar', 'Kareena', 'Cora', 'Rhaevor', 'Aurel', 'Korr', 'Dandrelis'],
+   ev: ['Enterram o soldado.',
+        'Gunnar conversa com o Kael, que pede para ser chamado só de “Kael”.',
+        'Alistar explica a guerra de Brumavau (Vaelor, ajudados por Corven Los Mater) contra Sandfall.',
+        'Cora e Rhaevor falam do casamento.',
+        'Acham um campo de batalha, um acampamento abandonado e uma pedra vermelha de 30 mil.',
+        'Kael e Aurel quase brigam, e a Kareena os acalma.',
+        'Aurel diz que o imperador exige a Cora no palácio.',
+        'Em Stonevik, Dandrelis pede que invadam um quarto em troca de hospedagem.',
+        'Chega uma carta selada do Asmund, que continua fechada.'],
+   par: 'Começa durante o final do ep. 21.',
+   notes: [['info', 'No arquivo o episódio não tem título nem acento. A data vem só do carimbo.']] }
+];
+
+var ACTION = {
+  1: 'Manter', 2: 'Manter', 3: 'Manter. O carimbo (01 out) vem depois dos eps. 4–6, mas o conteúdo continua o ep. 2', 4: 'Manter',
+  5: 'Manter. Começa com um flashback (o cervo York)', 6: 'Manter', 7: 'Manter. O fim (“chegaram em saltmore”) é o começo do ep. 13',
+  8: 'Manter', 9: 'Manter', 10: 'Trocar pelo texto novo (chegada a Torvalenn). O que estava no ep. 10 era cópia do ep. 11',
+  11: 'Manter o texto atual (linhas 731–759): conselho, calabouço e fuga até o Laurian',
+  12: 'Manter', 13: 'Manter. Ocorre ao mesmo tempo que os eps. 12 e 14', 14: 'Manter',
+  15: 'Ficar só com a luta contra o Kraf (linhas 910–931)', 16: 'Ficar com o resto do texto atual (linhas 933–963): Alistar, diário, projeção astral e Eryndor',
+  17: 'Manter', 18: 'Manter. Corrigir o título para “EPISÓDIO” com acento', 19: 'Manter',
+  20: 'Manter. O reencontro acontece no fim', 21: 'Manter. Começa durante o final do ep. 20', 22: 'Manter. Dar um título e acento. Começa durante o final do ep. 21'
+};
+
+var NOTES = {
+  achados: [
+    '<b>Os 22 episódios estão todos nas anotações da Bruna.</b> O arquivo tem 22 cabeçalhos, de 1 a 22, sem buraco na numeração.',
+    '<b>O episódio 18 existe.</b> Está escrito “EPISODIO 18 - LIVROS DO CONHECIMENTO”, sem acento (linha 1108). O 22 também está sem acento e sem título (linha 1457).',
+    '<b>O arquivo repetia o texto do ep. 11 no lugar do ep. 10.</b> “Entranhas de Torvalenn” (linhas 696–724) e “As Cavernas” (linhas 731–759) eram idênticos: conselho, masmorra, fuga com o Rhaevor, fim em “laurian”. O ep. 11 está correto. O texto verdadeiro do ep. 10 (chegada a Torvalenn, Alvino, Godrick, jardim e o Gunnar) foi enviado depois e já está aqui.',
+    '<b>Episódios 15 e 16 têm o mesmo texto.</b> “Conflitos” (linhas 910–963) e “O Diário” (linhas 970–1023) são idênticos: a luta contra o Kraf, a chegada do Alistar, o diário, a projeção astral e a descoberta de Eryndor.',
+    '<b>O carimbo do ep. 16 denuncia a cópia.</b> O ep. 16 tem data de 02 out (03:07), enquanto quase todos os outros iniciais têm 30 set ou 01 out. Parece duplicata gerada na importação, não sessão jogada de novo.',
+    '<b>O que falta de verdade</b> é o texto original do ep. 16 (“O Diário”). O arquivo traz duas cópias do 15, e nada mais.',
+    '<b>As datas dos eps. 1 a 17 não são datas de sessão confiáveis.</b> Parecem a hora em que cada nota foi criada ou editada: o ep. 3 aparece depois do 4, 5 e 6, e o 7 tem data de 10 nov. Só os eps. 18 a 22 têm data de sessão: 01 out, 08 out, 17 out, 31 out e 07 nov (o 22 só no carimbo).'
+  ],
+  contradicoes: [
+    '<b>Mestre da guerra:</b> “Caperus” no ep. 9, “Trai” nos eps. 18 e 19. O cargo é o mesmo, o nome não.',
+    '<b>Godrick:</b> “mestre das sombras” nos eps. 9 e 10, “mestre dos sussurros” no ep. 16 (fala do Alistar).',
+    '<b>Companheira do príncipe Lior III:</b> “Nira Scarven” (ep. 9) e “Lyra Scarven” (ep. 17).',
+    '<b>Quando o Lior foi embora:</b> “faz talvez 7 anos” (ep. 12, Zalvros) e “mais de quinze ou dezesseis anos” (ep. 17, Laurian).',
+    '<b>Lior II e Lior III:</b> no ep. 12 o Zalvros fala de um Lior II com a Thalia Tharion e do filho Lior (III) com o neto Olaf. A numeração dos dois se mistura nas notas.',
+    '<b>Thalia:</b> é a mãe do Rhaevor (eps. 11, 12, 14, 18), mas no ep. 12 o Zalvros fala de uma Thalia Tharion antepassada que não está no Salão das Cinzas. Pode ser a mesma pessoa ou duas.',
+    '<b>Rhaevor fica ou vai:</b> no ep. 19 o Zalvros diz que ele não sairá do palácio, e no ep. 20 ele aparece em Midfold. O ep. 20 explica: fugiu como besouro.',
+    '<b>Estação:</b> o ep. 18 diz “primavera, setembro/outubro”, e o ep. 7 já chama de primavera o momento em que as garotas estão em Torvalenn.'
+  ],
+  nomes: [
+    'Rhaevor · Haevor · Havor · Halvor', 'Rhaen · Reagen IV', 'Alrick IV · Alrik IV · Aurick IV', 'Temerus · Temeritus',
+    'Saltmore · Saltimore · Saltmeire', 'Emberfield · Amberfield', 'Crows End · Crausent · Crausend', 'Brumaval · Brumavau',
+    'Bryhast · Bryanrest · Brianhest', 'Svarland · Varland · Varlan', 'Eldmire · Eldmeire', 'Stonevik · Stonevick',
+    'Jormungandr · Iormungander', 'Eryndor · Erindor', 'Valhrafn · Valraven · Valhafrn', 'Kraf · Kraft',
+    'Kael · Kaal · “Karol” (ep. 7, suposição: é o Kael)', 'Aurel · Laurel / Corr · Korr (os dois guardas)', 'Brout · Braut'
+  ],
+  lacunas: [
+    'O texto original do ep. 16 não está no arquivo.',
+    'No ep. 10 não está dito como o Gunnar aparece às garotas, e o texto termina com a palavra solta “hagren”.',
+    'Não há episódio entre a saída da tropa da vila dos pescadores (ep. 13) e a luta contra o Kraf (ep. 15).',
+    'O ep. 22 termina com uma carta selada do Asmund ainda fechada.',
+    'Os eps. 18 e 19 têm trechos soltos sem contexto: “O CERTEIRO — Cora: Alrik I Kaldren” e “CINZA — Rhaevor: Melina” (ep. 19, linhas 1251–1255). Parecem respostas de uma pergunta que não está anotada.',
+    'Ep. 18: “ele volta em forma de corvo… ele realmente consegue virar pessoas” não diz de quem se fala, se do Rhaevor ou do Trai.'
+  ],
+  suposicoes: [
+    '<b>Ep. 10:</b> o título “Entranhas de Torvalenn” foi mantido por servir à chegada ao palácio. O ep. 11 mantém “As Cavernas”, que combina com a fuga pelos túneis.',
+    '<b>Eps. 15 e 16:</b> o texto foi dividido em duas partes, a luta (linhas 910–931) para o 15 e o resto para o 16. O título “O Diário” combina com a segunda parte.',
+    '<b>Kraf:</b> a luta aconteceu em Oakendale, na padaria Bragorim, porque o recap do ep. 20 diz isso. As notas do ep. 15 não dizem o local.',
+    '<b>Garota-lobo, “a sem nome” e Cora:</b> são a mesma personagem.',
+    '<b>Narradora:</b> as notas são escritas como a Kareena (“eu”), inclusive nos trechos da tropa. A Leona aparece em terceira pessoa.',
+    '<b>Olaf:</b> o Olaf Skaldrof do ep. 1 (cerca de 5 anos, cheio de runas) pode ser o Olaf Kaldren, neto do imperador e filho do Lior III. Os dois são descritos como crianças pequenas na mesma época. Não há confirmação nas notas.',
+    '<b>Trilhas:</b> “Tropa” e “Garotas” são rótulos de organização. As duas trilhas correm em paralelo e se juntam no ep. 20.',
+    '<b>Ordem:</b> a numeração de 1 a 22 é a ordem narrativa. Os carimbos de data dos eps. 1 a 17 não servem para ordenar.',
+    '<b>Resumo:</b> tudo vem só do arquivo de notas da Bruna. O livro de regras não foi consultado.'
+  ]
+};
+
+/* ────────────────────────────────────────────────────────
+   Estado e utilidades
+   ──────────────────────────────────────────────────────── */
+var $ = function (s) { return document.querySelector(s); };
+var COL = 104, PAD = 66, LH = 100, TOP = 48;
+var LANE_ORDER = ['g', 'j', 't'];
+var state = { ep: 1, arc: null, lane: 'all', person: null, q: '' };
+
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+function arcOf(n) { return ARCS.filter(function (a) { return n >= a.from && n <= a.to; })[0]; }
+function laneColor(ep) { return LANES[ep.lanes.length > 1 ? 'j' : ep.lanes[0]].color; }
+function base(name) { return name.replace(/\s*\(.*\)\s*$/, ''); }
+function cx(n) { return PAD + (n - 1) * COL; }
+function laneY(l) { return TOP + LANE_ORDER.indexOf(l) * LH + 44; }
+
+function matches(ep) {
+  if (state.lane !== 'all' && ep.lanes.indexOf(state.lane) < 0) return false;
+  if (state.person && !ep.who.some(function (w) { return base(w) === state.person; })) return false;
+  if (state.q) {
+    var hay = norm([ep.t, ep.trail, ep.places.join(' '), ep.who.join(' '), ep.ev.join(' ')].join(' '));
+    if (hay.indexOf(norm(state.q)) < 0) return false;
+  }
+  return true;
+}
+
+/* ── Linha do tempo ── */
+function buildTimeline() {
+  var W = PAD * 2 + COL * (EPS.length - 1), H = TOP + LH * 3 + 12, h = '';
+  // faixas dos arcos
+  ARCS.forEach(function (a) {
+    h += '<button class="arc" data-arc="' + a.id + '" style="--c:' + a.color + ';left:' + (cx(a.from) - COL / 2 + 4) + 'px;width:' + ((a.to - a.from + 1) * COL - 8) + 'px">' +
+         '<b>' + (ARCS.indexOf(a) + 1) + '</b> ' + esc(a.name) + ' <small>eps. ' + a.from + '–' + a.to + '</small></button>';
+  });
+  // raias
+  LANE_ORDER.forEach(function (l) {
+    var L = LANES[l];
+    h += '<div class="lane" style="--c:' + L.color + ';top:' + (TOP + LANE_ORDER.indexOf(l) * LH) + 'px;height:' + LH + 'px"><span class="lane-label">' + L.name + ' <small>' + L.sub + '</small></span></div>';
+  });
+  // linhas (SVG)
+  var yg = laneY('g'), yj = laneY('j'), yt = laneY('t');
+  function curve(x1, y1, x2, y2) { var d = (x2 - x1) * 0.55; return 'M' + x1 + ' ' + y1 + ' C' + (x1 + d) + ' ' + y1 + ',' + (x2 - d) + ' ' + y2 + ',' + x2 + ' ' + y2; }
+  var s = '<svg class="lines" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">';
+  function path(d, c, dash, w) { s += '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + (w || 3) + '" stroke-linecap="round"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + ' opacity="0.8"/>'; }
+  path('M' + cx(1) + ' ' + yj + ' H' + cx(5), LANES.j.color);
+  path(curve(cx(5), yj, cx(6), yg), LANES.g.color);
+  path('M' + cx(6) + ' ' + yg + ' H' + cx(19), LANES.g.color);
+  path('M' + cx(19) + ' ' + yg + ' H' + (cx(20) - 70) + ' C' + (cx(20) - 24) + ' ' + yg + ',' + (cx(20) - 30) + ' ' + yj + ',' + cx(20) + ' ' + yj, LANES.g.color);
+  path(curve(cx(5), yj, cx(7), yt), LANES.t.color);
+  path('M' + cx(7) + ' ' + yt + ' H' + cx(16), LANES.t.color);
+  path('M' + cx(16) + ' ' + yt + ' H' + (cx(20) - 70) + ' C' + (cx(20) - 24) + ' ' + yt + ',' + (cx(20) - 30) + ' ' + yj + ',' + cx(20) + ' ' + yj, LANES.t.color);
+  path('M' + cx(20) + ' ' + yj + ' H' + cx(22), LANES.j.color);
+  path('M' + cx(16) + ' ' + yg + ' V' + yt, '#ffd98a', '2 7', 2.5); // o diário liga as duas trilhas
+  s += '</svg>';
+  h = s + h;
+  // legendas sobre as linhas
+  h += '<span class="cap" style="left:' + ((cx(6) + cx(9)) / 2) + 'px;top:' + (TOP + 10) + 'px">por terra · cerca de 3 meses até Torvalenn</span>';
+  h += '<span class="cap" style="left:' + ((cx(8) + cx(11)) / 2) + 'px;top:' + (TOP + 2 * LH + 10) + 'px">à deriva no mar · cerca de 6 meses</span>';
+  h += '<span class="cap" style="left:' + cx(16) + 'px;top:' + (yj - 8) + 'px;transform:translateX(10px)">o diário liga as trilhas</span>';
+  // nós
+  EPS.forEach(function (ep) {
+    ep.lanes.forEach(function (l) {
+      var c = LANES[ep.lanes.length > 1 ? 'j' : l].color;
+      if (ep.lanes.length > 1) c = LANES[l].color;
+      h += '<button class="node' + (ep.lost ? ' lost' : '') + '" data-ep="' + ep.n + '" style="--c:' + c + ';left:' + cx(ep.n) + 'px;top:' + (laneY(l) - 20) + 'px" aria-label="Episódio ' + ep.n + ': ' + esc(ep.t) + '">' +
+           (ep.date ? '<span class="when">' + ep.date + '</span>' : '') + '<span class="dot">' + ep.n + '</span><span class="name">' + esc(ep.t) + '</span></button>';
+    });
+  });
+  var inner = $('#inner');
+  inner.style.width = W + 'px'; inner.style.height = H + 'px';
+  inner.innerHTML = h;
+  $('#tl').style.height = (H + 4) + 'px';
+}
+
+function paintTimeline() {
+  document.querySelectorAll('.node').forEach(function (b) {
+    var ep = EPS[+b.dataset.ep - 1];
+    b.classList.toggle('on', !state.arc && ep.n === state.ep);
+    b.classList.toggle('dim', !matches(ep));
+  });
+  document.querySelectorAll('.arc').forEach(function (b) { b.classList.toggle('on', b.dataset.arc === state.arc); });
+}
+
+/* ── Painel de detalhe ── */
+function renderDetail() {
+  var d = $('#detail'), h = '';
+  if (state.arc) {
+    var a = ARCS.filter(function (x) { return x.id === state.arc; })[0];
+    h += '<div class="dhead"><div class="big" style="--c:' + a.color + '">' + (ARCS.indexOf(a) + 1) + '</div><div class="dtitle"><h2>' + esc(a.name) + '</h2><div class="meta"><span class="tag plain">episódios ' + a.from + ' a ' + a.to + '</span></div></div></div>';
+    h += '<div class="arcsum" style="--c:' + a.color + '">' + esc(a.text) + '</div><div class="eplist">';
+    EPS.filter(function (e) { return e.n >= a.from && e.n <= a.to; }).forEach(function (e) {
+      h += '<button data-ep="' + e.n + '" style="--c:' + laneColor(e) + '"><b>' + e.n + '</b><strong>' + esc(e.t) + '</strong><span>' + esc(e.trail) + (e.date ? ' · sessão de ' + e.date : '') + '</span></button>';
+    });
+    d.innerHTML = h + '</div>'; return;
+  }
+  var ep = EPS[state.ep - 1], arc = arcOf(ep.n), col = laneColor(ep);
+  h += '<div class="dhead" style="--c:' + col + '"><div class="big">' + ep.n + '</div><div class="dtitle"><h2>' + esc(ep.t) + '</h2><div class="meta">';
+  ep.lanes.forEach(function (l) { h += '<span class="tag" style="--c:' + LANES[l].color + '">' + LANES[l].name + '</span>'; });
+  h += '<span class="tag plain">' + esc(ep.trail) + '</span>';
+  if (ep.date) h += '<span class="tag plain">Sessão de ' + ep.date + '</span>';
+  h += '<button class="tag plain" data-arc="' + arc.id + '" style="--c:' + arc.color + ';cursor:pointer">' + esc(arc.name) + '</button></div></div>';
+  h += '<div class="nav"><button data-step="-1" aria-label="Episódio anterior"' + (ep.n === 1 ? ' disabled' : '') + '>‹</button><button data-step="1" aria-label="Próximo episódio"' + (ep.n === EPS.length ? ' disabled' : '') + '>›</button></div></div>';
+  h += '<div class="cols" style="--c:' + col + '"><div>';
+  if (ep.notes) ep.notes.forEach(function (n) { h += '<div class="callout ' + n[0] + '" style="margin-bottom:10px">' + n[1] + '</div>'; });
+  if (ep.par) h += '<div class="callout info" style="margin-bottom:10px"><b>Em paralelo.</b> ' + esc(ep.par) + '</div>';
+  h += '<h3>O que aconteceu</h3>';
+  if (ep.ev.length) { h += '<ul class="events">'; ep.ev.forEach(function (t) { h += '<li>' + esc(t) + '</li>'; }); h += '</ul>'; }
+  else h += '<div class="callout lost">Sem acontecimentos: o texto deste episódio não existe no arquivo.</div>';
+  h += '</div><div class="side"><div><h3>Locais</h3><div class="pills">';
+  ep.places.forEach(function (p) { h += '<span class="pill">' + esc(p) + '</span>'; });
+  h += '</div></div><div><h3>Personagens <span style="letter-spacing:0;text-transform:none;font-weight:500">(clique para seguir um)</span></h3><div class="pills">';
+  if (!ep.who.length) h += '<span class="pill">a confirmar</span>';
+  ep.who.forEach(function (w) { var b = base(w); h += '<button class="pill' + (state.person === b ? ' on' : '') + '" data-who="' + esc(b) + '">' + esc(w) + '</button>'; });
+  h += '</div></div></div></div>';
+  d.innerHTML = h; d.scrollTop = 0;
+}
+
+function renderWho() {
+  var w = $('#who');
+  w.classList.toggle('on', !!state.person);
+  var n = state.person ? EPS.filter(matches).length : 0;
+  w.innerHTML = state.person ? 'Seguindo: ' + esc(state.person) + ' · ' + n + ' ep.' + ' <button aria-label="Parar de seguir">×</button>' : '';
+}
+
+function select(n, opts) {
+  state.ep = Math.max(1, Math.min(EPS.length, n)); state.arc = null;
+  renderDetail(); paintTimeline();
+  if (!opts || opts.scroll !== false) {
+    var tl = $('#tl'), want = cx(state.ep) - tl.clientWidth / 2;
+    tl.scrollTo({ left: Math.max(0, want), behavior: 'smooth' });
+  }
+}
+function selectArc(id) { state.arc = id; renderDetail(); paintTimeline(); }
+function refresh() { paintTimeline(); renderWho(); renderDetail(); }
+
+/* ── Notas ── */
+function buildNotes() {
+  function list(items) { return '<ul>' + items.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>'; }
+  var h = '<section><h2>O que o arquivo mostra</h2>' + list(NOTES.achados) + '</section>';
+  h += '<section><h2>Ordem proposta</h2><p>A numeração de 1 a 22 já está na ordem narrativa certa. A correção é separar o conteúdo dos dois pares duplicados e marcar a que trilha cada episódio pertence. Clique numa linha para abrir o episódio.</p><table><thead><tr><th>Ep.</th><th>Título</th><th>Trilha</th><th>Ação proposta</th></tr></thead><tbody>';
+  EPS.forEach(function (e) { h += '<tr class="clk" data-go="' + e.n + '"><td>' + e.n + '</td><td>' + esc(e.t) + '</td><td><span class="bar" style="--c:' + laneColor(e) + '"></span>' + esc(e.trail) + '</td><td>' + esc(ACTION[e.n]) + '</td></tr>'; });
+  h += '</tbody></table></section>';
+  h += '<section><h2>Contradições de fato</h2><p>Diferenças dentro das próprias anotações. Nada foi corrigido, só marcado.</p>' + list(NOTES.contradicoes) + '</section>';
+  h += '<section><h2>Nomes que variam</h2><p>Provavelmente erros de digitação.</p><div class="twocol">' + NOTES.nomes.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</div></section>';
+  h += '<section><h2>Lacunas</h2>' + list(NOTES.lacunas) + '</section>';
+  h += '<section><h2>Suposições</h2>' + list(NOTES.suposicoes) + '</section>';
+  $('#v-notes').innerHTML = h;
+}
+
+/* ── Chips de filtro ── */
+function buildChips() {
+  var h = '<button class="chip on" data-lane="all">Tudo</button>';
+  LANE_ORDER.slice().reverse().forEach(function (l) { h += '<button class="chip" data-lane="' + l + '" style="--c:' + LANES[l].color + '"><i></i>' + LANES[l].name + '</button>'; });
+  $('#chips').innerHTML = h;
+}
+
+/* ── Eventos ── */
+document.addEventListener('click', function (e) {
+  var t = e.target.closest('[data-ep],[data-arc],[data-step],[data-who],[data-lane],[data-tab],[data-go],#who button');
+  if (!t) return;
+  if (t.dataset.tab) { // abas
+    document.querySelectorAll('.tab').forEach(function (b) { b.classList.toggle('on', b === t); });
+    $('#v-tl').hidden = t.dataset.tab !== 'tl'; $('#v-notes').hidden = t.dataset.tab !== 'notes';
+    $('#tools').style.visibility = t.dataset.tab === 'tl' ? '' : 'hidden';
+    return;
+  }
+  if (t.dataset.go) { document.querySelector('[data-tab="tl"]').click(); select(+t.dataset.go); return; }
+  if (t.dataset.lane) {
+    state.lane = t.dataset.lane;
+    document.querySelectorAll('.chip').forEach(function (c) { c.classList.toggle('on', c === t); });
+    refresh(); return;
+  }
+  if (t.dataset.who) { state.person = state.person === t.dataset.who ? null : t.dataset.who; refresh(); return; }
+  if (t.closest('#who')) { state.person = null; refresh(); return; }
+  if (t.dataset.step) { select(state.ep + +t.dataset.step); return; }
+  if (t.dataset.arc) { selectArc(t.dataset.arc); return; }
+  if (t.dataset.ep) { if (dragged) return; select(+t.dataset.ep); }
+});
+$('#q').addEventListener('input', function (e) { state.q = e.target.value.trim(); refresh(); });
+document.addEventListener('keydown', function (e) {
+  if (e.target.tagName === 'INPUT') { if (e.key === 'Escape') { e.target.value = ''; state.q = ''; refresh(); } return; }
+  if (e.key === 'ArrowRight') select(state.ep + 1);
+  else if (e.key === 'ArrowLeft') select(state.ep - 1);
+  else if (e.key === 'Escape') { state.person = null; state.q = ''; $('#q').value = ''; refresh(); }
+});
+
+/* arrastar a linha do tempo */
+var dragged = false;
+(function () {
+  var tl = $('#tl'), down = false, sx = 0, sl = 0;
+  tl.addEventListener('pointerdown', function (e) { if (e.target.closest('.node,.arc')) { sx = e.clientX; sl = tl.scrollLeft; down = true; dragged = false; return; } down = true; dragged = false; sx = e.clientX; sl = tl.scrollLeft; });
+  window.addEventListener('pointermove', function (e) {
+    if (!down) return;
+    var dx = e.clientX - sx;
+    if (Math.abs(dx) > 5) { dragged = true; tl.classList.add('drag'); tl.scrollLeft = sl - dx; }
+  });
+  window.addEventListener('pointerup', function () { down = false; tl.classList.remove('drag'); setTimeout(function () { dragged = false; }, 0); });
+})();
+
+buildChips(); buildTimeline(); buildNotes(); select(1, { scroll: false });
+</script>
+</body>
+</html>
