@@ -822,6 +822,25 @@ function BoardCanvas({ campaign, board, tabs, full, setFull, enter }: CanvasProp
     return el ? { x: (el.clientWidth / 2 - v.tx) / v.zoom, y: (el.clientHeight / 2 - v.ty) / v.zoom } : { x: 0, y: 0 }
   }, [])
 
+  /** Arquivo de quadro pronto (.quadro.json, ou o texto dele colado): vira itens do quadro, com o canto no ponto dado. */
+  const importQuadro = useCallback((raw: string, at: Point | null): boolean => {
+    let list: BoardItem[]
+    try {
+      const j = JSON.parse(raw) as { vorterium?: string; itens?: unknown }
+      if (j.vorterium !== 'quadro' || !Array.isArray(j.itens)) return false
+      list = (j.itens as BoardItem[]).filter((i) => i && typeof i.id === 'string' && ['note', 'text', 'shape', 'frame', 'connector', 'timeline'].includes(i.kind)
+        && [i.x, i.y, i.w, i.h, i.z].every((n) => Number.isFinite(n)) && typeof i.data === 'object' && i.data !== null).slice(0, 2000)
+    } catch { return false }
+    if (!list.length) return false
+    const b = unionRect(list.filter((i) => i.kind !== 'connector').map(rectOf))
+    if (!b) return false
+    const to = at ?? viewCenter()
+    const offset = { x: to.x - b.x, y: to.y - b.y }
+    cloneItems(list, offset)
+    fitRect({ x: b.x + offset.x, y: b.y + offset.y, w: b.w, h: b.h })
+    return true
+  }, [cloneItems, fitRect, viewCenter])
+
   /** Põe um componente (página HTML) no quadro, no ponto dado (ou no meio da tela). */
   const addComponent = useCallback((title: string, html: string, at: Point | null) => {
     if (htmlBytes(html) > COMPONENT_MAX_BYTES) { flash('Esse HTML é grande demais para o quadro (o limite é 200 KB).'); return null }
@@ -1483,6 +1502,7 @@ function BoardCanvas({ campaign, board, tabs, full, setFull, enter }: CanvasProp
       const text = data.getData('text/plain')
       if (!text) return
       e.preventDefault()
+      if (text.startsWith('{"vorterium":"quadro"') && importQuadro(text, pointerWorld.current)) return
       if (text.startsWith(CLIP_PREFIX)) {
         try { pasteItems(JSON.parse(text.slice(CLIP_PREFIX.length)) as BoardItem[]) } catch { /* conteúdo estranho */ }
         return
@@ -1508,7 +1528,7 @@ function BoardCanvas({ campaign, board, tabs, full, setFull, enter }: CanvasProp
       document.removeEventListener('cut', onCut)
       document.removeEventListener('paste', onPaste)
     }
-  }, [blank, commit, deleteSelection, duplicate, fitAll, full, mapSelected, noteColor, pasteItems, redo, setSelection, setTool, startEdit, toClipboardText, tool, undo, uploadFiles, viewCenter, zoomAt, zoomSmooth])
+  }, [blank, commit, deleteSelection, duplicate, fitAll, full, importQuadro, mapSelected, noteColor, pasteItems, redo, setSelection, setTool, startEdit, toClipboardText, tool, undo, uploadFiles, viewCenter, zoomAt, zoomSmooth])
 
   // ── Desenho ───────────────────────────────────────────
 
@@ -1604,8 +1624,10 @@ function BoardCanvas({ campaign, board, tabs, full, setFull, enter }: CanvasProp
           e.preventDefault()
           const at = toWorld(e.clientX, e.clientY)
           const all = [...e.dataTransfer.files]
+          const boards = all.filter((f) => /\.quadro\.json$/i.test(f.name))
+          boards.forEach((f) => { void f.text().then((t) => { if (!importQuadro(t, at)) flash('Esse arquivo de quadro não pôde ser lido.') }) })
           const pages = all.filter((f) => /\.html?$/i.test(f.name))
-          const rest = all.filter((f) => !pages.includes(f))
+          const rest = all.filter((f) => !pages.includes(f) && !boards.includes(f))
           pages.forEach((f, i) => {
             void f.text().then((html) => addComponent(f.name.replace(/\.html?$/i, ''), html, { x: at.x + i * 40, y: at.y + i * 40 }))
           })
