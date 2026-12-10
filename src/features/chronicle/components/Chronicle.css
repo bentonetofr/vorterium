@@ -75,88 +75,90 @@
 .chron-wiki:hover { background: var(--bg-bright); }
 .chron-wiki small { color: var(--text-muted); }
 
-/* ── Cronos: linha do tempo horizontal ── */
+/* ── Cronos: linha do tempo horizontal ──
+   Só cores do tema (azul-noite e dourado do Vorterium), então acompanha o tema claro também. */
 .chron-h {
-  position: relative; width: 100%; height: clamp(520px, calc(100vh - 150px), 920px); min-width: 0; overflow: hidden; border-radius: var(--radius-xl); color: #fff;
+  position: relative; width: 100%; height: clamp(520px, calc(100vh - 150px), 920px); min-width: 0; overflow: hidden; border-radius: var(--radius-xl); color: var(--text-primary);
   background:
-    radial-gradient(55% 50% at 22% 20%, rgba(76, 120, 44, 0.5), transparent 72%),
-    radial-gradient(45% 40% at 90% 10%, rgba(64, 96, 32, 0.34), transparent 72%),
-    radial-gradient(60% 50% at 72% 98%, rgba(62, 104, 36, 0.42), transparent 72%),
-    radial-gradient(40% 36% at 4% 88%, rgba(44, 76, 28, 0.3), transparent 72%),
-    #11160f;
+    radial-gradient(55% 50% at 20% 18%, var(--accent-glow), transparent 72%),
+    radial-gradient(50% 45% at 92% 8%, var(--bg-elevated), transparent 72%),
+    radial-gradient(60% 50% at 70% 100%, var(--bg-elevated), transparent 72%),
+    var(--bg-base);
+  box-shadow: inset 0 0 0 1px var(--border-dim);
 }
 .chron-h--empty { height: auto; min-height: 460px; }
 .chron-h__world { position: absolute; inset: 0; }
 .chron-h__stage {
   position: absolute; inset: 0; overflow: hidden; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; outline: none;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1.3px); background-size: 26px 26px;
+  background-image: radial-gradient(var(--border-base) 1px, transparent 1.3px); background-size: 26px 26px;
 }
 .chron-h__stage.is-dragging { cursor: grabbing; }
-.chron-h__stage:focus-visible { box-shadow: inset 0 0 0 2px rgba(255, 193, 116, 0.6); }
+.chron-h__stage:focus-visible { box-shadow: inset 0 0 0 2px var(--accent-bright); }
 
-.chron-h__axis { position: absolute; left: 0; right: 0; height: 2px; margin-top: -1px; background: rgba(255, 255, 255, 0.55); pointer-events: none; }
-.chron-h__origin { position: absolute; left: 8px; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: #d5d9cf; pointer-events: none; }
+.chron-h__axis { position: absolute; left: 0; right: 0; height: 2px; margin-top: -1px; background: var(--border-bright); pointer-events: none; }
+.chron-h__origin { position: absolute; left: 8px; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--text-muted); pointer-events: none; }
 
 .chron-h__tick { position: absolute; width: 0; height: 0; pointer-events: none; }
-.chron-h__tick::before { content: ''; position: absolute; left: -0.5px; width: 1px; top: -7px; height: 14px; background: rgba(255, 255, 255, 0.5); }
-.chron-h__tick--month::before { top: -5px; height: 10px; background: rgba(255, 255, 255, 0.4); }
-.chron-h__tick--minor::before, .chron-h__tick--day::before { top: -3px; height: 6px; background: rgba(255, 255, 255, 0.28); }
-.chron-h__tick span { position: absolute; top: 18px; left: 0; transform: translateX(-50%); white-space: nowrap; font-size: 13px; color: rgba(255, 255, 255, 0.55); }
-.chron-h__tick--month span { font-size: 12px; color: rgba(255, 255, 255, 0.45); }
-.chron-h__tick--day span { top: 14px; font-size: 11px; color: rgba(255, 255, 255, 0.38); }
-.chron-h__tick.is-strong span { color: #fff; font-weight: 700; }
+.chron-h__tick::before { content: ''; position: absolute; left: -0.5px; width: 1px; top: -7px; height: 14px; background: var(--border-bright); }
+.chron-h__tick--month::before { top: -5px; height: 10px; }
+.chron-h__tick--minor::before, .chron-h__tick--day::before { top: -3px; height: 6px; background: var(--border-base); }
+.chron-h__tick span { position: absolute; top: 18px; left: 0; transform: translateX(-50%); white-space: nowrap; font-size: 13px; color: var(--text-muted); }
+.chron-h__tick--month span { font-size: 12px; }
+.chron-h__tick--day span { top: 14px; font-size: 11px; opacity: 0.8; }
+.chron-h__tick.is-strong span { color: var(--text-primary); font-weight: 700; }
 
 .chron-h__today { position: absolute; width: 0; height: 0; pointer-events: none; }
-.chron-h__today::before { content: ''; position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; transform: rotate(45deg); background: var(--accent-bright); box-shadow: 0 0 12px rgba(255, 193, 116, 0.6); }
+.chron-h__today::before { content: ''; position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; transform: rotate(45deg); background: var(--accent-bright); box-shadow: 0 0 12px var(--accent-glow); }
 .chron-h__today span { position: absolute; top: 40px; left: 0; transform: translateX(-50%); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-bright); }
 
 .chron-h__range { position: absolute; height: 6px; margin-top: -3px; border-radius: 3px; background: rgba(var(--cat), 0.6); pointer-events: none; }
 
 .chron-h__event { position: absolute; width: 0; height: 0; }
-.chron-h__stem { position: absolute; z-index: 1; left: -0.5px; width: 1px; background: rgba(255, 255, 255, 0.4); pointer-events: none; }
+.chron-h__stem { position: absolute; z-index: 1; left: -0.5px; width: 1px; background: var(--border-bright); pointer-events: none; }
 .chron-h__dot {
-  position: absolute; z-index: 3; left: -7px; top: -7px; width: 14px; height: 14px; padding: 0; border: 0; border-radius: 50%; background: #fff; cursor: pointer;
-  box-shadow: 0 0 0 3px rgba(var(--cat), 0.95), 0 2px 10px rgba(0, 0, 0, 0.45); transition: transform var(--transition-fast);
+  position: absolute; z-index: 3; left: -7px; top: -7px; width: 14px; height: 14px; padding: 0; border: 0; border-radius: 50%; background: var(--text-primary); cursor: pointer;
+  box-shadow: 0 0 0 3px rgba(var(--cat), 0.95), var(--shadow-sm); transition: transform var(--transition-fast);
 }
 .chron-h__dot:hover, .chron-h__event.is-selected .chron-h__dot { transform: scale(1.25); }
 .chron-h__dot:focus-visible, .chron-h__pill:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 2px; }
 .chron-h__pill {
   position: absolute; z-index: 2; left: 0; transform: translateX(-50%); height: 30px; padding: 0 14px; display: flex; align-items: center; justify-content: center; box-sizing: border-box;
-  font: inherit; font-size: 13px; font-weight: 600; color: #fff; background: rgba(18, 20, 16, 0.92); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 15px; cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); transition: border-color var(--transition-fast), background var(--transition-fast);
+  font: inherit; font-size: 13px; font-weight: 600; color: var(--text-primary); background: var(--bg-overlay); border: 1px solid var(--border-base); border-radius: 15px; cursor: pointer;
+  box-shadow: var(--shadow-md); transition: border-color var(--transition-fast), background var(--transition-fast);
 }
 .chron-h__pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chron-h__pill:hover { border-color: rgba(var(--cat), 0.9); }
-.chron-h__event.is-selected .chron-h__pill { border-color: rgb(var(--cat)); background: rgba(34, 38, 30, 0.96); }
+.chron-h__event.is-selected .chron-h__pill { border-color: rgb(var(--cat)); background: var(--bg-bright); }
 .chron-h__event.is-hidden .chron-h__pill { border-style: dashed; opacity: 0.7; }
 .chron-h__event.is-hidden .chron-h__dot { opacity: 0.7; }
 
 .chron-h__ghost { position: absolute; width: 0; height: 0; pointer-events: none; }
-.chron-h__ghost b { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; font-size: 16px; line-height: 1; color: #1b1405; background: var(--accent-bright); }
-.chron-h__ghost span { position: absolute; bottom: 20px; left: 0; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; font-size: 12px; background: rgba(12, 14, 10, 0.92); border-radius: 8px; }
-.chron-h__empty { position: absolute; left: 0; right: 0; margin: 0; text-align: center; font-size: 14px; color: rgba(255, 255, 255, 0.5); pointer-events: none; }
+.chron-h__ghost b { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; font-size: 16px; line-height: 1; color: var(--text-inverse); background: var(--accent-bright); }
+.chron-h__ghost span { position: absolute; bottom: 20px; left: 0; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; font-size: 12px; color: var(--text-primary); background: var(--bg-overlay); border: 1px solid var(--border-base); border-radius: 8px; }
+.chron-h__empty { position: absolute; left: 0; right: 0; margin: 0; text-align: center; font-size: 14px; color: var(--text-muted); pointer-events: none; }
 
 .chron-h__zoom {
   position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 8px 10px;
-  background: rgba(14, 14, 18, 0.88); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-radius: 999px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
+  background: var(--bg-overlay); border: 1px solid var(--border-dim); border-radius: 999px; box-shadow: var(--shadow-lg);
 }
-.chron-h__zoom button { width: 38px; height: 38px; display: grid; place-items: center; padding: 0; color: rgba(255, 255, 255, 0.85); background: none; border: 0; border-radius: 50%; cursor: pointer; transition: background var(--transition-fast); }
-.chron-h__zoom button:hover { background: rgba(255, 255, 255, 0.12); }
+.chron-h__zoom button { width: 38px; height: 38px; display: grid; place-items: center; padding: 0; color: var(--text-secondary); background: none; border: 0; border-radius: 50%; cursor: pointer; transition: background var(--transition-fast), color var(--transition-fast); }
+.chron-h__zoom button:hover { color: var(--text-primary); background: var(--bg-bright); }
 .chron-h__zoom button:focus-visible { outline: 2px solid var(--accent-bright); }
-.chron-h__zoom i { width: 1px; height: 22px; margin: 0 4px; background: rgba(255, 255, 255, 0.18); }
+.chron-h__zoom i { width: 1px; height: 22px; margin: 0 4px; background: var(--border-base); }
 
 .chron-h__bar { position: absolute; top: 0; left: 0; right: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 18px 24px; pointer-events: none; }
 .chron-h__bar > *, .chron-h__bar .chron-h__brand { pointer-events: auto; }
 .chron-h__brand { display: flex; align-items: baseline; gap: 12px; margin-right: 6px; }
-.chron-h__brand h3 { margin: 0; font-family: var(--font-body); font-size: 28px; font-weight: 700; letter-spacing: -0.02em; color: #fff; }
-.chron-h__camp { font-size: 16px; color: rgba(255, 255, 255, 0.5); }
-.chron-h__select { position: relative; display: inline-flex; align-items: center; height: 40px; color: #fff; background: rgba(20, 16, 28, 0.9); border-radius: 999px; }
-.chron-h__select select { height: 100%; max-width: min(300px, 56vw); padding: 0 40px 0 18px; font: inherit; font-size: 14px; font-weight: 600; color: #fff; background: none; border: 0; border-radius: 999px; appearance: none; -webkit-appearance: none; cursor: pointer; text-overflow: ellipsis; }
+.chron-h__brand h3 { margin: 0; font-family: var(--font-body); font-size: 28px; font-weight: 700; letter-spacing: -0.02em; color: var(--text-primary); }
+.chron-h__brand h3 span { color: var(--accent-bright); }
+.chron-h__camp { font-size: 16px; color: var(--text-muted); }
+.chron-h__select { position: relative; display: inline-flex; align-items: center; height: 40px; color: var(--text-primary); background: var(--bg-overlay); border: 1px solid var(--border-dim); border-radius: 999px; }
+.chron-h__select select { height: 100%; max-width: min(300px, 56vw); padding: 0 40px 0 18px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-primary); background: none; border: 0; border-radius: 999px; appearance: none; -webkit-appearance: none; cursor: pointer; text-overflow: ellipsis; }
 .chron-h__select select:focus-visible { outline: 2px solid var(--accent-bright); }
 .chron-h__select select option { color: var(--text-primary); background: var(--bg-overlay); }
-.chron-h__select svg { position: absolute; right: 16px; pointer-events: none; color: rgba(255, 255, 255, 0.7); }
-.chron-h__icon { width: 38px; height: 38px; display: grid; place-items: center; padding: 0; color: rgba(255, 255, 255, 0.85); background: none; border: 0; border-radius: 50%; cursor: pointer; transition: background var(--transition-fast); }
-.chron-h__icon:hover, .chron-h__icon[aria-expanded='true'] { background: rgba(255, 255, 255, 0.12); }
+.chron-h__select svg { position: absolute; right: 16px; pointer-events: none; color: var(--text-secondary); }
+.chron-h__icon { width: 38px; height: 38px; display: grid; place-items: center; padding: 0; color: var(--text-secondary); background: none; border: 0; border-radius: 50%; cursor: pointer; transition: background var(--transition-fast), color var(--transition-fast); }
+.chron-h__icon:hover, .chron-h__icon[aria-expanded='true'] { color: var(--text-primary); background: var(--bg-overlay); }
 .chron-h__icon.is-on { color: var(--accent-bright); }
 .chron-h__icon:focus-visible { outline: 2px solid var(--accent-bright); }
 
@@ -164,22 +166,22 @@
 .chron-h__menu { position: absolute; top: calc(100% + 8px); left: 0; z-index: 30; min-width: 240px; max-width: calc(100vw - 32px); display: flex; flex-direction: column; gap: 2px; padding: 6px; color: var(--text-primary); background: var(--bg-overlay); border: 1px solid var(--border-base); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); }
 .chron-h__menu--wide { width: 320px; gap: var(--space-3); padding: var(--space-4); }
 .chron-h__menu > button { padding: 9px 12px; font: inherit; font-size: var(--text-sm); text-align: left; color: var(--text-primary); background: none; border: 0; border-radius: var(--radius-md); cursor: pointer; }
-.chron-h__menu > button:hover { background: var(--bg-elevated); }
+.chron-h__menu > button:hover { background: var(--bg-bright); }
 .chron-h__menu > button.is-danger { color: var(--danger-bright, #f87171); }
 .chron-h__menu hr { margin: 4px 6px; border: 0; border-top: 1px solid var(--border-dim); }
 .chron-h__menurow { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
-.chron-h__detail { position: absolute; top: 84px; right: 16px; z-index: 6; width: min(390px, calc(100% - 32px)); max-height: calc(100% - 176px); overflow-y: auto; border-radius: var(--radius-lg); box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5); }
-.chron-h__detail .chron-card { background: rgba(22, 26, 30, 0.97); }
+.chron-h__detail { position: absolute; top: 84px; right: 16px; z-index: 6; width: min(390px, calc(100% - 32px)); max-height: calc(100% - 176px); overflow-y: auto; border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); }
+.chron-h__detail .chron-card { background: var(--bg-surface); border: 1px solid var(--border-dim); border-left: 3px solid rgb(var(--cat)); }
 .chron-h__detail .chron-card__head { padding-right: 48px; }
 .chron-h__close { position: absolute; top: 10px; right: 10px; z-index: 2; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; font-size: 20px; line-height: 1; color: var(--text-secondary); background: var(--bg-elevated); border: 0; border-radius: 50%; cursor: pointer; }
 .chron-h__close:hover { color: var(--text-primary); background: var(--bg-bright); }
 
-.chron-h__toast { position: absolute; left: 50%; top: 80px; transform: translateX(-50%); z-index: 8; width: max-content; max-width: calc(100% - 48px); margin: 0; padding: 10px 16px; font-size: var(--text-sm); color: #d9f5de; background: rgba(14, 30, 18, 0.92); border-radius: var(--radius-md); }
+.chron-h__toast { position: absolute; left: 50%; top: 80px; transform: translateX(-50%); z-index: 8; width: max-content; max-width: calc(100% - 48px); margin: 0; padding: 10px 16px; font-size: var(--text-sm); color: var(--accent-bright); background: var(--bg-overlay); border: 1px solid var(--border-base); border-radius: var(--radius-md); box-shadow: var(--shadow-md); }
 .chron-h__welcome { position: relative; min-height: 460px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-4); max-width: 520px; margin: 0 auto; padding: 96px 24px 48px; text-align: center; }
-.chron-h__welcome h4 { margin: 0; font-size: var(--text-3xl); color: #fff; }
-.chron-h__welcome p { margin: 0; line-height: 1.6; color: rgba(255, 255, 255, 0.7); }
-.chron-h__welcome small { color: rgba(255, 255, 255, 0.5); }
+.chron-h__welcome h4 { margin: 0; font-size: var(--text-3xl); color: var(--text-primary); }
+.chron-h__welcome p { margin: 0; line-height: 1.6; color: var(--text-secondary); }
+.chron-h__welcome small { color: var(--text-muted); }
 
 /* ── Janela de evento ── */
 .chron-dialog { width: min(680px, 100%); max-height: calc(100vh - 2 * var(--space-4)); display: flex; flex-direction: column; background: var(--bg-overlay); border: 1px solid var(--border-base); border-radius: var(--radius-xl); box-shadow: var(--shadow-lg); overflow: hidden; }
