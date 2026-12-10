@@ -4,7 +4,7 @@
 // pelas rotas-filhas em CampaignAreaLayout.
 // ────────────────────────────────────────────────────────
 
-export type TabId = 'visao-geral' | 'membros' | 'sessoes' | 'notas' | 'quadro' | 'wiki' | 'grafo' | 'calendario' | 'cronos' | 'anotacoes' | 'mesa-sessao' | 'configuracoes'
+export type TabId = 'visao-geral' | 'membros' | 'sessoes' | 'notas' | 'quadro' | 'wiki' | 'grafo' | 'calendario' | 'cronos' | 'genealogia' | 'anotacoes' | 'mesa-sessao' | 'configuracoes'
 
 /** Sub-abas dentro de "Sessão" (id mesa-sessao) — estado local (fora da URL), ver spec. */
 export type SessionSubTabId = 'mesa' | 'ficha' | 'atividade' | 'iniciativa' | 'bestiario' | 'lores' | 'livro'
@@ -25,5 +25,6 @@ export const CAMPAIGN_SECTIONS: CampaignSection[] = [
   { id: 'grafo',         label: 'Grafo' },
   { id: 'calendario',    label: 'Calendário' },
   { id: 'cronos',        label: 'Cronos' },
+  { id: 'genealogia',    label: 'Genealogia' },
   { id: 'configuracoes', label: 'Configurações' },
 ]

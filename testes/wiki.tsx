@@ -1,6 +1,7 @@
 // Wiki do mundo com um banco de mentira na memória (só no `npm run dev`): /testes/wiki.html
 //   ?calendario=1 / ?cronos=1 → abas Calendário e Cronos
 //   ?grafo=1    → mostra a aba Grafo em vez da Wiki
+//   ?genealogia=1 → aba Genealogia (com uma família de exemplo, datas no Cronos)
 //   ?jogador=1  → vê como jogador (só o que está visível, sem segredos)   ?vazio=1 → mundo sem entradas
 //   ?semlinhas=1 → Cronos sem nenhuma linha do tempo (eventos soltos do Calendário)
 import { createRoot } from 'react-dom/client'
@@ -11,6 +12,7 @@ import { WikiPanel } from '../src/features/wiki/components/WikiPanel'
 import { GraphPanel } from '../src/features/wiki/components/GraphPanel'
 import { CalendarPanel } from '../src/features/chronicle/components/CalendarPanel'
 import { CronosPanel } from '../src/features/chronicle/components/CronosPanel'
+import { GenealogyPanel } from '../src/features/genealogy/components/GenealogyPanel'
 import { DialogHost } from '../src/shared/components/dialogs'
 import type { CampaignWithRole } from '../src/shared/types'
 
@@ -152,12 +154,33 @@ db.campaign_timeline_events = [
   ev('10', 'O Corvo Mestre assume a Guilda', 1030, 4, 1, { category: 'politica', timeline_id: q.get('semlinhas') ? null : 'tl-2' }),
   ev('11', 'Primeiro assalto às docas', 1038, 6, 10, { category: 'guerra', timeline_id: q.get('semlinhas') ? null : 'tl-2' }),
 ]
+if (q.get('genealogia')) {
+  const people: [string, string, number | null][] = [
+    ['1', 'Aldric Kaldren', 20], ['2', 'Seraphine Voss', 330], ['3', 'Thalya I Kaldren', 40], ['4', 'Zalvros III Kaldren', 205],
+    ['5', 'Rhavor Tharion', 95], ['6', 'Mira Crownswell', 300], ['7', 'Alistar Crownswell', 165], ['8', 'Godric Tharion', 32],
+    ['9', 'Asmund Tharion', null], ['0', 'Phenelope Eldryn', 275],
+  ]
+  db.campaign_wiki_entries.push(...people.map(([id, title, hue]) => e(id, 'personagem', title, `Da casa ${title.split(' ').pop()}.`, '', { cover_url: hue === null ? null : art(hue) })))
+  const L = (n: number, a: string, b: string, relation: string) => ({ id: `gl${n}`, campaign_id: CID, from_id: U(a), to_id: U(b), relation, created_at: ago(2) })
+  db.campaign_wiki_links.push(
+    L(1, '1', '2', 'conjuge'), L(2, '1', '3', 'pai-mae'), L(3, '2', '3', 'pai-mae'), L(4, '1', '4', 'pai-mae'), L(5, '2', '4', 'pai-mae'),
+    L(6, '3', '5', 'conjuge'), L(7, '3', '8', 'pai-mae'), L(8, '5', '8', 'pai-mae'), L(9, '3', '9', 'pai-mae'), L(10, '5', '9', 'pai-mae'),
+    L(11, '4', '6', 'conjuge'), L(12, '4', '7', 'pai-mae'), L(13, '6', '7', 'pai-mae'), L(14, 'b', '8', 'padrinho'), L(15, '3', '4', 'irmao'),
+    L(16, 'e', 'k', 'pai-mae'), L(17, '0', '9', 'avo'),
+  )
+  const life = (id: string, born: number, died?: number) => {
+    db.campaign_timeline_events.push(ev(`n${id}`, 'Nascimento', born, 3, 1, { category: 'nascimento', wiki_entry_id: U(id) }))
+    if (died) db.campaign_timeline_events.push(ev(`m${id}`, 'Morte', died, 6, 9, { category: 'morte', wiki_entry_id: U(id) }))
+  }
+  life('1', 940, 1012); life('2', 945, 1030); life('3', 968); life('4', 971, 1040); life('5', 965, 1020); life('6', 975)
+  life('7', 998); life('8', 995); life('9', 1001)
+}
 const campaign = { id: CID, name: 'Teste', role: player ? 'player' : 'master', system: 'altherium' } as unknown as CampaignWithRole
 createRoot(document.getElementById('root')!).render(
   <BrowserRouter>
     <div style={{ width: '100%', maxWidth: 1180, margin: '0 auto', padding: 24 }}>
       <DialogHost />
-      {q.get('cronos') === '1' ? <CronosPanel campaign={campaign} /> : q.get('calendario') === '1' ? <CalendarPanel campaign={campaign} /> : q.get('grafo') === '1' ? <GraphPanel campaign={campaign} /> : <WikiPanel campaign={campaign} />}
+      {q.get('cronos') === '1' ? <CronosPanel campaign={campaign} /> : q.get('calendario') === '1' ? <CalendarPanel campaign={campaign} /> : q.get('grafo') === '1' ? <GraphPanel campaign={campaign} /> : q.get('genealogia') === '1' ? <GenealogyPanel campaign={campaign} /> : <WikiPanel campaign={campaign} />}
     </div>
   </BrowserRouter>,
 )

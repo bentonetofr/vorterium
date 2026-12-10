@@ -23,11 +23,13 @@ interface WikiConnectionsDialogProps {
   onLinkAdded: (link: WikiLink) => void
   onLinkRemoved: (id: string) => void
   onClose: () => void
+  /** Em que grupo de conexões abrir (ex.: a Genealogia abre em Família). */
+  initialGroup?: RelationGroup
 }
 
-export function WikiConnectionsDialog({ entry, entries, links, onLinkAdded, onLinkRemoved, onClose }: WikiConnectionsDialogProps) {
-  const [relation, setRelation] = useState('relacionado')
-  const [tab, setTab] = useState<RelationGroup | 'outra'>('geral')
+export function WikiConnectionsDialog({ entry, entries, links, onLinkAdded, onLinkRemoved, onClose, initialGroup }: WikiConnectionsDialogProps) {
+  const [relation, setRelation] = useState(() => WIKI_RELATIONS.find((r) => r.group === (initialGroup ?? 'geral'))?.id ?? 'relacionado')
+  const [tab, setTab] = useState<RelationGroup | 'outra'>(initialGroup ?? 'geral')
   const [custom, setCustom] = useState('')
   const [picked, setPicked] = useState<string[]>([])
   const [query, setQuery] = useState('')

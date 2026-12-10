@@ -10,6 +10,7 @@ import { DH_FEATURE } from '../sheets/daggerheart/constants/daggerheart'
 import { WIKI_FEATURE } from '../wiki/wikiPure'
 import { GRAPH_FEATURE } from '../wiki/graphPure'
 import { CALENDAR_FEATURE, CRONOS_FEATURE } from '../chronicle/chroniclePure'
+import { GENEALOGY_FEATURE } from '../genealogy/genealogyPure'
 
 // ────────────────────────────────────────────────────────
 // Recursos que o dono do site controla pelo Painel de controle (o livro
@@ -104,6 +105,12 @@ export const SITE_FEATURES: SiteFeature[] = [
     name: 'Cronos (linha do tempo)',
     description: 'Aba Cronos dentro de cada campanha: linhas do tempo na horizontal, como no WorldCraft. A régua se arrasta e se amplia (anos, meses, dias), os eventos ficam como etiquetas presas à linha, e clicar na linha marca um evento novo naquele ponto. Cada campanha tem várias linhas ("História do mundo", "Os vilões"…) que o mestre pode esconder dos jogadores; cada evento tem tipo, período, texto com @menções, ligação com a Wiki e visibilidade própria. Usa o calendário do mundo. Guardado, só você vê a aba. Precisa das migrations 20240252 e 20240253.',
     where: 'Aba Cronos, no menu de cada campanha',
+  },
+  {
+    key: GENEALOGY_FEATURE,
+    name: 'Genealogia (árvore de família)',
+    description: 'Aba Genealogia dentro de cada campanha: a árvore das famílias do mundo, montada sozinha a partir das conexões de família da Wiki (Pai/Mãe de, Cônjuge de, Irmão/Irmã de, Avô/Avó de, Padrinho/Madrinha de). Cada pessoa é um cartão com a foto da Wiki, organizado em gerações, com casamentos, irmãos do mais velho ao mais novo e padrinhos. As datas de nascimento e morte vêm dos eventos do Cronos ligados à entrada (quem já morreu fica com a foto apagada). Dá para escolher a família, achar uma pessoa, ver só a linhagem, os ancestrais ou os descendentes, e ler os parentes e os eventos dela. O mestre ainda vê avisos (datas que não batem, parentesco contraditório) e quem está sem família, e liga parentes direto da árvore. O jogador vê só o que foi liberado. Guardado, só você vê a aba, e só onde a Wiki também aparece. Não precisa de migration.',
+    where: 'Aba Genealogia, no menu de cada campanha',
   },
 ]
 
