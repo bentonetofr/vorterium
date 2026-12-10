@@ -23,8 +23,10 @@ function art(h: number, kind: 'person' | 'place' = 'person'): string {
   return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg)
 }
 const covers: Record<string, string> = { a: art(205, 'place'), b: art(32), c: art(275), d: art(165), e: art(330), i: art(95, 'place') }
+/** Ids de verdade (uuid), como no banco: o editor só aceita menções com id assim. */
+const U = (c: string) => `${c.repeat(8)}-${c.repeat(4)}-4${c.repeat(3)}-8${c.repeat(3)}-${c.repeat(12)}`
 const e = (id: string, kind: string, title: string, summary: string, body: string, over: Row = {}): Row => ({
-  id, campaign_id: CID, kind, title, summary, body, cover_url: null, tags: [], facts: [], published: true, created_at: ago(100), updated_at: ago(5), ...over,
+  id: U(id), campaign_id: CID, kind, title, summary, body, cover_url: null, tags: [], facts: [], published: true, created_at: ago(100), updated_at: ago(5), ...over,
 })
 
 const db: Record<string, Row[]> = {
@@ -42,15 +44,15 @@ const db: Record<string, Row[]> = {
     e('i', 'sessao', 'Sessão 1: a chegada', 'O grupo chega a Alvorada.', 'Os personagens desembarcam e **ouvem os sinos**.', { updated_at: ago(120) }),
   ],
   campaign_wiki_secrets: [
-    { entry_id: 'b', campaign_id: CID, body: 'Ysolde na verdade **vendeu** o grupo anterior à @[Guilda dos Corvos].\n\nSe pressionada, foge de barco.', updated_at: ago(2) },
-    { entry_id: 'f', campaign_id: CID, body: 'Foi o Leviatã.', updated_at: ago(70) },
+    { entry_id: U('b'), campaign_id: CID, body: 'Ysolde na verdade **vendeu** o grupo anterior à @[Guilda dos Corvos].\n\nSe pressionada, foge de barco.', updated_at: ago(2) },
+    { entry_id: U('f'), campaign_id: CID, body: 'Foi o Leviatã.', updated_at: ago(70) },
   ],
   campaign_wiki_links: [
-    { id: 'l1', campaign_id: CID, from_id: 'b', to_id: 'a', relation: 'localizado', created_at: ago(3) },
-    { id: 'l2', campaign_id: CID, from_id: 'c', to_id: 'a', relation: 'localizado', created_at: ago(3) },
-    { id: 'l3', campaign_id: CID, from_id: 'b', to_id: 'c', relation: 'serve', created_at: ago(3) },
-    { id: 'l4', campaign_id: CID, from_id: 'b', to_id: 'd', relation: 'membro', created_at: ago(3) },
-    { id: 'l5', campaign_id: CID, from_id: 'e', to_id: 'd', relation: 'cultua', created_at: ago(3) },
+    { id: 'l1', campaign_id: CID, from_id: U('b'), to_id: U('a'), relation: 'localizado', created_at: ago(3) },
+    { id: 'l2', campaign_id: CID, from_id: U('c'), to_id: U('a'), relation: 'localizado', created_at: ago(3) },
+    { id: 'l3', campaign_id: CID, from_id: U('b'), to_id: U('c'), relation: 'serve', created_at: ago(3) },
+    { id: 'l4', campaign_id: CID, from_id: U('b'), to_id: U('d'), relation: 'membro', created_at: ago(3) },
+    { id: 'l5', campaign_id: CID, from_id: U('e'), to_id: U('d'), relation: 'cultua', created_at: ago(3) },
   ],
 }
 

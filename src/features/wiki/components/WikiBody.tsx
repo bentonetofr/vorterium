@@ -1,10 +1,11 @@
-import { Fragment, type ReactNode } from 'react'
-import { parseBody, resolveMention, type Block, type Inline, type WikiEntry } from '../wikiPure'
+import { useMemo } from 'react'
+import { bodyToHtml } from '../wikiHtml'
+import type { WikiEntry } from '../wikiPure'
 
 // ────────────────────────────────────────────────────────
-// Desenha o texto de uma entrada. Monta elementos do React a partir dos
-// blocos lidos em wikiPure (nunca innerHTML), então não há como entrar HTML.
-// @[Nome] vira um atalho pra entrada citada.
+// Desenha o texto de uma entrada. O HTML SEMPRE passa por sanitizeWikiHtml
+// (lista fechada de tags, sem atributos) antes de ir pra tela. Cada menção
+// a outra entrada vira um atalho clicável.
 // ────────────────────────────────────────────────────────
 
 interface WikiBodyProps {
@@ -14,37 +15,20 @@ interface WikiBodyProps {
 }
 
 export function WikiBody({ text, entries, onOpen }: WikiBodyProps) {
-  const blocks = parseBody(text)
+  const html = useMemo(() => bodyToHtml(text, entries, 'view'), [text, entries])
 
-  function inlines(list: Inline[]): ReactNode {
-    return list.map((n, i) => {
-      if (n.t === 'text') {
-        // Quebra de linha simples dentro do parágrafo.
-        return n.text.split('\n').map((part, j) => <Fragment key={`${i}-${j}`}>{j > 0 && <br />}{part}</Fragment>)
-      }
-      if (n.t === 'b') return <strong key={i}>{n.text}</strong>
-      if (n.t === 'i') return <em key={i}>{n.text}</em>
-      const target = resolveMention(n.name, entries)
-      if (!target) {
-        return <span key={i} className="wiki-mention wiki-mention--missing" title="Essa entrada não existe (ou está escondida)">{n.name}</span>
-      }
-      return (
-        <button key={i} type="button" className="wiki-mention" onClick={() => onOpen(target.id)}>
-          {target.title}
-        </button>
-      )
-    })
+  const open = (el: EventTarget | null) => {
+    const ref = (el as HTMLElement | null)?.closest?.('[data-ref]')?.getAttribute('data-ref')
+    if (ref && entries.some((e) => e.id.toLowerCase() === ref)) onOpen(entries.find((e) => e.id.toLowerCase() === ref)!.id)
   }
 
-  function block(b: Block, i: number): ReactNode {
-    switch (b.t) {
-      case 'h':    return b.level === 1 ? <h3 key={i}>{inlines(b.inlines)}</h3> : <h4 key={i}>{inlines(b.inlines)}</h4>
-      case 'p':    return <p key={i}>{inlines(b.inlines)}</p>
-      case 'quote': return <blockquote key={i}>{inlines(b.inlines)}</blockquote>
-      case 'ul':   return <ul key={i}>{b.items.map((it, j) => <li key={j}>{inlines(it)}</li>)}</ul>
-      case 'ol':   return <ol key={i}>{b.items.map((it, j) => <li key={j}>{inlines(it)}</li>)}</ol>
-    }
-  }
-
-  return <div className="wiki-prose">{blocks.map(block)}</div>
+  return (
+    <div
+      className="wiki-prose"
+      onClick={(e) => open(e.target)}
+      onKeyDown={(e) => { if (e.key === 'Enter') open(e.target) }}
+      // eslint-disable-next-line react/no-danger -- html já limpo por sanitizeWikiHtml
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  )
 }

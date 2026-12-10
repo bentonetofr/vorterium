@@ -219,8 +219,28 @@ export function parseBody(body: string): Block[] {
   return blocks
 }
 
+/** O texto guardado é HTML do editor visual (e não o texto simples das primeiras versões)? */
+export function isWikiHtml(body: string): boolean {
+  return /<\/?(p|br|strong|em|u|s|h3|h4|ul|ol|li|blockquote|span|hr|div|b|i)\b[^>]*>/i.test(body)
+}
+
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }
+
+/** HTML → texto puro, com quebra de linha entre os blocos. */
+export function htmlToText(html: string): string {
+  const NL = String.fromCharCode(10)
+  return html
+    .replace(/<(br|hr)\s*\/?>/gi, NL)
+    .replace(/<\/(p|div|li|h3|h4|blockquote)>/gi, NL)
+    .replace(/<[^>]*>/g, '')
+    .replace(/&(#\d{1,6}|[a-z]{2,6});/gi, (m, e: string) => (e[0] === '#' ? String.fromCodePoint(Number(e.slice(1))) : ENTITIES[e.toLowerCase()] ?? m))
+    .replace(/\n{3,}/g, NL + NL)
+    .trim()
+}
+
 /** Texto sem as marcas (pra busca e pra prévia). */
 export function plainText(body: string): string {
+  if (isWikiHtml(body)) return htmlToText(body)
   return body
     .replace(/@\[([^\]\n]+)\]/g, '$1')
     .replace(/\*\*([^*\n]+)\*\*/g, '$1')
@@ -255,10 +275,24 @@ export function resolveMention(name: string, entries: WikiEntry[]): WikiEntry | 
   return entries.find((e) => normalize(e.title) === key)
 }
 
-/** Entradas que citam `entry` no texto com @[Título]. */
+/** IDs das entradas citadas no texto (menção do editor visual, ou @[Nome] do texto antigo). */
+export function bodyMentionIds(body: string, entries: WikiEntry[]): Set<string> {
+  const ids = new Set<string>()
+  if (isWikiHtml(body)) {
+    for (const m of body.matchAll(/data-ref="([0-9a-f-]{36})"/gi)) ids.add(m[1].toLowerCase())
+    return ids
+  }
+  for (const name of mentionNames(body)) {
+    const hit = resolveMention(name, entries)
+    if (hit) ids.add(hit.id.toLowerCase())
+  }
+  return ids
+}
+
+/** Entradas que citam `entry` no texto. */
 export function backlinks(entry: WikiEntry, entries: WikiEntry[]): WikiEntry[] {
-  const key = normalize(entry.title)
-  return entries.filter((e) => e.id !== entry.id && mentionNames(e.body).some((n) => normalize(n) === key))
+  const id = entry.id.toLowerCase()
+  return entries.filter((e) => e.id !== entry.id && bodyMentionIds(e.body, entries).has(id))
 }
 
 // ── Busca, filtro e ordem ───────────────────────────────

@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   RELATION_GROUP_LABEL, WIKI_BODY_MAX, WIKI_KINDS, WIKI_RELATIONS, WIKI_SUMMARY_MAX, WIKI_TITLE_MAX,
   autoSummary, cleanTag, kindInfo, normalize, otherEnd, relationLabelFor,
   type RelationGroup, type WikiEntry, type WikiFact, type WikiKind, type WikiLink,
 } from '../wikiPure'
 import { addWikiLink, getSecret, removeWikiCover, removeWikiLink, saveSecret, updateWikiEntry, uploadWikiCover } from '../wikiService'
-import { WikiBody } from './WikiBody'
+import { WikiRichEditor } from './WikiRichEditor'
 
 interface WikiEntryEditorProps {
   entry: WikiEntry
@@ -20,18 +20,6 @@ interface WikiEntryEditorProps {
   onLinkRemoved: (id: string) => void
 }
 
-/** Botões da barra de formatação do texto. */
-interface Tool { id: string; label: string; title: string }
-const TOOLS: Tool[] = [
-  { id: 'h1', label: 'Título', title: 'Título grande (# no começo da linha)' },
-  { id: 'h2', label: 'Subtítulo', title: 'Título menor (## no começo da linha)' },
-  { id: 'b', label: 'Negrito', title: 'Negrito (**texto**)' },
-  { id: 'i', label: 'Itálico', title: 'Itálico (*texto*)' },
-  { id: 'ul', label: 'Lista', title: 'Lista (- no começo da linha)' },
-  { id: 'quote', label: 'Citação', title: 'Citação (> no começo da linha)' },
-  { id: 'at', label: '@ Citar', title: 'Citar outra entrada (@ e o nome)' },
-]
-
 export function WikiEntryEditor({ entry, entries, links, tagSuggestions, onSaved, onCancel, onEntryChanged, onLinkAdded, onLinkRemoved }: WikiEntryEditorProps) {
   const [kind, setKind] = useState<WikiKind>(entry.kind)
   const [title, setTitle] = useState(entry.title)
@@ -43,7 +31,6 @@ export function WikiEntryEditor({ entry, entries, links, tagSuggestions, onSaved
   const [tags, setTags] = useState<string[]>(entry.tags)
   const [tagDraft, setTagDraft] = useState('')
   const [published, setPublished] = useState(entry.published)
-  const [preview, setPreview] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [dirty, setDirty] = useState(false)
@@ -59,83 +46,9 @@ export function WikiEntryEditor({ entry, entries, links, tagSuggestions, onSaved
 
   const touch = <T,>(set: (v: T) => void) => (v: T) => { set(v); setDirty(true) }
 
-  // ── Texto: barra de ferramentas e @ ──────────────────
-  const area = useRef<HTMLTextAreaElement>(null)
-  const [mention, setMention] = useState<{ start: number; query: string } | null>(null)
-  const [mentionIdx, setMentionIdx] = useState(0)
-
-  const mentionHits = useMemo(() => {
-    if (!mention) return []
-    const q = normalize(mention.query)
-    return entries
-      .filter((e) => e.id !== entry.id && (!q || normalize(e.title).includes(q)))
-      .sort((a, b) => Number(normalize(b.title).startsWith(q)) - Number(normalize(a.title).startsWith(q)) || a.title.localeCompare(b.title, 'pt-BR'))
-      .slice(0, 6)
-  }, [mention, entries, entry.id])
-
-  function detectMention(value: string, caret: number) {
-    const m = /@([^\s@[\]]{0,30})$/.exec(value.slice(0, caret))
-    if (m && (m.index === 0 || /\s|[([{>]/.test(value[m.index - 1]))) {
-      setMention({ start: m.index, query: m[1] })
-      setMentionIdx(0)
-    } else setMention(null)
-  }
-
-  function setBodyAndCaret(next: string, selStart: number, selEnd = selStart) {
-    setBody(next)
-    setDirty(true)
-    requestAnimationFrame(() => {
-      const el = area.current
-      if (!el) return
-      el.focus()
-      el.setSelectionRange(selStart, selEnd)
-    })
-  }
-
-  function pickMention(target: WikiEntry) {
-    const el = area.current
-    if (!el || !mention) return
-    const insert = `@[${target.title}] `
-    const end = mention.start + 1 + mention.query.length
-    setBodyAndCaret(body.slice(0, mention.start) + insert + body.slice(end), mention.start + insert.length)
-    setMention(null)
-  }
-
-  function applyTool(id: string) {
-    const el = area.current
-    if (!el) return
-    const { selectionStart: a, selectionEnd: b } = el
-    const sel = body.slice(a, b)
-    const lineStart = body.lastIndexOf('\n', a - 1) + 1
-    const prefixLine = (prefix: string) => {
-      // Tira a marca de linha que já estiver lá (ex.: troca # por ##).
-      const rest = body.slice(lineStart)
-      const had = /^(#{1,2}\s+|[-*•]\s+|\d+[.)]\s+|>\s?)/.exec(rest)?.[0].length ?? 0
-      setBodyAndCaret(body.slice(0, lineStart) + prefix + rest.slice(had), Math.max(lineStart + prefix.length, a + prefix.length - had))
-    }
-    if (id === 'b' || id === 'i') {
-      const mark = id === 'b' ? '**' : '*'
-      setBodyAndCaret(body.slice(0, a) + mark + (sel || 'texto') + mark + body.slice(b), a + mark.length, a + mark.length + (sel || 'texto').length)
-    } else if (id === 'h1') prefixLine('# ')
-    else if (id === 'h2') prefixLine('## ')
-    else if (id === 'ul') prefixLine('- ')
-    else if (id === 'quote') prefixLine('> ')
-    else if (id === 'at') {
-      const needsSpace = a > 0 && !/\s/.test(body[a - 1])
-      const text = (needsSpace ? ' ' : '') + '@'
-      setBodyAndCaret(body.slice(0, a) + text + body.slice(b), a + text.length)
-      setMention({ start: a + text.length - 1, query: '' })
-      setMentionIdx(0)
-    }
-  }
-
-  function onKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
-    if (!mention || mentionHits.length === 0) return
-    if (e.key === 'ArrowDown') { e.preventDefault(); setMentionIdx((i) => (i + 1) % mentionHits.length) }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); setMentionIdx((i) => (i - 1 + mentionHits.length) % mentionHits.length) }
-    else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); pickMention(mentionHits[mentionIdx]) }
-    else if (e.key === 'Escape') { e.preventDefault(); setMention(null) }
-  }
+  // O texto é do editor visual (WikiRichEditor); ele devolve HTML já limpo.
+  const onBody = useCallback((html: string) => { setBody(html); setDirty(true) }, [])
+  const onSecret = useCallback((html: string) => { setSecret(html); setDirty(true) }, [])
 
   // ── Fatos e tags ─────────────────────────────────────
   const suggestedFacts = kindInfo(kind).facts.filter((l) => !facts.some((f) => normalize(f.label) === normalize(l)))
@@ -218,6 +131,7 @@ export function WikiEntryEditor({ entry, entries, links, tagSuggestions, onSaved
   // ── Salvar ───────────────────────────────────────────
   async function save() {
     if (!title.trim()) { setError('A entrada precisa de um nome.'); return }
+    if (body.length > WIKI_BODY_MAX || secret.length > WIKI_BODY_MAX) { setError('O texto ficou grande demais. Divida em mais de uma entrada.'); return }
     setSaving(true)
     setError(null)
     try {
@@ -260,74 +174,34 @@ export function WikiEntryEditor({ entry, entries, links, tagSuggestions, onSaved
           </div>
 
           <section className="wiki-editor__section wiki-editor__section--text">
-        <div className="wiki-editor__bar">
-          <h4 className="wiki-card__title">Texto</h4>
-          <div className="wiki-seg" role="tablist" aria-label="Modo do texto">
-            <button type="button" role="tab" aria-selected={!preview} className={!preview ? 'is-on' : ''} onClick={() => setPreview(false)}>Escrever</button>
-            <button type="button" role="tab" aria-selected={preview} className={preview ? 'is-on' : ''} onClick={() => setPreview(true)}>Ver como fica</button>
-          </div>
-        </div>
+            <h4 className="wiki-card__title">Texto</h4>
+            <WikiRichEditor
+              value={entry.body}
+              entries={entries}
+              excludeId={entry.id}
+              onChange={onBody}
+              ariaLabel="Texto da entrada"
+              placeholder="Escreva à vontade. Digite @ para citar outra entrada e ela vira um atalho."
+              minHeight={300}
+            />
+          </section>
 
-        {preview ? (
-          <div className="wiki-preview">
-            {body.trim() ? <WikiBody text={body} entries={entries} onOpen={() => {}} /> : <p className="wiki-hint">Nada escrito ainda.</p>}
-          </div>
-        ) : (
-          <>
-            <div className="wiki-tools" role="toolbar" aria-label="Formatação">
-              {TOOLS.map((t) => (
-                <button key={t.id} type="button" className="wiki-tool" title={t.title} onMouseDown={(e) => e.preventDefault()} onClick={() => applyTool(t.id)}>{t.label}</button>
-              ))}
-            </div>
-            <div className="wiki-textwrap">
-              <textarea
-                ref={area}
-                className="wiki-textarea"
-                value={body}
-                maxLength={WIKI_BODY_MAX}
-                rows={14}
-                placeholder="Escreva à vontade. Digite @ para citar outra entrada (ex.: @Alvorada) e ela vira um atalho."
-                onChange={(e) => { setBody(e.target.value); setDirty(true); detectMention(e.target.value, e.target.selectionStart) }}
-                onClick={(e) => detectMention(body, e.currentTarget.selectionStart)}
-                onKeyDown={onKeyDown}
-                onBlur={() => setTimeout(() => setMention(null), 150)}
+          <section className="wiki-editor__section wiki-editor__section--secret">
+            <h4 className="wiki-card__title"><span aria-hidden="true">⚿ </span>Segredos do mestre</h4>
+            <p className="wiki-hint">O que só você sabe sobre isto (a verdade por trás, o plano do vilão). Os jogadores nunca recebem este campo, mesmo com a entrada visível.</p>
+            {secretLoaded ? (
+              <WikiRichEditor
+                value={secret}
+                entries={entries}
+                excludeId={entry.id}
+                onChange={onSecret}
+                ariaLabel="Segredos do mestre"
+                placeholder="Só você lê isto."
+                minHeight={120}
+                compact
               />
-              {mention && (
-                <ul className="wiki-mention-list" role="listbox" aria-label="Citar uma entrada">
-                  {mentionHits.length === 0 && <li className="wiki-mention-list__empty">Nenhuma entrada com esse nome.</li>}
-                  {mentionHits.map((e, i) => {
-                    const k = kindInfo(e.kind)
-                    return (
-                      <li key={e.id} role="option" aria-selected={i === mentionIdx}>
-                        <button type="button" className={i === mentionIdx ? 'is-on' : ''} style={{ '--kind': k.color } as React.CSSProperties}
-                          onMouseDown={(ev) => ev.preventDefault()} onClick={() => pickMention(e)}>
-                          <span className="wiki-glyph wiki-glyph--sm" aria-hidden="true">{k.glyph}</span>{e.title}<small>{k.label}</small>
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
-              )}
-            </div>
-            <p className="wiki-hint">Dica: <code>**negrito**</code>, <code>*itálico*</code>, <code># Título</code>, <code>- lista</code>. Ou use os botões acima.</p>
-          </>
-        )}
-      </section>
-
-
-      <section className="wiki-editor__section wiki-editor__section--secret">
-        <h4 className="wiki-card__title"><span aria-hidden="true">⚿ </span>Segredos do mestre</h4>
-        <p className="wiki-hint">O que só você sabe sobre isto (a verdade por trás, o plano do vilão). Os jogadores nunca recebem este campo, mesmo com a entrada visível.</p>
-        <textarea
-          className="wiki-textarea wiki-textarea--secret"
-          value={secret}
-          disabled={!secretLoaded}
-          maxLength={WIKI_BODY_MAX}
-          rows={5}
-          placeholder={secretLoaded ? 'Só você lê isto.' : 'Carregando…'}
-          onChange={(e) => { setSecret(e.target.value); setDirty(true) }}
-        />
-      </section>
+            ) : <p className="wiki-hint">Carregando…</p>}
+          </section>
 
         </div>
 
