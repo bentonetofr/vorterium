@@ -2,8 +2,8 @@ import { supabase } from '../../shared/lib/supabase'
 import { listWikiEntries } from '../wiki/wikiService'
 import type { WikiEntry } from '../wiki/wikiPure'
 import {
-  EVENT_BODY_MAX, EVENT_SUMMARY_MAX, EVENT_TITLE_MAX, calendarProblem, defaultCalendar, normalizeCalendar,
-  type CalendarConfig, type PartialDate, type TimelineEvent,
+  EVENT_BODY_MAX, EVENT_SUMMARY_MAX, EVENT_TITLE_MAX, TIMELINE_NAME_MAX, calendarProblem, defaultCalendar, normalizeCalendar,
+  type CalendarConfig, type CampaignTimeline, type PartialDate, type TimelineEvent,
 } from './chroniclePure'
 
 // ────────────────────────────────────────────────────────
@@ -59,6 +59,8 @@ export interface EventInput {
   end: PartialDate | null
   wiki_entry_id: string | null
   published: boolean
+  /** Só vai pro banco se vier definido (undefined = não mexe). */
+  timeline_id?: string | null
 }
 
 function toRow(input: EventInput) {
@@ -81,6 +83,7 @@ function toRow(input: EventInput) {
     end_day: input.end && input.end.month ? input.end.day || null : null,
     wiki_entry_id: input.wiki_entry_id,
     published: input.published,
+    ...(input.timeline_id !== undefined ? { timeline_id: input.timeline_id } : {}),
   }
 }
 
@@ -114,4 +117,61 @@ export async function setEventsPublished(ids: string[], published: boolean): Pro
   if (ids.length === 0) return
   const { error } = await supabase.from('campaign_timeline_events').update({ published }).in('id', ids)
   if (error) throw new Error('Não foi possível mudar a visibilidade.')
+}
+
+// ── Linhas do tempo ─────────────────────────────────────
+
+const TIMELINE_HINT = 'Não foi possível acessar as linhas do tempo. Confira se a migration 20240253 já rodou.'
+
+export async function listTimelines(campaignId: string): Promise<CampaignTimeline[]> {
+  const { data, error } = await supabase
+    .from('campaign_timelines')
+    .select('id, campaign_id, name, published, position')
+    .eq('campaign_id', campaignId)
+    .order('position', { ascending: true })
+    .order('created_at', { ascending: true })
+  if (error) throw new Error(TIMELINE_HINT)
+  return (data ?? []) as CampaignTimeline[]
+}
+
+function cleanTimelineName(name: string): string {
+  const n = name.replace(/\s+/g, ' ').trim()
+  if (!n) throw new Error('A linha do tempo precisa de um nome.')
+  if (n.length > TIMELINE_NAME_MAX) throw new Error(`O nome pode ter até ${TIMELINE_NAME_MAX} letras.`)
+  return n
+}
+
+export async function createTimeline(campaignId: string, name: string, position: number): Promise<CampaignTimeline> {
+  const { data, error } = await supabase
+    .from('campaign_timelines')
+    .insert({ campaign_id: campaignId, name: cleanTimelineName(name), position, published: true })
+    .select('id, campaign_id, name, published, position')
+    .single()
+  if (error) throw new Error(error.message?.includes('limite') ? 'A campanha chegou ao limite de linhas do tempo.' : 'Não foi possível criar a linha do tempo.')
+  return data as CampaignTimeline
+}
+
+export async function updateTimeline(id: string, patch: { name?: string; published?: boolean }): Promise<void> {
+  const row: { name?: string; published?: boolean } = {}
+  if (patch.name !== undefined) row.name = cleanTimelineName(patch.name)
+  if (patch.published !== undefined) row.published = patch.published
+  const { error } = await supabase.from('campaign_timelines').update(row).eq('id', id)
+  if (error) throw new Error('Não foi possível salvar a linha do tempo.')
+}
+
+export async function deleteTimeline(id: string): Promise<void> {
+  const { error } = await supabase.from('campaign_timelines').delete().eq('id', id)
+  if (error) throw new Error('Não foi possível apagar a linha do tempo.')
+}
+
+/** Eventos criados no Calendário antes de existir uma linha do tempo passam a morar na primeira. */
+export async function adoptOrphanEvents(campaignId: string, timelineId: string): Promise<number> {
+  const { data, error } = await supabase
+    .from('campaign_timeline_events')
+    .update({ timeline_id: timelineId })
+    .eq('campaign_id', campaignId)
+    .is('timeline_id', null)
+    .select('id')
+  if (error) throw new Error('Não foi possível mover os eventos para a linha do tempo.')
+  return (data ?? []).length
 }

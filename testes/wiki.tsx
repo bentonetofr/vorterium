@@ -2,6 +2,7 @@
 //   ?calendario=1 / ?cronos=1 → abas Calendário e Cronos
 //   ?grafo=1    → mostra a aba Grafo em vez da Wiki
 //   ?jogador=1  → vê como jogador (só o que está visível, sem segredos)   ?vazio=1 → mundo sem entradas
+//   ?semlinhas=1 → Cronos sem nenhuma linha do tempo (eventos soltos do Calendário)
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import '../src/index.css'
@@ -10,6 +11,7 @@ import { WikiPanel } from '../src/features/wiki/components/WikiPanel'
 import { GraphPanel } from '../src/features/wiki/components/GraphPanel'
 import { CalendarPanel } from '../src/features/chronicle/components/CalendarPanel'
 import { CronosPanel } from '../src/features/chronicle/components/CronosPanel'
+import { DialogHost } from '../src/shared/components/dialogs'
 import type { CampaignWithRole } from '../src/shared/types'
 
 const q = new URLSearchParams(location.search)
@@ -73,7 +75,7 @@ function builder(table: string) {
   const filters: ((r: Row) => boolean)[] = []
   let single = false
   const pub = (id: string) => db.campaign_wiki_entries.find((x) => x.id === id)?.published === true
-  const visible = (r: Row) => !player || (table === 'campaign_calendars' ? true : table === 'campaign_timeline_events' ? r.published : table === 'campaign_wiki_entries' ? r.published : table === 'campaign_wiki_links' ? pub(r.from_id) && pub(r.to_id) : false)
+  const visible = (r: Row) => !player || (table === 'campaign_calendars' ? true : table === 'campaign_timeline_events' ? r.published && (!r.timeline_id || db.campaign_timelines.find((t) => t.id === r.timeline_id)?.published !== false) : table === 'campaign_timelines' ? r.published : table === 'campaign_wiki_entries' ? r.published : table === 'campaign_wiki_links' ? pub(r.from_id) && pub(r.to_id) : false)
   const run = () => {
     if (op === 'insert') {
       const row = { id: crypto.randomUUID(), kind: 'personagem', summary: '', body: '', tags: [], facts: [], published: false, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), ...payload }
@@ -105,6 +107,7 @@ function builder(table: string) {
     upsert: (p: Row) => { op = 'upsert'; payload = p; return b },
     delete: () => { op = 'delete'; return b },
     eq: (c: string, v: unknown) => { filters.push((r) => r[c] === v); return b },
+    is: (c: string, v: unknown) => { filters.push((r) => (r[c] ?? null) === v); return b },
     in: (c: string, v: unknown[]) => { filters.push((r) => v.includes(r[c])); return b },
     order: () => b, limit: () => b,
     single: () => { single = true; return b },
@@ -125,8 +128,12 @@ const stored: Record<string, string> = {}
 
 const ev = (id: string, title: string, year: number, month: number | null, day: number | null, over: Row = {}): Row => ({
   id: `ev-${id}`, campaign_id: CID, title, summary: '', body: '', category: 'historia', year, month, day, end_year: null, end_month: null, end_day: null,
-  wiki_entry_id: null, published: true, created_at: ago(50), updated_at: ago(50), ...over,
+  wiki_entry_id: null, published: true, timeline_id: q.get('semlinhas') ? null : 'tl-1', created_at: ago(50), updated_at: ago(50), ...over,
 })
+db.campaign_timelines = q.get('semlinhas') ? [] : [
+  { id: 'tl-1', campaign_id: CID, name: 'História do mundo', published: true, position: 0 },
+  { id: 'tl-2', campaign_id: CID, name: 'Os vilões', published: false, position: 1 },
+]
 db.campaign_calendars = [{ campaign_id: CID, config: {
   name: 'Calendário de Alvorada', yearSuffix: 'd.A.', startWeekday: 2, today: { year: 1042, month: 5, day: 12 },
   weekdays: ['Solis', 'Lunis', 'Martis', 'Mercis', 'Jovis', 'Venis', 'Saturnis'],
@@ -142,11 +149,14 @@ db.campaign_timeline_events = [
   ev('7', 'Eclipse esperado', 1042, 5, 12, { category: 'natureza', published: false }),
   ev('8', 'Coroação do novo regente', 1042, 9, 1, { category: 'politica', summary: 'Ainda por vir.' }),
   ev('9', 'Colheita das Neblinas', 1043, null, null, { category: 'natureza' }),
+  ev('10', 'O Corvo Mestre assume a Guilda', 1030, 4, 1, { category: 'politica', timeline_id: q.get('semlinhas') ? null : 'tl-2' }),
+  ev('11', 'Primeiro assalto às docas', 1038, 6, 10, { category: 'guerra', timeline_id: q.get('semlinhas') ? null : 'tl-2' }),
 ]
 const campaign = { id: CID, name: 'Teste', role: player ? 'player' : 'master', system: 'altherium' } as unknown as CampaignWithRole
 createRoot(document.getElementById('root')!).render(
   <BrowserRouter>
-    <div style={{ maxWidth: 1180, margin: '0 auto', padding: 24 }}>
+    <div style={{ width: '100%', maxWidth: 1180, margin: '0 auto', padding: 24 }}>
+      <DialogHost />
       {q.get('cronos') === '1' ? <CronosPanel campaign={campaign} /> : q.get('calendario') === '1' ? <CalendarPanel campaign={campaign} /> : q.get('grafo') === '1' ? <GraphPanel campaign={campaign} /> : <WikiPanel campaign={campaign} />}
     </div>
   </BrowserRouter>,

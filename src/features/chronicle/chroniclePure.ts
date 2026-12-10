@@ -16,6 +16,8 @@ export const EVENT_TITLE_MAX = 120
 export const EVENT_SUMMARY_MAX = 280
 export const EVENT_BODY_MAX = 60000
 export const MAX_EVENTS = 3000
+export const MAX_TIMELINES = 30
+export const TIMELINE_NAME_MAX = 60
 
 export interface CalendarMonth { name: string; days: number }
 
@@ -267,8 +269,19 @@ export interface TimelineEvent {
   end_day: number | null
   wiki_entry_id: string | null
   published: boolean
+  /** A qual linha do tempo pertence (vazio = só aparece no Calendário). */
+  timeline_id?: string | null
   created_at: string
   updated_at: string
+}
+
+/** Uma linha do tempo da campanha (o Cronos tem várias). */
+export interface CampaignTimeline {
+  id: string
+  campaign_id: string
+  name: string
+  published: boolean
+  position: number
 }
 
 export const eventStart = (e: TimelineEvent): PartialDate => ({ year: e.year, month: e.month, day: e.day })

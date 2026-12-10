@@ -26,7 +26,7 @@ const abbr = (name: string) => (name.length <= 4 ? name : name.slice(0, 3))
 export function CalendarPanel({ campaign }: { campaign: CampaignWithRole }) {
   const canEdit = campaign.role === 'master' && !campaign.observer && !campaign.ghost
   const navigate = useNavigate()
-  const { calendar: cfg, setCalendar, events, setEvents, entries, loading, error, reload } = useChronicle(campaign.id)
+  const { calendar: cfg, setCalendar, events, setEvents, entries, timelines, loading, error, reload } = useChronicle(campaign.id)
   const { notice, say } = useNotice()
   const actions = useEventActions(campaign.id, setEvents, say)
 
@@ -197,6 +197,7 @@ export function CalendarPanel({ campaign }: { campaign: CampaignWithRole }) {
 
       {actions.editing && canEdit && (
         <EventEditor
+          timelines={timelines}
           cfg={cfg}
           event={actions.editing.event}
           initialDate={actions.editing.date}

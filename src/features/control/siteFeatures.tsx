@@ -102,7 +102,7 @@ export const SITE_FEATURES: SiteFeature[] = [
   {
     key: CRONOS_FEATURE,
     name: 'Cronos (linha do tempo)',
-    description: 'Aba Cronos dentro de cada campanha: a linha do tempo do mundo. Eventos em ordem, por ano, com tipo (guerra, política, magia…), período (começo e fim), texto com @menções, ligação com uma entrada da Wiki, marca de "Hoje" no meio e visibilidade por evento (escondido até o grupo descobrir). Usa o calendário do mundo. Guardado, só você vê a aba. Precisa da migration 20240252.',
+    description: 'Aba Cronos dentro de cada campanha: linhas do tempo na horizontal, como no WorldCraft. A régua se arrasta e se amplia (anos, meses, dias), os eventos ficam como etiquetas presas à linha, e clicar na linha marca um evento novo naquele ponto. Cada campanha tem várias linhas ("História do mundo", "Os vilões"…) que o mestre pode esconder dos jogadores; cada evento tem tipo, período, texto com @menções, ligação com a Wiki e visibilidade própria. Usa o calendário do mundo. Guardado, só você vê a aba. Precisa das migrations 20240252 e 20240253.',
     where: 'Aba Cronos, no menu de cada campanha',
   },
 ]

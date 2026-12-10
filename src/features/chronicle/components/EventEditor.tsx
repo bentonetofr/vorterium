@@ -4,7 +4,7 @@ import { WikiRichEditor } from '../../wiki/components/WikiRichEditor'
 import type { WikiEntry } from '../../wiki/wikiPure'
 import {
   EVENT_CATEGORIES, EVENT_SUMMARY_MAX, EVENT_TITLE_MAX, EVENT_BODY_MAX, eventDateProblem, eventEnd, eventStart,
-  type CalendarConfig, type PartialDate, type TimelineEvent,
+  type CalendarConfig, type CampaignTimeline, type PartialDate, type TimelineEvent,
 } from '../chroniclePure'
 import type { EventInput } from '../chronicleService'
 
@@ -19,6 +19,10 @@ interface EventEditorProps {
   /** Data já escolhida ao criar (ex.: o dia clicado no calendário). */
   initialDate?: PartialDate
   entries: WikiEntry[]
+  /** Linhas do tempo da campanha (o evento escolhe em qual aparece). */
+  timelines?: CampaignTimeline[]
+  /** Linha já escolhida ao criar (a que está aberta no Cronos). */
+  defaultTimelineId?: string | null
   onSave: (input: EventInput) => Promise<void>
   onClose: () => void
 }
@@ -73,7 +77,7 @@ function DateFields({ cfg, label, year, month, day, onYear, onMonth, onDay }: Da
   )
 }
 
-export function EventEditor({ cfg, event, initialDate, entries, onSave, onClose }: EventEditorProps) {
+export function EventEditor({ cfg, event, initialDate, entries, timelines = [], defaultTimelineId = null, onSave, onClose }: EventEditorProps) {
   const start0: PartialDate = event ? eventStart(event) : initialDate ?? cfg.today
   const end0 = event ? eventEnd(event) : null
 
@@ -90,6 +94,7 @@ export function EventEditor({ cfg, event, initialDate, entries, onSave, onClose 
   const [endDay, setEndDay] = useState(end0?.day ? String(end0.day) : '')
   const [wikiId, setWikiId] = useState(event?.wiki_entry_id ?? '')
   const [published, setPublished] = useState(event?.published ?? false)
+  const [timelineId, setTimelineId] = useState(event ? event.timeline_id ?? '' : defaultTimelineId ?? timelines[0]?.id ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -112,7 +117,7 @@ export function EventEditor({ cfg, event, initialDate, entries, onSave, onClose 
     if (!title.trim()) { setError('O evento precisa de um nome.'); return }
     setBusy(true); setError(null)
     try {
-      await onSave({ title, summary, body, category, start, end, wiki_entry_id: wikiId || null, published })
+      await onSave({ title, summary, body, category, start, end, wiki_entry_id: wikiId || null, published, timeline_id: timelines.length > 0 ? timelineId || null : undefined })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível salvar.')
       setBusy(false)
@@ -175,6 +180,16 @@ export function EventEditor({ cfg, event, initialDate, entries, onSave, onClose 
               </div>
             </div>
           </div>
+
+          {timelines.length > 0 && (
+            <label className="chron-dialog__field">
+              <span className="chron-label">Linha do tempo</span>
+              <select className="wiki-input" value={timelineId} onChange={(e) => setTimelineId(e.target.value)} aria-label="Linha do tempo">
+                {timelines.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                <option value="">Nenhuma (só aparece no Calendário)</option>
+              </select>
+            </label>
+          )}
 
           {entries.length > 0 && (
             <label className="chron-dialog__field">
