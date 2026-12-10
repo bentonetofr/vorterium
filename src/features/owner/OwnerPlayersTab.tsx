@@ -77,7 +77,7 @@ export function OwnerPlayersTab() {
     const t = window.setInterval(() => {
       if (document.visibilityState !== 'visible') return
       void Promise.all([syncNudges(campaignId), getCampaignRolls(campaignId, ROLL_LIMIT).then((r) => setRolls(r as unknown as StatRoll[]))]).catch(() => undefined)
-    }, 8000)
+    }, 20_000)
     return () => window.clearInterval(t)
   }, [campaignId, syncNudges])
 

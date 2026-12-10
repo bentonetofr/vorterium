@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { reloadOnReturn } from '../../shared/lib/reloadOnReturn'
 import type { WikiEntry } from '../wiki/wikiPure'
 import { defaultCalendar, type CalendarConfig, type CampaignTimeline, type TimelineEvent } from './chroniclePure'
 import { getCalendar, listEvents, listTimelines, listWikiForEvents } from './chronicleService'
@@ -30,9 +31,7 @@ export function useChronicle(campaignId: string) {
 
   useEffect(() => { setLoading(true); void load() }, [load])
   useEffect(() => {
-    const onVis = () => { if (document.visibilityState === 'visible') void load() }
-    document.addEventListener('visibilitychange', onVis)
-    return () => document.removeEventListener('visibilitychange', onVis)
+    return reloadOnReturn(() => { void load() })
   }, [load])
 
   return { calendar, setCalendar, events, setEvents, entries, timelines, setTimelines, timelinesFailed, loading, error, reload: load }

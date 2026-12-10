@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { reloadOnReturn } from '../../../shared/lib/reloadOnReturn'
 import { useSearchParams } from 'react-router-dom'
 import type { CampaignWithRole } from '../../../shared/types'
 import { Loader } from '../../../shared/components/Loader'
@@ -56,9 +57,7 @@ export function WikiPanel({ campaign }: { campaign: CampaignWithRole }) {
 
   // Voltou pra aba: puxa de novo (o mestre pode ter liberado algo).
   useEffect(() => {
-    const onVis = () => { if (document.visibilityState === 'visible') void load() }
-    document.addEventListener('visibilitychange', onVis)
-    return () => document.removeEventListener('visibilitychange', onVis)
+    return reloadOnReturn(() => { void load() })
   }, [load])
 
   const noticeTimer = useRef<number | undefined>(undefined)

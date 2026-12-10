@@ -56,6 +56,9 @@ export async function clearAllNudges(): Promise<void> {
 // ── Lado do jogador ─────────────────────────────────────
 
 let mine: Nudge[] = []
+/** Leitura de segurança do ajuste: a cada minuto, e ao voltar pra aba só se a última leitura tiver mais de 20s. */
+const NUDGE_POLL_MS = 60_000
+const NUDGE_WAKE_GAP_MS = 20_000
 let currentCampaign: string | null = null
 let userId: string | null = null
 
@@ -92,13 +95,18 @@ export function startNudgeSync(uid: string): () => void {
     .channel(uniqueChannel(`roll_nudges:${uid}`))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'roll_nudges' }, () => { void reload().catch(() => undefined) })
     .subscribe()
-  // o ao vivo pode falhar sem avisar (aba dormindo, rede que caiu e voltou): lê de novo de tempos em tempos e ao voltar para a aba
-  const again = () => { if (typeof document === 'undefined' || document.visibilityState === 'visible') void reload().catch(() => undefined) }
-  const timer = typeof window !== 'undefined' ? window.setInterval(again, 15_000) : 0
-  if (typeof window !== 'undefined') { document.addEventListener('visibilitychange', again); window.addEventListener('focus', again) }
+  // o ao vivo pode falhar sem avisar (aba dormindo, rede que caiu e voltou): lê de novo de tempos em tempos e ao voltar para a aba.
+  // É só a rede de segurança (o ao vivo avisa na hora), então não precisa ser frequente: cada leitura vira uma linha no log do banco.
+  let last = Date.now()
+  const read = () => { last = Date.now(); void reload().catch(() => undefined) }
+  const visible = () => typeof document === 'undefined' || document.visibilityState === 'visible'
+  const again = () => { if (visible()) read() }
+  const wake = () => { if (visible() && Date.now() - last >= NUDGE_WAKE_GAP_MS) read() } // trocar de aba/janela várias vezes seguidas não lê todas as vezes
+  const timer = typeof window !== 'undefined' ? window.setInterval(again, NUDGE_POLL_MS) : 0
+  if (typeof window !== 'undefined') { document.addEventListener('visibilitychange', wake); window.addEventListener('focus', wake) }
   return () => {
     supabase.removeChannel(channel); userId = null; mine = []
-    if (typeof window !== 'undefined') { window.clearInterval(timer); document.removeEventListener('visibilitychange', again); window.removeEventListener('focus', again) }
+    if (typeof window !== 'undefined') { window.clearInterval(timer); document.removeEventListener('visibilitychange', wake); window.removeEventListener('focus', wake) }
   }
 }
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { reloadOnReturn } from '../../../shared/lib/reloadOnReturn'
 import { useNavigate } from 'react-router-dom'
 import type { CampaignWithRole } from '../../../shared/types'
 import { Loader } from '../../../shared/components/Loader'
@@ -39,9 +40,7 @@ export function GraphPanel({ campaign }: { campaign: CampaignWithRole }) {
 
   useEffect(() => { setLoading(true); void load() }, [load])
   useEffect(() => {
-    const onVis = () => { if (document.visibilityState === 'visible') void load() }
-    document.addEventListener('visibilitychange', onVis)
-    return () => document.removeEventListener('visibilitychange', onVis)
+    return reloadOnReturn(() => { void load() })
   }, [load])
 
   // Posições calculadas uma vez por mudança dos dados (os filtros só escondem, não mexem no desenho).
