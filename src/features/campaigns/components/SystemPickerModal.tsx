@@ -107,13 +107,22 @@ function SystemDetail({ sys, variants, selected, onBack, onChoose }: SystemDetai
   const cover = sys.cover ?? sys.art
   return (
     <div className="sysdetail__backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onBack() }}>
-      <div className="sysdetail" role="dialog" aria-modal="true" aria-labelledby="sysdetail-title" style={{ ['--accent-c' as string]: sys.accent ?? '212, 175, 55' }}>
-        <span className="sysdetail__cover" style={cover ? { backgroundImage: `url(${cover})` } : undefined} aria-hidden="true">
-          {!cover && <span className="syscard__art-icon">{sys.icon}</span>}
-        </span>
+      <div
+        className="sysdetail"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="sysdetail-title"
+        style={{ ['--accent-c' as string]: sys.accent ?? '212, 175, 55', ['--cover' as string]: cover ? `url(${cover})` : 'none' }}
+      >
+        <button type="button" className="modal-close sysdetail__close" onClick={onBack} aria-label="Voltar">×</button>
+        <div className="sysdetail__shelf">
+          <span className="sysdetail__cover" style={cover ? { backgroundImage: `url(${cover})` } : undefined} aria-hidden="true">
+            {!cover && <span className="syscard__art-icon">{sys.icon}</span>}
+          </span>
+        </div>
         <div className="sysdetail__body">
-          <button type="button" className="modal-close sysdetail__close" onClick={onBack} aria-label="Voltar">×</button>
-          <h4 id="sysdetail-title" className="sysdetail__name"><span aria-hidden="true">{sys.icon}</span> {sys.label}</h4>
+          <span className="sysdetail__kicker"><span aria-hidden="true">{sys.icon}</span> Sistema de RPG</span>
+          <h4 id="sysdetail-title" className="sysdetail__name">{sys.label}</h4>
           {sys.tagline && <p className="sysdetail__tagline">{sys.tagline}</p>}
           <p className="sysdetail__about">{sys.about ?? sys.description}</p>
           {sys.facts && sys.facts.length > 0 && (
@@ -124,9 +133,10 @@ function SystemDetail({ sys, variants, selected, onBack, onChoose }: SystemDetai
             </dl>
           )}
           <div className="sysdetail__actions">
-            <button type="button" className="btn btn-ghost" onClick={onBack}>Voltar</button>
-            <button ref={chooseRef} type="button" className="btn btn-primary" onClick={onChoose}>
+            <button type="button" className="sysdetail__back" onClick={onBack}>Voltar</button>
+            <button ref={chooseRef} type="button" className="sysdetail__choose" onClick={onChoose}>
               {selected ? 'Continuar com este' : variants > 0 ? 'Escolher versão' : 'Escolher este sistema'}
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
             </button>
           </div>
         </div>

@@ -76,8 +76,8 @@ export async function getMyCampaigns(): Promise<CampaignWithRole[]> {
  */
 export async function createCampaign(
   name:        string,
-  description?: string | null,
-  system:      CampaignSystem = 'generic',
+  description: string | null | undefined,
+  system:      CampaignSystem,
 ): Promise<Campaign> {
   if (!isSupportedSystem(system)) {
     throw new Error('Selecione um sistema válido.')

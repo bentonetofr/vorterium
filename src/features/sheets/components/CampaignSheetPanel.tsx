@@ -101,7 +101,6 @@ export function CampaignSheetPanel({ campaign }: CampaignSheetPanelProps) {
         />
       )
 
-    case 'generic':
     default:
       return (
         <SimpleSheetPanel

@@ -7,7 +7,6 @@ export { getSystemLabel, getSystemDescription, getSystemStatus, isSupportedSyste
 // Mantido para retrocompatibilidade — usar getSystemLabel de systems.ts
 export function formatSystem(system: string): string {
   const labels: Record<string, string> = {
-    generic:   'Genérico',
     dnd5e:     'D&D 5e',
     altherium: 'Altherium',
   }

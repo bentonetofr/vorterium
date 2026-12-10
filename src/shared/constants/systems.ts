@@ -5,7 +5,7 @@
 // Usuários NÃO criam sistemas personalizados.
 // ────────────────────────────────────────────────────────
 
-export type CampaignSystem = 'generic' | 'dnd5e' | 'altherium' | 'terra_devastada' | 'terra_devastada_adaptada' | 'vampiro' | 'daggerheart'
+export type CampaignSystem = 'dnd5e' | 'altherium' | 'terra_devastada' | 'terra_devastada_adaptada' | 'vampiro' | 'daggerheart'
 
 export type SystemStatus = 'available' | 'preview' | 'coming-soon'
 
@@ -40,22 +40,6 @@ export interface SystemEntry {
 
 export const SYSTEMS_CATALOG: SystemEntry[] = [
   {
-    id:          'generic',
-    label:       'Genérico',
-    description: 'Ficha simples para campanhas sem sistema específico. Ideal para testes, one-shots ou sistemas caseiros.',
-    status:      'available',
-    icon:        '◎',
-    art:         '/sistemas/generico.webp',
-    accent:      '224, 176, 64',
-    tagline:     'Ficha livre para qualquer história.',
-    about:       'Sem regras prontas: uma ficha simples para você anotar o que a mesa precisar. Serve para testar o site, jogar uma noite só ou rodar um sistema caseiro.',
-    facts: [
-      { label: 'Ficha', value: 'simples e livre' },
-      { label: 'Dados', value: 'rolagens na mesa, como você combinar' },
-      { label: 'Ideal para', value: 'testes, one-shots e sistemas caseiros' },
-    ],
-  },
-  {
     id:          'dnd5e',
     label:       'D&D 5e',
     description: 'Regras de 2014 e conteúdo do SRD 5.1: ficha completa e automática, criador de personagem, livro de magias e itens, dados 3D e rolagens na mesa.',
@@ -71,6 +55,8 @@ export const SYSTEMS_CATALOG: SystemEntry[] = [
       { label: 'Inclui', value: 'livro de magias e itens, companheiros e adversários' },
       { label: 'Clima', value: 'fantasia medieval' },
     ],
+    cover:       '/sistemas/capas/dnd5e.webp',
+    coverTitled: false,
   },
   {
     id:          'altherium',
@@ -106,6 +92,8 @@ export const SYSTEMS_CATALOG: SystemEntry[] = [
       { label: 'Versões', value: 'a original ou a adaptada, inspirada em The Last of Us' },
       { label: 'Clima', value: 'apocalipse moderno' },
     ],
+    cover:       '/sistemas/capas/terra-devastada.webp',
+    coverTitled: true,
   },
   {
     id:          'terra_devastada_adaptada',
@@ -152,6 +140,8 @@ export const SYSTEMS_CATALOG: SystemEntry[] = [
       { label: 'Edição', value: '5ª edição' },
       { label: 'Clima', value: 'horror pessoal, mundo moderno' },
     ],
+    cover:       '/sistemas/capas/vampiro.webp',
+    coverTitled: true,
   },
 ]
 
@@ -166,7 +156,7 @@ export function getSystemEntry(system: string): SystemEntry | undefined {
 }
 
 export function getSystemLabel(system: string): string {
-  return _byId[system as CampaignSystem]?.label ?? 'Genérico'
+  return _byId[system as CampaignSystem]?.label ?? 'Sem sistema'
 }
 
 export function getSystemDescription(system: string): string {

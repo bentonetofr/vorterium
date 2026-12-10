@@ -459,7 +459,7 @@ def art_vampiro() -> None:
     finish(im, 'vampiro.webp', 0.55, 12)
 
 
-ART = {'generico': art_generic, 'dnd': art_dnd, 'altherium': art_altherium, 'vampiro': art_vampiro}
+ART = {'dnd': art_dnd, 'altherium': art_altherium, 'vampiro': art_vampiro}
 
 if __name__ == '__main__':
     which = [a for a in sys.argv[1:] if not a.startswith('--')]
