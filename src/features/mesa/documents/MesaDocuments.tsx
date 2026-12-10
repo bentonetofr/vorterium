@@ -6,6 +6,7 @@ import {
   type DocKind, type MesaDocument,
 } from './documentsService'
 import { DocumentEditor } from './DocumentEditor'
+import { downloadDocumentText } from './documentText'
 import { BookCover, DocumentView, PaperPage } from './DocViews'
 import { pageSeed, pageStyle } from './paperStyles'
 import './Documents.css'
@@ -110,6 +111,7 @@ export function MesaDocuments({ campaignId }: { campaignId: string }) {
                 {isMaster && (
                   <div className="mesa-doc__actions">
                     <button type="button" className="mesa-doc__btn" onClick={() => setEditing(doc)}>Editar</button>
+                    <button type="button" className="mesa-doc__btn" onClick={() => downloadDocumentText(doc)} title="Baixar o texto em um arquivo .txt" aria-label={`Baixar ${doc.title} em TXT`}>⬇ TXT</button>
                     <button
                       type="button"
                       className={`mesa-doc__btn${shown ? ' is-on' : ''}`}
@@ -152,6 +154,11 @@ export function MesaDocuments({ campaignId }: { campaignId: string }) {
                     )}
                   </div>
                 )}
+                {!isMaster && (
+                  <div className="mesa-doc__actions">
+                    <button type="button" className="mesa-doc__btn" onClick={() => downloadDocumentText(doc)} title="Baixar o texto em um arquivo .txt" aria-label={`Baixar ${doc.title} em TXT`}>⬇ TXT</button>
+                  </div>
+                )}
               </li>
             )
           })}
@@ -184,6 +191,7 @@ export function DocumentReader({ doc, onClose }: { doc: MesaDocument; onClose: (
     <div className="doc-reader" role="dialog" aria-modal="true" aria-label={doc.title} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <button type="button" className="doc-reader__close" onClick={onClose} aria-label="Fechar">×</button>
       <h2 className="doc-reader__title">{doc.title}</h2>
+      <button type="button" className="doc-reader__save" onClick={() => downloadDocumentText(doc)} title="Baixar o texto em um arquivo .txt">⬇ Baixar TXT</button>
       <div className="doc-reader__body">
         <DocumentView doc={doc} keys />
       </div>

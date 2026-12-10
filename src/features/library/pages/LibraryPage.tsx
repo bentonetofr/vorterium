@@ -20,6 +20,7 @@ import {
 } from '../services/campaignDocumentsService'
 import { listMyReleasedDocuments, type MesaDocument } from '../../mesa/documents/documentsService'
 import { BookCover, DocumentView, PaperPage } from '../../mesa/documents/DocViews'
+import { downloadDocumentText } from '../../mesa/documents/documentText'
 import { pageSeed, pageStyle } from '../../mesa/documents/paperStyles'
 import { getSystemEntry, getSystemLabel, type CampaignSystem } from '../../../shared/constants/systems'
 import type { CampaignWithRole } from '../../../shared/types'
@@ -535,11 +536,10 @@ function MesaDocumentBody({ doc, isMaster }: { doc: MesaDocument; isMaster: bool
             {doc.kind === 'book' ? `Livro · ${doc.pages.length} ${doc.pages.length === 1 ? 'página' : 'páginas'}` : 'Folha'} · liberado pelo mestre
           </span>
         </div>
-        {isMaster && (
-          <div className="doc-viewer__actions">
-            <Link className="btn btn-ghost doc-viewer__btn" to={`/campanhas/${doc.campaign_id}/mesa-sessao`}>Editar na Mesa</Link>
-          </div>
-        )}
+        <div className="doc-viewer__actions">
+          <button type="button" className="btn btn-ghost doc-viewer__btn" onClick={() => downloadDocumentText(doc)} title="Baixar o texto em um arquivo .txt">Baixar TXT</button>
+          {isMaster && <Link className="btn btn-ghost doc-viewer__btn" to={`/campanhas/${doc.campaign_id}/mesa-sessao`}>Editar na Mesa</Link>}
+        </div>
       </header>
       <div className="doc-viewer__mesa">
         <DocumentView doc={doc} keys />
