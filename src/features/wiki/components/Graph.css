@@ -35,8 +35,7 @@
 .graph-node:hover .graph-node__halo, .graph-node:focus-visible .graph-node__halo { opacity: 0.4; }
 .graph-node.is-selected .graph-node__halo { opacity: 0.9; }
 .graph-node.is-dim { opacity: 0.16; }
-.graph-node.is-hidden image { opacity: 0.55; }
-.graph-node.is-hidden .graph-node__ring { stroke-dasharray: 5 4; }
+.graph-node.is-hidden image, .graph-node.is-hidden .graph-node__initial { opacity: 0.5; }
 .graph-node__label { font-weight: 500; fill: var(--text-primary); paint-order: stroke; stroke: var(--bg-surface); stroke-linejoin: round; pointer-events: none; }
 
 .graph-zoom { position: absolute; top: var(--space-3); right: var(--space-3); display: flex; flex-direction: column; gap: 2px; padding: 3px; background: var(--bg-overlay); border-radius: var(--radius-md); box-shadow: var(--shadow-md); }

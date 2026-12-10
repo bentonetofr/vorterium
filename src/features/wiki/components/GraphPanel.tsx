@@ -379,7 +379,7 @@ export function GraphPanel({ campaign }: { campaign: CampaignWithRole }) {
                         ) : (
                           <text className="graph-node__initial" y={n.r * 0.36} textAnchor="middle" style={{ fontSize: n.r * 1.05 }}>{(n.entry.title.trim()[0] ?? '?').toUpperCase()}</text>
                         )}
-                        <circle className="graph-node__ring" r={n.r} />
+                        {!n.entry.cover_url && <circle className="graph-node__ring" r={n.r} />}
                         {showLabel && <text className="graph-node__label" y={n.r + 16 / unit} textAnchor="middle" style={{ fontSize: 12 / unit, strokeWidth: 4 / unit }}>{n.entry.title}</text>}
                       </g>
                     )
@@ -488,7 +488,7 @@ function Legend({ model }: { model: ReturnType<typeof buildGraph> }) {
         {groups.map((g) => (
           <li key={g}><svg width="34" height="8" aria-hidden="true"><line className={`graph-edge--${g}`} x1="1" y1="4" x2="33" y2="4" strokeWidth="2" strokeDasharray={g === 'mention' ? '4 4' : undefined} /></svg>{EDGE_LABEL[g]}</li>
         ))}
-        <li><svg width="34" height="14" aria-hidden="true"><circle cx="17" cy="7" r="5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="3 3" /></svg>Escondida dos jogadores</li>
+        <li><svg width="34" height="14" aria-hidden="true"><circle cx="17" cy="7" r="5" fill="currentColor" opacity="0.45" /></svg>Escondida dos jogadores</li>
       </ul>
       <p className="wiki-hint">{model.components.length > 1 ? `O mundo tem ${model.components.length} grupos que não se tocam.` : 'Tudo está ligado em um grupo só.'}</p>
     </div>
