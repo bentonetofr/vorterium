@@ -19,6 +19,8 @@ interface SystemPickerModalProps {
  */
 export function SystemPickerModal({ systems, current, guarded = [], onPick, onClose }: SystemPickerModalProps) {
   const [picked, setPicked] = useState<CampaignSystem | null>(null)
+  /** Sistema com o cartãozinho de detalhes aberto (clicar na capa abre; só "Escolher" marca). */
+  const [detail, setDetail] = useState<SystemEntry | null>(null)
   const firstRef = useRef<HTMLButtonElement>(null)
   const timer = useRef<number | undefined>(undefined)
 
@@ -26,13 +28,14 @@ export function SystemPickerModal({ systems, current, guarded = [], onPick, onCl
 
   function choose(sys: SystemEntry) {
     if (picked) return
+    setDetail(null)
     setPicked(sys.id)
     // dá tempo da animação de marcar antes de fechar (ou de abrir a escolha de versão)
     timer.current = window.setTimeout(() => { setPicked(null); onPick(sys) }, 380)
   }
 
   return (
-    <ModalOverlay onClose={onClose}>
+    <ModalOverlay onClose={() => (detail ? setDetail(null) : onClose())}>
       <div className="sysmodal" role="dialog" aria-modal="true" aria-labelledby="sysmodal-title">
         <header className="sysmodal__header">
           <div>
@@ -58,7 +61,8 @@ export function SystemPickerModal({ systems, current, guarded = [], onPick, onCl
                   aria-checked={selected}
                   className={`syscard${sys.coverTitled ? ' syscard--titled' : ''}${selected ? ' syscard--selected' : ''}${isPicking ? ' syscard--picking' : ''}${sys.status === 'coming-soon' ? ' syscard--soon' : ''}`}
                   style={{ ['--accent-c' as string]: sys.accent ?? '212, 175, 55', animationDelay: `${90 + i * 70}ms` }}
-                  onClick={() => choose(sys)}
+                  onClick={() => setDetail(sys)}
+                  aria-haspopup="dialog"
                 >
                   <span className="syscard__art" style={(sys.cover ?? sys.art) ? { backgroundImage: `url(${sys.cover ?? sys.art})` } : undefined} aria-hidden="true">
                     {!(sys.cover ?? sys.art) && <span className="syscard__art-icon">{sys.icon}</span>}
@@ -74,14 +78,59 @@ export function SystemPickerModal({ systems, current, guarded = [], onPick, onCl
                   </span>
                   <span className="syscard__text">
                     <span className="syscard__name"><span className="syscard__icon" aria-hidden="true">{sys.icon}</span>{sys.label}</span>
-                    <span className="syscard__desc">{sys.description}</span>
+                    <span className="syscard__desc">{sys.tagline ?? sys.description}</span>
                   </span>
                 </button>
               )
             })}
           </div>
         </div>
+
+        {detail && <SystemDetail sys={detail} variants={getSystemVariants(detail.id).length} selected={current === detail.id || getSystemVariants(detail.id).some((v) => v.id === current)} onBack={() => setDetail(null)} onChoose={() => choose(detail)} />}
       </div>
     </ModalOverlay>
+  )
+}
+
+interface SystemDetailProps {
+  sys:      SystemEntry
+  variants: number
+  selected: boolean
+  onBack:   () => void
+  onChoose: () => void
+}
+
+/** Cartãozinho por cima da janela: a capa, o que é o sistema em poucas linhas e uns fatos rápidos. */
+function SystemDetail({ sys, variants, selected, onBack, onChoose }: SystemDetailProps) {
+  const chooseRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => { chooseRef.current?.focus({ preventScroll: true }) }, [])
+  const cover = sys.cover ?? sys.art
+  return (
+    <div className="sysdetail__backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onBack() }}>
+      <div className="sysdetail" role="dialog" aria-modal="true" aria-labelledby="sysdetail-title" style={{ ['--accent-c' as string]: sys.accent ?? '212, 175, 55' }}>
+        <span className="sysdetail__cover" style={cover ? { backgroundImage: `url(${cover})` } : undefined} aria-hidden="true">
+          {!cover && <span className="syscard__art-icon">{sys.icon}</span>}
+        </span>
+        <div className="sysdetail__body">
+          <button type="button" className="modal-close sysdetail__close" onClick={onBack} aria-label="Voltar">×</button>
+          <h4 id="sysdetail-title" className="sysdetail__name"><span aria-hidden="true">{sys.icon}</span> {sys.label}</h4>
+          {sys.tagline && <p className="sysdetail__tagline">{sys.tagline}</p>}
+          <p className="sysdetail__about">{sys.about ?? sys.description}</p>
+          {sys.facts && sys.facts.length > 0 && (
+            <dl className="sysdetail__facts">
+              {sys.facts.map((f) => (
+                <div key={f.label} className="sysdetail__fact"><dt>{f.label}</dt><dd>{f.value}</dd></div>
+              ))}
+            </dl>
+          )}
+          <div className="sysdetail__actions">
+            <button type="button" className="btn btn-ghost" onClick={onBack}>Voltar</button>
+            <button ref={chooseRef} type="button" className="btn btn-primary" onClick={onChoose}>
+              {selected ? 'Continuar com este' : variants > 0 ? 'Escolher versão' : 'Escolher este sistema'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   )
 }

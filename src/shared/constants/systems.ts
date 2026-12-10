@@ -18,6 +18,12 @@ export interface SystemEntry {
   icon:        string
   /** Arte do cartão na escolha de sistema (public/sistemas, gerada por scripts/make-system-art.py). */
   art?:        string
+  /** Resumo de uma linha do que é o RPG: aparece ao passar o mouse na capa. */
+  tagline?:    string
+  /** Dois ou três parágrafos curtos sobre o sistema, no cartão que abre ao clicar na capa. */
+  about?:      string
+  /** Fatos rápidos do sistema (rótulo e valor), no mesmo cartão. */
+  facts?:      { label: string; value: string }[]
   /** Capa do livro (public/sistemas/capas, em pé): quando existe, é ela que aparece no cartão em vez de `art`. */
   cover?:      string
   /** A capa já traz o título impresso: o cartão só mostra o nome junto da descrição, ao passar o mouse. */
@@ -41,6 +47,13 @@ export const SYSTEMS_CATALOG: SystemEntry[] = [
     icon:        '◎',
     art:         '/sistemas/generico.webp',
     accent:      '224, 176, 64',
+    tagline:     'Ficha livre para qualquer história.',
+    about:       'Sem regras prontas: uma ficha simples para você anotar o que a mesa precisar. Serve para testar o site, jogar uma noite só ou rodar um sistema caseiro.',
+    facts: [
+      { label: 'Ficha', value: 'simples e livre' },
+      { label: 'Dados', value: 'rolagens na mesa, como você combinar' },
+      { label: 'Ideal para', value: 'testes, one-shots e sistemas caseiros' },
+    ],
   },
   {
     id:          'dnd5e',
@@ -50,6 +63,14 @@ export const SYSTEMS_CATALOG: SystemEntry[] = [
     icon:        '⚔',
     art:         '/sistemas/dnd5e.webp',
     accent:      '232, 128, 58',
+    tagline:     'Fantasia clássica, de d20 e masmorras.',
+    about:       'Heróis, magias, monstros e dragões com as regras de 2014 e o conteúdo do SRD 5.1. A ficha é completa e faz as contas sozinha, e o criador de personagem leva você passo a passo.',
+    facts: [
+      { label: 'Ficha', value: 'completa e automática, com criador de personagem' },
+      { label: 'Dados', value: 'd20 com modificadores, em 3D na mesa' },
+      { label: 'Inclui', value: 'livro de magias e itens, companheiros e adversários' },
+      { label: 'Clima', value: 'fantasia medieval' },
+    ],
   },
   {
     id:          'altherium',
@@ -61,6 +82,13 @@ export const SYSTEMS_CATALOG: SystemEntry[] = [
     cover:       '/sistemas/capas/altherium.webp',
     coverTitled: true,
     accent:      '110, 168, 255',
+    tagline:     'Fantasia própria, de raízes e domínios.',
+    about:       'O sistema do universo de Altherium, feito para as histórias dessa mesa. Cada personagem nasce de uma raiz e cresce por atributos, domínios e recursos do Livro de Regras.',
+    facts: [
+      { label: 'Ficha', value: 'raízes, atributos, domínios e recursos' },
+      { label: 'Livro', value: 'Livro de Regras do Altherium, dentro do site' },
+      { label: 'Clima', value: 'fantasia do universo de Altherium' },
+    ],
   },
   {
     id:          'terra_devastada',
@@ -70,6 +98,14 @@ export const SYSTEMS_CATALOG: SystemEntry[] = [
     icon:        '☣',
     art:         '/sistemas/terra-devastada.webp',
     accent:      '126, 200, 90',
+    tagline:     'Sobrevivência num apocalipse zumbi.',
+    about:       'Horror de sobrevivência em que cada decisão pesa. Os personagens têm características livres e testam pares de d6, enquanto o Horror cresce e a Convicção segura o grupo.',
+    facts: [
+      { label: 'Ficha', value: 'características livres, Horror e Convicção' },
+      { label: 'Dados', value: 'testes de pares em d6' },
+      { label: 'Versões', value: 'a original ou a adaptada, inspirada em The Last of Us' },
+      { label: 'Clima', value: 'apocalipse moderno' },
+    ],
   },
   {
     id:          'terra_devastada_adaptada',
@@ -89,6 +125,14 @@ export const SYSTEMS_CATALOG: SystemEntry[] = [
     cover:       '/sistemas/capas/daggerheart.webp',
     coverTitled: true,
     accent:      '240, 170, 90',
+    tagline:     'Fantasia heroica de Esperança e Medo.',
+    about:       'Aventura heroica do Livro Básico da Darrington Press. Os dois dados de Dualidade contam, a cada rolagem, se a coragem ou o medo toma a cena, e o mestre ganha força com o Medo.',
+    facts: [
+      { label: 'Ficha', value: '9 classes, domínios e cartas, limiares de dano' },
+      { label: 'Dados', value: 'Dados de Dualidade (2d12), Esperança e Medo' },
+      { label: 'Editora', value: 'Darrington Press' },
+      { label: 'Clima', value: 'fantasia heroica' },
+    ],
   },
   {
     // Guardado no Painel de controle (recurso 'vampiro'): só aparece na
@@ -100,6 +144,14 @@ export const SYSTEMS_CATALOG: SystemEntry[] = [
     icon:        '☥',
     art:         '/sistemas/vampiro.webp',
     accent:      '226, 56, 79',
+    tagline:     'Horror pessoal entre vampiros.',
+    about:       'Vampiro: A Máscara, 5ª edição. Você interpreta um vampiro que luta contra a própria Fome e tenta não perder a Humanidade, enquanto a política dos clãs se move ao redor.',
+    facts: [
+      { label: 'Ficha', value: 'clãs, atributos e perícias' },
+      { label: 'Em jogo', value: 'Fome, Humanidade e Potência de Sangue' },
+      { label: 'Edição', value: '5ª edição' },
+      { label: 'Clima', value: 'horror pessoal, mundo moderno' },
+    ],
   },
 ]
 

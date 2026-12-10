@@ -1,5 +1,6 @@
 /* Janela de escolha do sistema: uma capa de livro por sistema, três por linha */
 .sysmodal {
+  position: relative;
   width: min(920px, 96vw);
   max-height: min(86vh, 860px);
   display: flex;
@@ -208,10 +209,66 @@
   100% { transform: scale(1); }
 }
 
+/* Cartãozinho de detalhes (abre ao clicar numa capa) */
+.sysdetail__backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  padding: var(--space-5);
+  background: rgba(4, 7, 16, 0.62);
+  backdrop-filter: blur(5px);
+  animation: sysdetail-fade 180ms ease both;
+}
+.sysdetail {
+  --accent-c: 212, 175, 55;
+  position: relative;
+  width: min(640px, 100%);
+  max-height: 100%;
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: var(--space-5);
+  padding: var(--space-5);
+  background: var(--bg-surface);
+  border: 1px solid rgba(var(--accent-c), 0.55);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(var(--accent-c), 0.12);
+  overflow-y: auto;
+  animation: sysdetail-in 300ms cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+.sysdetail__cover {
+  align-self: start;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 18 / 25;
+  background-color: #0c1226;
+  background-size: cover;
+  background-position: center;
+  border-radius: 3px 8px 8px 3px;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.sysdetail__body { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.sysdetail__close { position: absolute; top: var(--space-3); right: var(--space-3); width: 30px; height: 30px; }
+.sysdetail__name { margin: 0; padding-right: 36px; font-family: var(--font-display); font-size: var(--text-2xl); color: var(--text-primary); }
+.sysdetail__name span { color: rgb(var(--accent-c)); font-size: 0.8em; }
+.sysdetail__tagline { margin: -4px 0 0; font-size: var(--text-sm); font-weight: 600; color: rgb(var(--accent-c)); }
+.sysdetail__about { margin: 0; font-size: var(--text-sm); line-height: 1.6; color: var(--text-secondary); }
+.sysdetail__facts { margin: 0; display: grid; gap: 8px; padding-top: var(--space-3); border-top: 1px solid var(--border-dim); }
+.sysdetail__fact { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: var(--space-3); font-size: var(--text-sm); }
+.sysdetail__fact dt { font-family: var(--font-label); font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--text-muted); padding-top: 2px; }
+.sysdetail__fact dd { margin: 0; color: var(--text-primary); }
+.sysdetail__actions { display: flex; justify-content: flex-end; gap: var(--space-3); margin-top: auto; padding-top: var(--space-3); }
+
+@keyframes sysdetail-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sysdetail-in { from { opacity: 0; transform: translateY(18px) scale(0.96); } to { opacity: 1; transform: none; } }
+
 @media (max-width: 720px) {
   .sysmodal__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
 }
 @media (max-width: 580px) {
+  .sysdetail { grid-template-columns: 1fr; }
+  .sysdetail__cover { width: 130px; }
   .sysmodal { max-height: 92vh; }
   .sysmodal__header { padding: var(--space-4); }
   .sysmodal__scroll { padding: var(--space-4); }
@@ -220,5 +277,6 @@
 @media (prefers-reduced-motion: reduce) {
   .syscard { animation: none; opacity: 1; }
   .syscard, .syscard__art, .syscard__check, .syscard::after, .syscard__desc, .syscard__text { transition: none; }
+  .sysdetail, .sysdetail__backdrop { animation: none; }
   .syscard--picking { animation: none; }
 }
