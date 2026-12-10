@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  RELATION_GROUP_LABEL, WIKI_BODY_MAX, WIKI_KINDS, WIKI_RELATIONS, WIKI_SUMMARY_MAX, WIKI_TITLE_MAX,
-  autoSummary, cleanTag, kindInfo, normalize, otherEnd, relationLabelFor,
-  type RelationGroup, type WikiEntry, type WikiFact, type WikiKind, type WikiLink,
+  WIKI_BODY_MAX, WIKI_KINDS, WIKI_SUMMARY_MAX, WIKI_TITLE_MAX,
+  autoSummary, cleanTag, kindInfo, normalize, otherEnd,
+  type WikiEntry, type WikiFact, type WikiKind, type WikiLink,
 } from '../wikiPure'
-import { addWikiLink, getSecret, removeWikiCover, removeWikiLink, saveSecret, updateWikiEntry, uploadWikiCover } from '../wikiService'
+import { getSecret, removeWikiCover, saveSecret, updateWikiEntry, uploadWikiCover } from '../wikiService'
+import { WikiAvatar } from './WikiAvatar'
+import { WikiConnectionsDialog } from './WikiConnectionsDialog'
 import { WikiRichEditor } from './WikiRichEditor'
 
 interface WikiEntryEditorProps {
@@ -65,47 +67,19 @@ export function WikiEntryEditor({ entry, entries, links, tagSuggestions, onSaved
     .filter((t) => !tags.some((x) => normalize(x) === normalize(t)) && (!tagDraft || normalize(t).includes(normalize(tagDraft))))
     .slice(0, 8)
 
-  // ── Conexões (salvam na hora, sem esperar o botão Salvar) ──
-  const [linkQuery, setLinkQuery] = useState('')
-  const [linkTarget, setLinkTarget] = useState<WikiEntry | null>(null)
-  const [relation, setRelation] = useState('relacionado')
-  const [custom, setCustom] = useState('')
-  const [linkError, setLinkError] = useState<string | null>(null)
-  const [linking, setLinking] = useState(false)
+  // ── Conexões (a janela salva na hora, sem esperar o botão Salvar) ──
+  const [connOpen, setConnOpen] = useState(false)
   const byId = useMemo(() => new Map(entries.map((e) => [e.id, e])), [entries])
-  const mine = links.filter((l) => l.from_id === entry.id || l.to_id === entry.id)
-
-  const linkHits = useMemo(() => {
-    const q = normalize(linkQuery)
-    if (!q || linkTarget) return []
-    return entries.filter((e) => e.id !== entry.id && normalize(e.title).includes(q)).slice(0, 6)
-  }, [linkQuery, linkTarget, entries, entry.id])
-
-  async function connect() {
-    if (!linkTarget) return
-    const rel = relation === '__custom' ? custom.trim() : relation
-    if (!rel) { setLinkError('Escreva como as duas se ligam.'); return }
-    setLinking(true)
-    setLinkError(null)
-    try {
-      const link = await addWikiLink(entry.campaign_id, entry.id, linkTarget.id, rel)
-      onLinkAdded(link)
-      setLinkTarget(null); setLinkQuery(''); setCustom(''); setRelation('relacionado')
-    } catch (err) {
-      setLinkError(err instanceof Error ? err.message : 'Não foi possível conectar.')
-    } finally {
-      setLinking(false)
+  const connected = useMemo(() => {
+    const seen = new Set<string>()
+    const out: WikiEntry[] = []
+    for (const l of links) {
+      if (l.from_id !== entry.id && l.to_id !== entry.id) continue
+      const other = byId.get(otherEnd(l, entry.id))
+      if (other && !seen.has(other.id)) { seen.add(other.id); out.push(other) }
     }
-  }
-
-  async function disconnect(id: string) {
-    try {
-      await removeWikiLink(id)
-      onLinkRemoved(id)
-    } catch (err) {
-      setLinkError(err instanceof Error ? err.message : 'Não foi possível remover.')
-    }
-  }
+    return out
+  }, [links, byId, entry.id])
 
   // ── Capa (envia na hora, sem esperar o botão Salvar) ──
   const [coverBusy, setCoverBusy] = useState(false)
@@ -151,7 +125,6 @@ export function WikiEntryEditor({ entry, entries, links, tagSuggestions, onSaved
     onCancel()
   }
 
-  const relationGroups: RelationGroup[] = ['geral', 'alianca', 'conflito', 'familia']
   const style = { '--kind': kindInfo(kind).color } as React.CSSProperties
 
   return (
@@ -311,71 +284,33 @@ export function WikiEntryEditor({ entry, entries, links, tagSuggestions, onSaved
         </div>
           </section>
 
-          <section className="wiki-panelbox">
-        <h4 className="wiki-card__title">Conexões</h4>
-        <p className="wiki-hint">Ligue esta entrada a outras (quem é aliado, onde fica, de quem é filho). Valem na hora, sem apertar Salvar.</p>
-        {mine.length > 0 && (
-          <ul className="wiki-conn-list">
-            {mine.map((l) => {
-              const other = byId.get(otherEnd(l, entry.id))
-              if (!other) return null
-              const k = kindInfo(other.kind)
-              return (
-                <li key={l.id} style={{ '--kind': k.color } as React.CSSProperties}>
-                  <span className="wiki-glyph wiki-glyph--sm" aria-hidden="true">{k.glyph}</span>
-                  <span className="wiki-conn-list__rel">{relationLabelFor(l, entry.id)}</span>
-                  <strong>{other.title}</strong>
-                  <button type="button" className="wiki-x" aria-label={`Remover a conexão com ${other.title}`} onClick={() => void disconnect(l.id)}>×</button>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-
-        <div className="wiki-conn-add">
-          <div className="wiki-conn-add__search">
-            <input
-              className="wiki-input"
-              value={linkTarget ? linkTarget.title : linkQuery}
-              placeholder={entries.length > 1 ? 'Procurar a outra entrada…' : 'Crie mais uma entrada para poder ligar'}
-              disabled={entries.length <= 1}
-              onChange={(e) => { setLinkTarget(null); setLinkQuery(e.target.value) }}
-              aria-label="Outra entrada"
-            />
-            {linkHits.length > 0 && (
-              <ul className="wiki-mention-list" role="listbox">
-                {linkHits.map((e) => {
-                  const k = kindInfo(e.kind)
-                  return (
-                    <li key={e.id} role="option">
-                      <button type="button" style={{ '--kind': k.color } as React.CSSProperties} onClick={() => { setLinkTarget(e); setLinkQuery('') }}>
-                        <span className="wiki-glyph wiki-glyph--sm" aria-hidden="true">{k.glyph}</span>{e.title}<small>{k.label}</small>
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
+          <section className="wiki-panelbox wiki-connbox">
+            <h4 className="wiki-card__title">Conexões{connected.length > 0 && <span className="wiki-connbox__n">{connected.length}</span>}</h4>
+            {connected.length > 0 ? (
+              <div className="wiki-connbox__faces">
+                {connected.slice(0, 6).map((e) => <WikiAvatar key={e.id} entry={e} size={38} className="wiki-connbox__face" />)}
+                {connected.length > 6 && <span className="wiki-connbox__more">+{connected.length - 6}</span>}
+              </div>
+            ) : (
+              <p className="wiki-hint">Ligue esta entrada a pessoas, lugares e grupos: quem é aliado, onde fica, de quem é filho.</p>
             )}
-          </div>
-          <select className="wiki-input" value={relation} onChange={(e) => setRelation(e.target.value)} aria-label="Tipo de conexão">
-            {relationGroups.map((g) => (
-              <optgroup key={g} label={RELATION_GROUP_LABEL[g]}>
-                {WIKI_RELATIONS.filter((r) => r.group === g).map((r) => <option key={r.id} value={r.id}>{entry.title || 'Esta'} · {r.label}…</option>)}
-              </optgroup>
-            ))}
-            <option value="__custom">Outra (escrever)…</option>
-          </select>
-          {relation === '__custom' && (
-            <input className="wiki-input" value={custom} maxLength={60} placeholder="Ex.: Devedor de" onChange={(e) => setCustom(e.target.value)} aria-label="Nome da conexão" />
-          )}
-          <button type="button" className="btn btn-ghost btn-sm" disabled={!linkTarget || linking} onClick={() => void connect()}>
-            {linking ? 'Conectando…' : 'Conectar'}
-          </button>
-        </div>
-        {linkError && <p className="wiki-error" role="alert">{linkError}</p>}
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConnOpen(true)} disabled={entries.length <= 1}>
+              {entries.length <= 1 ? 'Crie mais uma entrada para ligar' : 'Abrir conexões'}
+            </button>
           </section>
         </aside>
       </div>
+
+      {connOpen && (
+        <WikiConnectionsDialog
+          entry={{ ...entry, title: title.trim() || entry.title, kind }}
+          entries={entries}
+          links={links}
+          onLinkAdded={onLinkAdded}
+          onLinkRemoved={onLinkRemoved}
+          onClose={() => setConnOpen(false)}
+        />
+      )}
 
       <div className="wiki-savebar">
         {error && <span className="wiki-error" role="alert">{error}</span>}
