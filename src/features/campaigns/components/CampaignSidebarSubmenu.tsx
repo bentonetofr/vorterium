@@ -7,6 +7,7 @@ import { useCampaignNotebookAuthors } from '../../notebook/services/notebookServ
 import { useFeature } from '../../control/siteFeatures'
 import { WIKI_FEATURE } from '../../wiki/wikiPure'
 import { GRAPH_FEATURE } from '../../wiki/graphPure'
+import { CALENDAR_FEATURE, CRONOS_FEATURE } from '../../chronicle/chroniclePure'
 
 interface CampaignSidebarSubmenuProps {
   campaignId: string
@@ -27,6 +28,8 @@ export function CampaignSidebarSubmenu({ campaignId, chatUnread, privateUnread, 
   const wikiVisible = useFeature(WIKI_FEATURE).visible
   // O grafo lê a Wiki: só aparece onde a Wiki também aparece.
   const graphVisible = useFeature(GRAPH_FEATURE).visible && wikiVisible
+  const calendarVisible = useFeature(CALENDAR_FEATURE).visible
+  const cronosVisible = useFeature(CRONOS_FEATURE).visible
   const notebookLabel = notebooks.length === 1 ? notebooks[0].title : 'Anotações dos jogadores'
   const renderSection = (section: (typeof CAMPAIGN_SECTIONS)[number]) => (
         <NavLink
@@ -53,7 +56,7 @@ export function CampaignSidebarSubmenu({ campaignId, chatUnread, privateUnread, 
   )
   return (
     <div className="campaign-submenu anim-stagger">
-      {CAMPAIGN_SECTIONS.filter((s) => s.id !== 'configuracoes' && (s.id !== 'wiki' || wikiVisible) && (s.id !== 'grafo' || graphVisible)).map(renderSection)}
+      {CAMPAIGN_SECTIONS.filter((s) => s.id !== 'configuracoes' && (s.id !== 'wiki' || wikiVisible) && (s.id !== 'grafo' || graphVisible) && (s.id !== 'calendario' || calendarVisible) && (s.id !== 'cronos' || cronosVisible)).map(renderSection)}
       {notebooks.length > 0 && (
         <NavLink
           to={`/campanhas/${campaignId}/anotacoes`}

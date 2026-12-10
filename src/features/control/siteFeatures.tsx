@@ -9,6 +9,7 @@ import { DND_FEATURE } from '../sheets/dnd/constants/dnd'
 import { DH_FEATURE } from '../sheets/daggerheart/constants/daggerheart'
 import { WIKI_FEATURE } from '../wiki/wikiPure'
 import { GRAPH_FEATURE } from '../wiki/graphPure'
+import { CALENDAR_FEATURE, CRONOS_FEATURE } from '../chronicle/chroniclePure'
 
 // ────────────────────────────────────────────────────────
 // Recursos que o dono do site controla pelo Painel de controle (o livro
@@ -91,6 +92,18 @@ export const SITE_FEATURES: SiteFeature[] = [
     name: 'Grafo do mundo',
     description: 'Aba Grafo dentro de cada campanha: o mapa das ligações da Wiki. Cada entrada é um ponto, cada conexão (aliado, inimigo, pai de…) ou citação no texto é uma linha. Dá para filtrar por tipo, achar uma entrada, ver só o entorno dela e abrir na Wiki. O mestre ainda tem os Insights: entradas sem ligação, grupos soltos, pontos de apoio do mundo, nomes citados sem entrada e escondidas ligadas a visíveis. O jogador vê só o que foi liberado. Guardado, só você vê a aba, e só onde a Wiki também aparece. Não precisa de migration.',
     where: 'Aba Grafo, no menu de cada campanha',
+  },
+  {
+    key: CALENDAR_FEATURE,
+    name: 'Calendário do mundo',
+    description: 'Aba Calendário dentro de cada campanha: o mestre monta o calendário do mundo (nomes dos meses e quantos dias cada um tem, dias da semana, como se escreve o ano), marca a data de hoje, avança o tempo (+1 dia, +1 semana, +1 mês) e põe eventos nos dias. O jogador vê o mês, a data de hoje e só os eventos que o mestre liberou. Guardado, só você vê a aba. Precisa da migration 20240252 (a mesma do Cronos).',
+    where: 'Aba Calendário, no menu de cada campanha',
+  },
+  {
+    key: CRONOS_FEATURE,
+    name: 'Cronos (linha do tempo)',
+    description: 'Aba Cronos dentro de cada campanha: a linha do tempo do mundo. Eventos em ordem, por ano, com tipo (guerra, política, magia…), período (começo e fim), texto com @menções, ligação com uma entrada da Wiki, marca de "Hoje" no meio e visibilidade por evento (escondido até o grupo descobrir). Usa o calendário do mundo. Guardado, só você vê a aba. Precisa da migration 20240252.',
+    where: 'Aba Cronos, no menu de cada campanha',
   },
 ]
 

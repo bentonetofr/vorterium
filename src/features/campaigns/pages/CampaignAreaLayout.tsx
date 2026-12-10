@@ -27,6 +27,9 @@ import { useFeature }             from '../../control/siteFeatures'
 import { WIKI_FEATURE }           from '../../wiki/wikiPure'
 import { GRAPH_FEATURE }          from '../../wiki/graphPure'
 import { GraphPanel }             from '../../wiki/components/GraphPanel'
+import { CALENDAR_FEATURE, CRONOS_FEATURE } from '../../chronicle/chroniclePure'
+import { CalendarPanel }          from '../../chronicle/components/CalendarPanel'
+import { CronosPanel }            from '../../chronicle/components/CronosPanel'
 import './CampaignPages.css'
 import { Loader } from '../../../shared/components/Loader'
 import { rememberCampaign } from '../../../shared/lib/lastCampaign'
@@ -50,6 +53,8 @@ export function CampaignAreaLayout() {
   const { activeChatCampaignId } = useActiveChat()
   const wikiVisible = useFeature(WIKI_FEATURE).visible
   const graphVisible = useFeature(GRAPH_FEATURE).visible && wikiVisible
+  const calendarVisible = useFeature(CALENDAR_FEATURE).visible
+  const cronosVisible = useFeature(CRONOS_FEATURE).visible
   const chatOpen = campaign != null && activeChatCampaignId === campaign.id
   // Seção atual (visao-geral, membros...) — a troca de seção anima.
   const section = location.pathname.split('/')[3] ?? ''
@@ -251,6 +256,14 @@ export function CampaignAreaLayout() {
           <Route
             path="grafo"
             element={graphVisible ? <GraphPanel campaign={campaign} /> : <Navigate to={`/campanhas/${campaignId}/visao-geral`} replace />}
+          />
+          <Route
+            path="calendario"
+            element={calendarVisible ? <CalendarPanel campaign={campaign} /> : <Navigate to={`/campanhas/${campaignId}/visao-geral`} replace />}
+          />
+          <Route
+            path="cronos"
+            element={cronosVisible ? <CronosPanel campaign={campaign} /> : <Navigate to={`/campanhas/${campaignId}/visao-geral`} replace />}
           />
           <Route
             path="anotacoes"
