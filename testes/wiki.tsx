@@ -1,10 +1,12 @@
 // Wiki do mundo com um banco de mentira na memória (só no `npm run dev`): /testes/wiki.html
+//   ?grafo=1    → mostra a aba Grafo em vez da Wiki
 //   ?jogador=1  → vê como jogador (só o que está visível, sem segredos)   ?vazio=1 → mundo sem entradas
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import '../src/index.css'
 import { supabase } from '../src/shared/lib/supabase'
 import { WikiPanel } from '../src/features/wiki/components/WikiPanel'
+import { GraphPanel } from '../src/features/wiki/components/GraphPanel'
 import type { CampaignWithRole } from '../src/shared/types'
 
 const q = new URLSearchParams(location.search)
@@ -39,15 +41,19 @@ const db: Record<string, Row[]> = {
     e('d', 'povo', 'Povo do Sal', 'Navegadores de pele curtida e pouca paciência.', 'Vivem nas ilhas ao largo e descendem das primeiras frotas.', { cover_url: covers.d, tags: ['Costa'], updated_at: ago(30) }),
     e('e', 'divindade', 'Maren, Senhora das Marés', 'Deusa dos que partem.', 'Cultuada em todo o litoral. Seus templos ficam sempre abaixo da linha da maré alta.', { cover_url: covers.e, published: false, updated_at: ago(50) }),
     e('f', 'evento', 'A Noite dos Sinos', 'O ataque que ninguém admite ter visto.', 'Há vinte anos, todos os sinos tocaram ao mesmo tempo.', { tags: ['Segredo'], published: false, updated_at: ago(70) }),
-    e('g', 'item', 'Lanterna de Ysolde', '', 'Uma lanterna que nunca apaga. Ninguém sabe por quê.', { updated_at: ago(90) }),
+    e('g', 'item', 'Lanterna de Ysolde', '', 'Uma lanterna que nunca apaga. Foi de @[Capitã Ysolde] e agora está com @[Sumido].', { updated_at: ago(90) }),
     e('h', 'criatura', 'Leviatã de Brumas', 'Dorme sob o recife.', 'Visto apenas por quem já estava perdido.', { published: false, tags: ['Segredo'], updated_at: ago(95) }),
-    e('i', 'sessao', 'Sessão 1: a chegada', 'O grupo chega a Alvorada.', 'Os personagens desembarcam e **ouvem os sinos**.', { updated_at: ago(120) }),
+    e('j', 'local', 'Torre dos Ventos', 'Observatório no alto das falésias.', 'Onde Orlan estuda o clima.', { cover_url: null, updated_at: ago(130) }),
+    e('k', 'personagem', 'Mago Orlan', 'Cartógrafo de tempestades.', 'Vive sozinho na torre.', { updated_at: ago(131) }),
+    e('l', 'conceito', 'Magia de sal', '', '', { updated_at: ago(140) }),
+    e('i', 'sessao', 'Sessão 1: a chegada', 'O grupo chega a Alvorada.', 'Os personagens desembarcam em @[Porto de Alvorada] e **ouvem os sinos**. Algo se mexe: @[Leviatã de Brumas].', { updated_at: ago(120) }),
   ],
   campaign_wiki_secrets: [
     { entry_id: U('b'), campaign_id: CID, body: 'Ysolde na verdade **vendeu** o grupo anterior à @[Guilda dos Corvos].\n\nSe pressionada, foge de barco.', updated_at: ago(2) },
     { entry_id: U('f'), campaign_id: CID, body: 'Foi o Leviatã.', updated_at: ago(70) },
   ],
   campaign_wiki_links: [
+    { id: 'l6', campaign_id: CID, from_id: U('k'), to_id: U('j'), relation: 'localizado', created_at: ago(3) },
     { id: 'l1', campaign_id: CID, from_id: U('b'), to_id: U('a'), relation: 'localizado', created_at: ago(3) },
     { id: 'l2', campaign_id: CID, from_id: U('c'), to_id: U('a'), relation: 'localizado', created_at: ago(3) },
     { id: 'l3', campaign_id: CID, from_id: U('b'), to_id: U('c'), relation: 'serve', created_at: ago(3) },
@@ -118,7 +124,7 @@ const campaign = { id: CID, name: 'Teste', role: player ? 'player' : 'master', s
 createRoot(document.getElementById('root')!).render(
   <BrowserRouter>
     <div style={{ maxWidth: 1180, margin: '0 auto', padding: 24 }}>
-      <WikiPanel campaign={campaign} />
+      {q.get('grafo') === '1' ? <GraphPanel campaign={campaign} /> : <WikiPanel campaign={campaign} />}
     </div>
   </BrowserRouter>,
 )

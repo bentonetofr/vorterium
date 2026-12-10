@@ -8,6 +8,7 @@ import { VAMPIRO_FEATURE } from '../sheets/vampiro/constants/vampiro'
 import { DND_FEATURE } from '../sheets/dnd/constants/dnd'
 import { DH_FEATURE } from '../sheets/daggerheart/constants/daggerheart'
 import { WIKI_FEATURE } from '../wiki/wikiPure'
+import { GRAPH_FEATURE } from '../wiki/graphPure'
 
 // ────────────────────────────────────────────────────────
 // Recursos que o dono do site controla pelo Painel de controle (o livro
@@ -84,6 +85,12 @@ export const SITE_FEATURES: SiteFeature[] = [
     name: 'Wiki do mundo',
     description: 'Aba Wiki dentro de cada campanha: a enciclopédia do mundo. O mestre cria entradas (personagens, locais, organizações, eventos, itens, criaturas, divindades, povos, conceitos, sessões), escreve com @menções, liga uma entrada à outra (aliado, inimigo, pai de…), guarda segredos que o jogador nunca recebe e escolhe o que cada jogador pode ler. Guardado, só você vê a aba (em qualquer campanha). Precisa da migration 20240251.',
     where: 'Aba Wiki, no menu de cada campanha',
+  },
+  {
+    key: GRAPH_FEATURE,
+    name: 'Grafo do mundo',
+    description: 'Aba Grafo dentro de cada campanha: o mapa das ligações da Wiki. Cada entrada é um ponto, cada conexão (aliado, inimigo, pai de…) ou citação no texto é uma linha. Dá para filtrar por tipo, achar uma entrada, ver só o entorno dela e abrir na Wiki. O mestre ainda tem os Insights: entradas sem ligação, grupos soltos, pontos de apoio do mundo, nomes citados sem entrada e escondidas ligadas a visíveis. O jogador vê só o que foi liberado. Guardado, só você vê a aba, e só onde a Wiki também aparece. Não precisa de migration.',
+    where: 'Aba Grafo, no menu de cada campanha',
   },
 ]
 
