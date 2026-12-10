@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { articulationPoints, buildGraph, buildInsights, fitBox, layoutGraph, neighborhood, unresolvedMentions } from './graphPure'
+import { articulationPoints, buildGraph, buildInsights, fitBox, layoutGraph, neighborhood, stepLive, unresolvedMentions } from './graphPure'
 import type { WikiEntry, WikiLink } from './wikiPure'
 
 const U = (c: string) => `${c.repeat(8)}-${c.repeat(4)}-4${c.repeat(3)}-8${c.repeat(3)}-${c.repeat(12)}`
@@ -117,5 +117,35 @@ describe('insights', () => {
   it('mundo vazio ou de uma entrada não gera alarme', () => {
     expect(buildInsights(buildGraph([], []), [])).toEqual([])
     expect(buildInsights(buildGraph([entry('a', 'A')], []), [entry('a', 'A')]).some((i) => i.id === 'solitarias')).toBe(false)
+  })
+})
+
+describe('stepLive (movimento ao vivo)', () => {
+  it('o ponto preso fica parado e quem está ligado vai atrás', () => {
+    const g = layoutGraph(buildGraph(entries, links))
+    const a = g.byId.get(U('a'))!, b = g.byId.get(U('b'))!
+    const before = Math.hypot(a.x - b.x, a.y - b.y)
+    a.x += 600 // arrastado pra longe
+    const far = Math.hypot(a.x - b.x, a.y - b.y)
+    const ax = a.x
+    for (let i = 0; i < 40; i++) stepLive(g, 1, a.id)
+    expect(a.x).toBe(ax)
+    expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThan(far)
+    expect(before).toBeLessThan(far)
+  })
+
+  it('esfria: com alpha 0 nada se mexe', () => {
+    const g = layoutGraph(buildGraph(entries, links))
+    for (let i = 0; i < 5; i++) stepLive(g, 1)
+    // a velocidade que sobrou ainda anda um pouco, mas sem força nova ela morre
+    for (let i = 0; i < 40; i++) stepLive(g, 0)
+    expect(stepLive(g, 0)).toBeLessThan(0.01)
+  })
+
+  it('fotos não ficam uma em cima da outra', () => {
+    const g = buildGraph([entry('a', 'A'), entry('b', 'B')], [])
+    g.nodes[0].x = 0; g.nodes[0].y = 0; g.nodes[1].x = 5; g.nodes[1].y = 0
+    for (let i = 0; i < 120; i++) stepLive(g, 1)
+    expect(Math.hypot(g.nodes[0].x - g.nodes[1].x, g.nodes[0].y - g.nodes[1].y)).toBeGreaterThan(g.nodes[0].r + g.nodes[1].r)
   })
 })

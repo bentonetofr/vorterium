@@ -34,6 +34,9 @@ export interface GraphNode {
   x: number
   y: number
   r: number
+  /** Velocidade do movimento ao vivo (só existe depois que o ponto começa a se mexer). */
+  vx?: number
+  vy?: number
 }
 
 export interface GraphModel {
@@ -108,7 +111,7 @@ export function buildGraph(entries: WikiEntry[], links: WikiLink[], opts: GraphO
 }
 
 export function nodeRadius(degree: number): number {
-  return Math.round((7 + Math.sqrt(degree) * 3.2) * 10) / 10
+  return Math.round((17 + Math.sqrt(degree) * 3.4) * 10) / 10
 }
 
 // ── Posição dos pontos (força: ligados se atraem, todos se afastam) ──
@@ -201,6 +204,81 @@ export function layoutGraph(model: GraphModel, iterations?: number): GraphModel 
   }
   nodes.forEach((nd, i) => { nd.x = Math.round(px[i] * 10) / 10; nd.y = Math.round(py[i] * 10) / 10 })
   return model
+}
+
+// ── Movimento ao vivo (arrastar um ponto e o resto acompanha) ──
+
+/** Acima disso, não há simulação ao vivo: o ponto arrastado anda sozinho. */
+export const LIVE_MAX_NODES = 700
+
+/**
+ * Um passo da física: pontos se afastam (e não se sobrepõem), linhas puxam
+ * quem está ligado, uma gravidade leve segura o conjunto. `alpha` (1 → 0) é o
+ * quanto o mundo ainda está "quente"; `pinned` é o ponto que o mouse segura.
+ * Mexe nos `x`/`y`/`vx`/`vy` dos próprios pontos e devolve o maior deslocamento.
+ */
+export function stepLive(model: GraphModel, alpha: number, pinned?: string | null): number {
+  const nodes = model.nodes
+  const n = nodes.length
+  if (n < 2) return 0
+  const idx = new Map(nodes.map((nd, i) => [nd.id, i]))
+  const fx = new Float64Array(n), fy = new Float64Array(n)
+  const cutoff = 330
+  const grid = new Map<number, number[]>()
+  for (let i = 0; i < n; i++) {
+    const k = Math.floor(nodes[i].x / cutoff) * 100003 + Math.floor(nodes[i].y / cutoff)
+    const arr = grid.get(k)
+    if (arr) arr.push(i); else grid.set(k, [i])
+  }
+  for (let i = 0; i < n; i++) {
+    const a = nodes[i]
+    const cx = Math.floor(a.x / cutoff), cy = Math.floor(a.y / cutoff)
+    for (let gx = cx - 1; gx <= cx + 1; gx++) {
+      for (let gy = cy - 1; gy <= cy + 1; gy++) {
+        const bucket = grid.get(gx * 100003 + gy)
+        if (!bucket) continue
+        for (const j of bucket) {
+          if (j <= i) continue
+          const b = nodes[j]
+          let dx = a.x - b.x, dy = a.y - b.y
+          let d2 = dx * dx + dy * dy
+          if (d2 > cutoff * cutoff) continue
+          if (d2 < 0.01) { dx = (i % 7) - 3 + 0.5; dy = (j % 5) - 2 + 0.5; d2 = dx * dx + dy * dy }
+          const d = Math.sqrt(d2)
+          // repulsão + "colchão" para as fotos não se encostarem
+          let f = 11000 / d2
+          const min = a.r + b.r + 14
+          if (d < min) f += (min - d) * 0.6
+          fx[i] += (dx / d) * f; fy[i] += (dy / d) * f
+          fx[j] -= (dx / d) * f; fy[j] -= (dy / d) * f
+        }
+      }
+    }
+  }
+  for (const e of model.edges) {
+    const ai = idx.get(e.from), bi = idx.get(e.to)
+    if (ai === undefined || bi === undefined) continue
+    const a = nodes[ai], b = nodes[bi]
+    const dx = b.x - a.x, dy = b.y - a.y
+    const d = Math.sqrt(dx * dx + dy * dy) || 0.01
+    const f = (d - 130) * 0.045
+    fx[ai] += (dx / d) * f; fy[ai] += (dy / d) * f
+    fx[bi] -= (dx / d) * f; fy[bi] -= (dy / d) * f
+  }
+  let moved = 0
+  for (let i = 0; i < n; i++) {
+    const nd = nodes[i]
+    fx[i] -= nd.x * 0.012; fy[i] -= nd.y * 0.012
+    if (nd.id === pinned) { nd.vx = 0; nd.vy = 0; continue }
+    let vx = ((nd.vx ?? 0) + fx[i] * alpha) * 0.62
+    let vy = ((nd.vy ?? 0) + fy[i] * alpha) * 0.62
+    const m = Math.hypot(vx, vy)
+    if (m > 28) { vx = (vx / m) * 28; vy = (vy / m) * 28 }
+    nd.vx = vx; nd.vy = vy
+    nd.x += vx; nd.y += vy
+    moved = Math.max(moved, Math.abs(vx) + Math.abs(vy))
+  }
+  return moved
 }
 
 /** Quadro (x, y, largura, altura) que cabe todos os pontos, com folga. */

@@ -5,7 +5,7 @@ import type { CampaignWithRole } from '../../../shared/types'
 import { Loader } from '../../../shared/components/Loader'
 import { WIKI_KINDS, autoSummary, kindInfo, otherEnd, relationLabelFor, type WikiEntry, type WikiKind, type WikiLink, normalize } from '../wikiPure'
 import { listWikiEntries, listWikiLinks } from '../wikiService'
-import { buildGraph, buildInsights, fitBox, layoutGraph, neighborhood, type EdgeGroup, type GraphNode, type Insight } from '../graphPure'
+import { LIVE_MAX_NODES, buildGraph, buildInsights, fitBox, layoutGraph, neighborhood, stepLive, type EdgeGroup, type GraphNode, type Insight } from '../graphPure'
 import './Graph.css'
 
 // ────────────────────────────────────────────────────────
@@ -130,6 +130,41 @@ export function GraphPanel({ campaign }: { campaign: CampaignWithRole }) {
     return () => el.removeEventListener('wheel', onWheel)
   }, [zoomAt, loading, entries.length])
 
+  // ── Movimento ao vivo: arrastar um ponto puxa os ligados e empurra os vizinhos ──
+  const [, setTick] = useState(0)
+  const sim = useRef({ alpha: 0, raf: 0, pinned: null as string | null })
+  const live = model.nodes.length <= LIVE_MAX_NODES
+  const wake = useCallback((alpha: number) => {
+    const s = sim.current
+    s.alpha = Math.max(s.alpha, alpha)
+    if (s.raf) return
+    const loop = () => {
+      const moved = stepLive(model, s.alpha, s.pinned)
+      s.alpha = s.pinned ? Math.max(s.alpha * 0.985, 0.35) : s.alpha * 0.955
+      setTick((t) => t + 1)
+      if (!s.pinned && s.alpha < 0.03 && moved < 0.05) { s.raf = 0; s.alpha = 0; return }
+      s.raf = requestAnimationFrame(loop)
+    }
+    s.raf = requestAnimationFrame(loop)
+  }, [model])
+  useEffect(() => {
+    const s = sim.current
+    return () => { cancelAnimationFrame(s.raf); s.raf = 0; s.alpha = 0; s.pinned = null }
+  }, [model])
+
+  const nodeDrag = useRef<{ id: string; sx: number; sy: number; dx: number; dy: number; moved: boolean; pid: number } | null>(null)
+  const [dragging, setDragging] = useState<string | null>(null)
+  const toGraph = (cx: number, cy: number) => {
+    const m = svgRef.current?.getScreenCTM()
+    return m ? new DOMPoint(cx, cy).matrixTransform(m.inverse()) : null
+  }
+  function onNodeDown(e: React.PointerEvent, n: GraphNode) {
+    if (e.button !== 0) return
+    const p = toGraph(e.clientX, e.clientY)
+    if (!p) return
+    nodeDrag.current = { id: n.id, sx: e.clientX, sy: e.clientY, dx: n.x - p.x, dy: n.y - p.y, moved: false, pid: e.pointerId }
+  }
+
   const drag = useRef<{ sx: number; sy: number; box: Box; scale: number; moved: boolean } | null>(null)
   function onPointerDown(e: React.PointerEvent<SVGSVGElement>) {
     if ((e.target as Element).closest('.graph-node')) return
@@ -139,13 +174,40 @@ export function GraphPanel({ campaign }: { campaign: CampaignWithRole }) {
     ;(e.currentTarget as Element).setPointerCapture(e.pointerId)
   }
   function onPointerMove(e: React.PointerEvent<SVGSVGElement>) {
+    const nd = nodeDrag.current
+    if (nd) {
+      if (!nd.moved) {
+        if (Math.abs(e.clientX - nd.sx) + Math.abs(e.clientY - nd.sy) <= 4) return
+        nd.moved = true
+        setDragging(nd.id)
+        sim.current.pinned = nd.id
+        ;(e.currentTarget as Element).setPointerCapture(nd.pid)
+      }
+      const node = model.byId.get(nd.id)
+      const p = toGraph(e.clientX, e.clientY)
+      if (node && p) {
+        node.x = p.x + nd.dx; node.y = p.y + nd.dy
+        if (live) wake(0.7); else setTick((t) => t + 1)
+      }
+      return
+    }
     const d = drag.current
     if (!d) return
     const dx = e.clientX - d.sx, dy = e.clientY - d.sy
     if (Math.abs(dx) + Math.abs(dy) > 3) d.moved = true
     setBox({ ...d.box, x: d.box.x - dx * d.scale, y: d.box.y - dy * d.scale })
   }
+  function endNodeDrag() {
+    const nd = nodeDrag.current
+    nodeDrag.current = null
+    if (nd?.moved) {
+      sim.current.pinned = null
+      setDragging(null)
+      if (live) wake(0.35)
+    }
+  }
   function onPointerUp() {
+    if (nodeDrag.current) { endNodeDrag(); return }
     const d = drag.current
     drag.current = null
     if (d && !d.moved) setSelected(null) // clique no vazio solta a seleção
@@ -267,7 +329,7 @@ export function GraphPanel({ campaign }: { campaign: CampaignWithRole }) {
                 onPointerDown={onPointerDown}
                 onPointerMove={onPointerMove}
                 onPointerUp={onPointerUp}
-                onPointerCancel={() => { drag.current = null }}
+                onPointerCancel={() => { drag.current = null; endNodeDrag() }}
               >
                 <g className="graph-edges">
                   {edges.map((e) => {
@@ -291,13 +353,14 @@ export function GraphPanel({ campaign }: { campaign: CampaignWithRole }) {
                     return (
                       <g
                         key={n.id}
-                        className={`graph-node${n.id === selected ? ' is-selected' : ''}${dim ? ' is-dim' : ''}${!n.entry.published ? ' is-hidden' : ''}`}
+                        className={`graph-node${n.id === dragging ? ' is-dragging' : ''}${n.id === selected ? ' is-selected' : ''}${dim ? ' is-dim' : ''}${!n.entry.published ? ' is-hidden' : ''}`}
                         style={{ '--kind': k.color } as React.CSSProperties}
                         transform={`translate(${n.x} ${n.y})`}
                         tabIndex={0}
                         role="button"
                         aria-label={`${n.entry.title}, ${k.label}, ${n.degree} ${n.degree === 1 ? 'ligação' : 'ligações'}${!n.entry.published ? ', escondida dos jogadores' : ''}`}
                         aria-pressed={n.id === selected}
+                        onPointerDown={(e) => onNodeDown(e, n)}
                         onClick={() => select(n.id)}
                         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(n.id) } }}
                         onPointerEnter={() => setHover(n.id)}
@@ -305,9 +368,19 @@ export function GraphPanel({ campaign }: { campaign: CampaignWithRole }) {
                         onFocus={() => setHover(n.id)}
                         onBlur={() => setHover(null)}
                       >
-                        <circle className="graph-node__halo" r={n.r + 5} />
+                        <clipPath id={`gc-${n.id}`}><circle r={n.r} /></clipPath>
+                        <circle className="graph-node__halo" r={n.r + 6} />
                         <circle className="graph-node__dot" r={n.r} />
-                        {showLabel && <text className="graph-node__label" y={n.r + 15 / unit} textAnchor="middle" style={{ fontSize: 12 / unit, strokeWidth: 4 / unit }}>{n.entry.title}</text>}
+                        {n.entry.cover_url ? (
+                          <image
+                            href={n.entry.cover_url} x={-n.r} y={-n.r} width={n.r * 2} height={n.r * 2}
+                            preserveAspectRatio="xMidYMid slice" clipPath={`url(#gc-${n.id})`}
+                          />
+                        ) : (
+                          <text className="graph-node__initial" y={n.r * 0.36} textAnchor="middle" style={{ fontSize: n.r * 1.05 }}>{(n.entry.title.trim()[0] ?? '?').toUpperCase()}</text>
+                        )}
+                        <circle className="graph-node__ring" r={n.r} />
+                        {showLabel && <text className="graph-node__label" y={n.r + 16 / unit} textAnchor="middle" style={{ fontSize: 12 / unit, strokeWidth: 4 / unit }}>{n.entry.title}</text>}
                       </g>
                     )
                   })}
@@ -322,7 +395,7 @@ export function GraphPanel({ campaign }: { campaign: CampaignWithRole }) {
                 </button>
               </div>
               {nodes.length === 0 && <div className="graph-none">Nenhuma entrada com esses filtros.</div>}
-              <p className="graph-help">Arraste para mover · role para aproximar · clique num ponto para ver</p>
+              <p className="graph-help">Arraste um ponto para mexer nele · arraste o fundo para andar · role para aproximar · clique para ver</p>
             </div>
 
             <aside className="graph-side" aria-label="Detalhes do grafo">

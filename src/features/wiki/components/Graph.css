@@ -26,13 +26,17 @@
 .graph-edge.is-lit line { stroke-width: 2.4; }
 .graph-edge text { fill: var(--text-primary); paint-order: stroke; stroke: var(--bg-surface); pointer-events: none; }
 
-.graph-node { cursor: pointer; outline: none; transition: opacity var(--transition-fast); }
-.graph-node__dot { fill: rgb(var(--kind)); stroke: var(--bg-surface); stroke-width: 2; vector-effect: non-scaling-stroke; transition: r var(--transition-fast); }
-.graph-node__halo { fill: none; stroke: rgb(var(--kind)); stroke-width: 2; opacity: 0; transition: opacity var(--transition-fast); }
-.graph-node:hover .graph-node__halo, .graph-node:focus-visible .graph-node__halo { opacity: 0.45; }
-.graph-node.is-selected .graph-node__halo { opacity: 1; }
+.graph-node { cursor: grab; outline: none; transition: opacity var(--transition-fast); }
+.graph-node.is-dragging { cursor: grabbing; }
+.graph-node__dot { fill: var(--bg-elevated); stroke: none; }
+.graph-node__initial { fill: rgb(var(--kind)); font-family: var(--font-display); font-weight: 600; pointer-events: none; }
+.graph-node__ring { fill: none; stroke: rgb(var(--kind)); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+.graph-node__halo { fill: none; stroke: rgb(var(--kind)); stroke-width: 3; opacity: 0; transition: opacity var(--transition-fast); }
+.graph-node:hover .graph-node__halo, .graph-node:focus-visible .graph-node__halo { opacity: 0.4; }
+.graph-node.is-selected .graph-node__halo { opacity: 0.9; }
 .graph-node.is-dim { opacity: 0.16; }
-.graph-node.is-hidden .graph-node__dot { fill: var(--bg-surface); stroke: rgb(var(--kind)); stroke-dasharray: 3 3; }
+.graph-node.is-hidden image { opacity: 0.55; }
+.graph-node.is-hidden .graph-node__ring { stroke-dasharray: 5 4; }
 .graph-node__label { font-weight: 500; fill: var(--text-primary); paint-order: stroke; stroke: var(--bg-surface); stroke-linejoin: round; pointer-events: none; }
 
 .graph-zoom { position: absolute; top: var(--space-3); right: var(--space-3); display: flex; flex-direction: column; gap: 2px; padding: 3px; background: var(--bg-overlay); border-radius: var(--radius-md); box-shadow: var(--shadow-md); }
