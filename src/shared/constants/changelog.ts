@@ -90,6 +90,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Quadro: arquivos .quadro.json. Solte um no quadro (ou cole o texto dele) e os itens aparecem prontos, com post-its, molduras, textos, setas e linha do tempo editáveis, e a tela já enquadra tudo. O primeiro é a linha do tempo da campanha Altherium, com os 22 episódios.',
       'Escolha do sistema da campanha: os cartões agora são a capa do próprio livro, em pé e em alta definição (Altherium e DaggerHeart tiradas dos livros do site; D&D 5e com a arte do Player’s Handbook; Terra Devastada e Vampiro: A Máscara com a capa original). Ao passar o mouse aparece só uma linha sobre o que é o RPG. Ao clicar na capa abre um cartãozinho com a capa, um resumo do sistema e fatos rápidos (ficha, dados, clima), com os botões Voltar e Escolher este sistema.',
       'O sistema Genérico saiu da criação de campanha. As campanhas genéricas que já existiam continuam abrindo normalmente. Precisa rodar a migration 20240250.',
+      'Documentos, Livros e Cartas: novo botão "⬇ TXT" em cada carta, folha e livro (na aba Mesa, no leitor em tela cheia e na Biblioteca) que baixa o texto do documento em um arquivo .txt, com o título como nome do arquivo. O livro leva o autor e o texto que correu de uma página pra outra volta a ser um só (páginas que você começou do zero ficam separadas por * * *); só o texto vai, sem letra, tinta ou papel. O jogador também baixa o que o mestre liberou.',
     ],
   },
   {
