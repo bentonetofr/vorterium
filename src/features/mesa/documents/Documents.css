@@ -191,6 +191,11 @@
 .doc-reader__body .doc-sheet { width: min(560px, 100%, calc((100dvh - 160px) * 0.75)); }
 .doc-reader__body .doc-book { width: min(1000px, 100%, calc((100dvh - 200px) * 1.5)); }
 .doc-reader__body .doc-book--single { width: min(420px, 100%, calc((100dvh - 210px) * 0.75)); }
+.doc-reader__save {
+  padding: 4px 14px; font-size: var(--text-xs); font-family: var(--font-label); font-weight: 600;
+  color: var(--text-secondary); background: var(--bg-elevated); border: 1px solid var(--border-dim); border-radius: 999px;
+}
+.doc-reader__save:hover { color: var(--text-primary); border-color: var(--gilded); }
 .doc-reader__close {
   position: absolute; top: var(--space-4); right: var(--space-4);
   width: 40px; height: 40px; font-size: 26px; line-height: 1;
