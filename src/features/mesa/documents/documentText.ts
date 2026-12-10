@@ -1,5 +1,6 @@
 import { downloadTextFile } from '../../sheets/export/sheetText'
 import type { MesaDocument } from './documentsService'
+import { buildZip } from './zip'
 
 // ────────────────────────────────────────────────────────
 // Documento em texto (.txt): a carta, a folha ou o livro que o mestre
@@ -106,4 +107,37 @@ export function documentFileName(doc: Pick<MesaDocument, 'title' | 'kind'>): str
 /** Baixa o documento como arquivo .txt. */
 export function downloadDocumentText(doc: MesaDocument): void {
   downloadTextFile(documentFileName(doc), documentToText(doc))
+}
+
+/** Nomes de arquivo sem repetir ("Carta.txt", "Carta (2).txt"…), sem diferenciar maiúsculas. */
+export function uniqueFileNames(docs: Pick<MesaDocument, 'title' | 'kind'>[]): string[] {
+  const used = new Set<string>()
+  return docs.map((d) => {
+    const base = documentFileName(d).replace(/\.txt$/, '')
+    let name = `${base}.txt`
+    for (let n = 2; used.has(name.toLowerCase()); n++) name = `${base} (${n}).txt`
+    used.add(name.toLowerCase())
+    return name
+  })
+}
+
+/** Todos os documentos de uma vez: um .zip com um .txt por documento. */
+export function documentsZip(docs: MesaDocument[]): Uint8Array {
+  const enc = new TextEncoder()
+  const names = uniqueFileNames(docs)
+  return buildZip(docs.map((d, i) => ({ name: names[i], data: enc.encode(`\uFEFF${documentToText(d)}`) })))
+}
+
+export const DOCUMENTS_ZIP_NAME = 'Documentos.zip'
+
+/** Baixa todos os documentos em um .zip de arquivos .txt. */
+export function downloadAllDocumentsText(docs: MesaDocument[]): void {
+  const url = URL.createObjectURL(new Blob([documentsZip(docs) as BlobPart], { type: 'application/zip' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = DOCUMENTS_ZIP_NAME
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
