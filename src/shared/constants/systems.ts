@@ -18,6 +18,10 @@ export interface SystemEntry {
   icon:        string
   /** Arte do cartão na escolha de sistema (public/sistemas, gerada por scripts/make-system-art.py). */
   art?:        string
+  /** Capa do livro (public/sistemas/capas, em pé): quando existe, é ela que aparece no cartão em vez de `art`. */
+  cover?:      string
+  /** A capa já traz o título impresso: o cartão só mostra o nome junto da descrição, ao passar o mouse. */
+  coverTitled?: boolean
   /** Cor de destaque do cartão, "r, g, b". */
   accent?:     string
   /**
@@ -54,6 +58,8 @@ export const SYSTEMS_CATALOG: SystemEntry[] = [
     status:      'available',
     icon:        '✦',
     art:         '/sistemas/altherium.webp',
+    cover:       '/sistemas/capas/altherium.webp',
+    coverTitled: true,
     accent:      '110, 168, 255',
   },
   {
@@ -80,6 +86,9 @@ export const SYSTEMS_CATALOG: SystemEntry[] = [
     description: 'Fantasia heroica do Livro Básico (Darrington Press): nove classes, domínios e cartas, Dados de Dualidade (2d12) com Esperança e Medo, limiares de dano e ficha no desenho do livro.',
     status:      'available',
     icon:        '⚄',
+    cover:       '/sistemas/capas/daggerheart.webp',
+    coverTitled: true,
+    accent:      '240, 170, 90',
   },
   {
     // Guardado no Painel de controle (recurso 'vampiro'): só aparece na

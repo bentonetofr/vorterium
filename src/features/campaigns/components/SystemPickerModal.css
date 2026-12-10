@@ -1,6 +1,6 @@
-/* Janela de escolha do sistema: cartões grandes com arte, três por linha */
+/* Janela de escolha do sistema: uma capa de livro por sistema, três por linha */
 .sysmodal {
-  width: min(1120px, 96vw);
+  width: min(920px, 96vw);
   max-height: min(86vh, 860px);
   display: flex;
   flex-direction: column;
@@ -37,56 +37,82 @@
 .sysmodal__grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-4);
+  gap: var(--space-5);
 }
 
+/* Cada sistema é uma capa de livro em pé: a arte do livro ocupa tudo, com a lombada à esquerda e o nome embaixo. */
 .syscard {
   --accent-c: 212, 175, 55;
   position: relative;
   display: block;
-  height: 250px;
+  width: 100%;
+  aspect-ratio: 18 / 25;
   padding: 0;
   text-align: left;
   color: var(--text-primary);
   background: var(--bg-void);
-  border: 1.5px solid rgba(255, 255, 255, 0.08);
-  border-radius: var(--radius-lg);
+  border: 0;
+  border-radius: 4px 10px 10px 4px;
   overflow: hidden;
   cursor: var(--cursor-hand, pointer);
   isolation: isolate;
   opacity: 0;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.45), 0 2px 5px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.07);
   animation: syscard-in 520ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
-  transition: transform 220ms cubic-bezier(0.2, 0.9, 0.3, 1.2), border-color 200ms ease, box-shadow 260ms ease;
+  transition: transform 240ms cubic-bezier(0.2, 0.9, 0.3, 1.2), box-shadow 260ms ease;
 }
 .syscard__art {
   position: absolute;
   inset: 0;
-  z-index: -2;
+  z-index: -3;
   display: grid;
   place-items: center;
   background-size: cover;
   background-position: center;
+  background-color: #0c1226;
   transition: transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1), filter 300ms ease;
-  filter: saturate(1.05);
 }
 .syscard__art-icon { font-size: 4rem; color: rgba(var(--accent-c), 0.6); }
+/* Lombada: faixa mais escura com um vinco de luz, como a dobra da capa. */
+.syscard::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 9%;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(to right, rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.08) 55%, rgba(255, 255, 255, 0.16) 78%, rgba(0, 0, 0, 0.18) 90%, transparent);
+}
+/* Brilho de papel que cruza a capa no hover. */
+.syscard::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.2) 50%, transparent 62%);
+  transform: translateX(-130%);
+  transition: transform 700ms ease;
+}
 .syscard__shade {
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: -2;
   background:
-    linear-gradient(to top, rgba(4, 7, 16, 0.96) 0%, rgba(4, 7, 16, 0.78) 34%, rgba(4, 7, 16, 0.12) 70%, rgba(4, 7, 16, 0.25) 100%),
-    radial-gradient(120% 80% at 50% 110%, rgba(var(--accent-c), 0.22), transparent 60%);
+    linear-gradient(to top, rgba(4, 7, 16, 0.94) 0%, rgba(4, 7, 16, 0.55) 24%, transparent 46%),
+    radial-gradient(120% 60% at 50% 112%, rgba(var(--accent-c), 0.28), transparent 62%);
+  transition: opacity 260ms ease;
 }
 .syscard__text {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
+  z-index: 2;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: var(--space-4);
+  gap: 6px;
+  padding: var(--space-4) var(--space-4) var(--space-4) calc(9% + var(--space-3));
 }
 .syscard__name {
   display: flex;
@@ -95,21 +121,36 @@
   font-family: var(--font-display);
   font-size: var(--text-xl);
   font-weight: 700;
+  line-height: 1.15;
   letter-spacing: 0.01em;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
 }
 .syscard__icon { color: rgb(var(--accent-c)); font-size: 1rem; }
 .syscard__desc {
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
   font-size: var(--text-xs);
   line-height: 1.5;
-  color: rgba(230, 236, 255, 0.82);
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  color: rgba(230, 236, 255, 0.9);
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+  transition: max-height 320ms ease, opacity 240ms ease;
 }
-.syscard__badges { position: absolute; top: var(--space-3); left: var(--space-3); display: flex; flex-wrap: wrap; gap: 6px; }
+.syscard:hover .syscard__desc, .syscard:focus-visible .syscard__desc, .syscard--selected .syscard__desc { max-height: 9em; opacity: 1; }
+@media (hover: none) { .syscard__desc { max-height: 9em; opacity: 1; } }
+
+/* Capa que já traz o título impresso: o nome só aparece junto da descrição, num painel escuro por cima. */
+.syscard--titled .syscard__shade { opacity: 0; }
+.syscard--titled .syscard__text {
+  background: linear-gradient(to top, rgba(4, 7, 16, 0.96) 55%, rgba(4, 7, 16, 0.7) 80%, transparent);
+  padding-top: var(--space-6);
+  transform: translateY(101%);
+  transition: transform 300ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.syscard--titled:hover .syscard__text, .syscard--titled:focus-visible .syscard__text { transform: none; }
+@media (hover: none) { .syscard--titled .syscard__text { transform: none; } }
+
+.syscard__badges { position: absolute; top: var(--space-3); left: calc(9% + var(--space-2)); z-index: 3; display: flex; flex-wrap: wrap; gap: 6px; }
 .syscard__badge {
   font-family: var(--font-label);
   font-size: 10px;
@@ -118,7 +159,7 @@
   text-transform: uppercase;
   padding: 3px 8px;
   color: rgba(255, 255, 255, 0.92);
-  background: rgba(8, 12, 24, 0.7);
+  background: rgba(8, 12, 24, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 999px;
   backdrop-filter: blur(6px);
@@ -129,6 +170,7 @@
   position: absolute;
   top: var(--space-3);
   right: var(--space-3);
+  z-index: 3;
   width: 30px;
   height: 30px;
   display: grid;
@@ -143,14 +185,14 @@
 }
 
 .syscard:hover, .syscard:focus-visible {
-  transform: translateY(-5px) scale(1.012);
-  border-color: rgba(var(--accent-c), 0.75);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(var(--accent-c), 0.35), 0 0 36px rgba(var(--accent-c), 0.22);
+  transform: translateY(-8px) rotate(-0.6deg);
+  box-shadow: 0 22px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(var(--accent-c), 0.7), 0 0 34px rgba(var(--accent-c), 0.25);
   outline: none;
 }
-.syscard:hover .syscard__art, .syscard:focus-visible .syscard__art { transform: scale(1.08); filter: saturate(1.2) brightness(1.05); }
-.syscard:active { transform: translateY(-1px) scale(0.975); transition-duration: 90ms; }
-.syscard--selected { border-color: rgb(var(--accent-c)); box-shadow: 0 0 0 1px rgba(var(--accent-c), 0.6), 0 0 30px rgba(var(--accent-c), 0.28); }
+.syscard:hover::after, .syscard:focus-visible::after { transform: translateX(130%); }
+.syscard:hover .syscard__art, .syscard:focus-visible .syscard__art { transform: scale(1.05); }
+.syscard:active { transform: translateY(-2px) scale(0.97); transition-duration: 90ms; }
+.syscard--selected { box-shadow: 0 10px 22px rgba(0, 0, 0, 0.45), 0 0 0 2.5px rgb(var(--accent-c)), 0 0 30px rgba(var(--accent-c), 0.3); }
 .syscard--selected .syscard__check, .syscard--picking .syscard__check { transform: scale(1); opacity: 1; }
 .syscard--picking { animation: syscard-pick 380ms ease both; }
 .syscard--soon .syscard__art { filter: saturate(0.75) brightness(0.9); }
@@ -166,18 +208,17 @@
   100% { transform: scale(1); }
 }
 
-@media (max-width: 900px) {
-  .sysmodal__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 720px) {
+  .sysmodal__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
 }
 @media (max-width: 580px) {
   .sysmodal { max-height: 92vh; }
   .sysmodal__header { padding: var(--space-4); }
   .sysmodal__scroll { padding: var(--space-4); }
-  .sysmodal__grid { grid-template-columns: 1fr; }
-  .syscard { height: 210px; }
+  .syscard__name { font-size: var(--text-base); }
 }
 @media (prefers-reduced-motion: reduce) {
   .syscard { animation: none; opacity: 1; }
-  .syscard, .syscard__art, .syscard__check { transition: none; }
+  .syscard, .syscard__art, .syscard__check, .syscard::after, .syscard__desc, .syscard__text { transition: none; }
   .syscard--picking { animation: none; }
 }

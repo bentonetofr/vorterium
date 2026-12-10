@@ -14,7 +14,7 @@ interface SystemPickerModalProps {
 }
 
 /**
- * Janela grande no centro da tela com um cartão por sistema (arte, nome e descrição), três por linha, rolando pra baixo.
+ * Janela grande no centro da tela com uma capa de livro por sistema (a arte do livro, o nome e, ao passar o mouse, a descrição), três por linha, rolando pra baixo.
  * Clicar num cartão marca o sistema com uma animação e fecha a janela (ou abre a escolha de versão, no Terra Devastada).
  */
 export function SystemPickerModal({ systems, current, guarded = [], onPick, onClose }: SystemPickerModalProps) {
@@ -56,12 +56,12 @@ export function SystemPickerModal({ systems, current, guarded = [], onPick, onCl
                   type="button"
                   role="radio"
                   aria-checked={selected}
-                  className={`syscard${selected ? ' syscard--selected' : ''}${isPicking ? ' syscard--picking' : ''}${sys.status === 'coming-soon' ? ' syscard--soon' : ''}`}
+                  className={`syscard${sys.coverTitled ? ' syscard--titled' : ''}${selected ? ' syscard--selected' : ''}${isPicking ? ' syscard--picking' : ''}${sys.status === 'coming-soon' ? ' syscard--soon' : ''}`}
                   style={{ ['--accent-c' as string]: sys.accent ?? '212, 175, 55', animationDelay: `${90 + i * 70}ms` }}
                   onClick={() => choose(sys)}
                 >
-                  <span className="syscard__art" style={sys.art ? { backgroundImage: `url(${sys.art})` } : undefined} aria-hidden="true">
-                    {!sys.art && <span className="syscard__art-icon">{sys.icon}</span>}
+                  <span className="syscard__art" style={(sys.cover ?? sys.art) ? { backgroundImage: `url(${sys.cover ?? sys.art})` } : undefined} aria-hidden="true">
+                    {!(sys.cover ?? sys.art) && <span className="syscard__art-icon">{sys.icon}</span>}
                   </span>
                   <span className="syscard__shade" aria-hidden="true" />
                   <span className="syscard__badges">
