@@ -6,7 +6,7 @@ import {
   type DocKind, type MesaDocument,
 } from './documentsService'
 import { DocumentEditor } from './DocumentEditor'
-import { downloadDocumentText } from './documentText'
+import { downloadAllDocumentsText, downloadDocumentText } from './documentText'
 import { BookCover, DocumentView, PaperPage } from './DocViews'
 import { pageSeed, pageStyle } from './paperStyles'
 import './Documents.css'
@@ -74,12 +74,24 @@ export function MesaDocuments({ campaignId }: { campaignId: string }) {
               : 'Cartas e livros que o mestre entregou à mesa. Ficam guardados na Biblioteca da campanha.'}
           </p>
         </div>
-        {isMaster && (
-          <div className="mesa-docs__new">
-            <button type="button" className="btn btn-ghost mesa-gallery__add" onClick={() => void create('paper')} disabled={busyId === 'new'}>+ Folha</button>
-            <button type="button" className="btn btn-ghost mesa-gallery__add" onClick={() => void create('book')} disabled={busyId === 'new'}>+ Livro</button>
-          </div>
-        )}
+        <div className="mesa-docs__new">
+          {visibleDocs.length > 0 && (
+            <button
+              type="button"
+              className="btn btn-ghost mesa-gallery__add"
+              onClick={() => downloadAllDocumentsText(visibleDocs)}
+              title="Baixa um arquivo .zip com um .txt por documento"
+            >
+              ⬇ Exportar todos (TXT)
+            </button>
+          )}
+          {isMaster && (
+            <>
+              <button type="button" className="btn btn-ghost mesa-gallery__add" onClick={() => void create('paper')} disabled={busyId === 'new'}>+ Folha</button>
+              <button type="button" className="btn btn-ghost mesa-gallery__add" onClick={() => void create('book')} disabled={busyId === 'new'}>+ Livro</button>
+            </>
+          )}
+        </div>
       </header>
 
       {error && <p className="mesa-msg mesa-msg--error" role="alert">{error}</p>}

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { documentFileName, documentToText, htmlToText } from './documentText'
+import { documentFileName, documentsZip, documentToText, htmlToText, uniqueFileNames } from './documentText'
+import { crc32 } from './zip'
 import { DEFAULT_STYLE } from './paperStyles'
-import type { DocPage } from './documentsService'
+import type { DocPage, MesaDocument } from './documentsService'
 
 const doc = (kind: 'paper' | 'book', title: string, pages: DocPage[], author = '') => ({
   kind, title, pages, style: { ...DEFAULT_STYLE, author },
@@ -72,5 +73,31 @@ describe('documentFileName', () => {
     expect(documentFileName({ kind: 'paper', title: 'A/B: "carta"?*' })).toBe('AB carta.txt')
     expect(documentFileName({ kind: 'book', title: '  ...  ' })).toBe('Livro.txt')
     expect(documentFileName({ kind: 'paper', title: '' })).toBe('Carta.txt')
+  })
+})
+
+describe('exportar todos (zip)', () => {
+  const d = (title: string, html: string): MesaDocument => ({
+    id: title, campaign_id: 'c', kind: 'paper', title, style: DEFAULT_STYLE, pages: [{ html }], visible: true, created_at: '', updated_at: '',
+  })
+
+  it('crc32 bate com o valor de referência', () => {
+    expect(crc32(new TextEncoder().encode('123456789'))).toBe(0xcbf43926)
+  })
+
+  it('nomes repetidos ganham número', () => {
+    expect(uniqueFileNames([{ kind: 'paper', title: 'Carta' }, { kind: 'paper', title: 'carta' }, { kind: 'book', title: 'Carta' }]))
+      .toEqual(['Carta.txt', 'carta (2).txt', 'Carta (3).txt'])
+  })
+
+  it('o zip guarda um .txt por documento, com BOM e acentos', () => {
+    const zip = documentsZip([d('Missão', '<div>Olá</div>'), d('Missão', '<div>Dois</div>')])
+    const v = new DataView(zip.buffer, zip.byteOffset, zip.byteLength)
+    expect(v.getUint32(zip.length - 22, true)).toBe(0x06054b50)
+    expect(v.getUint16(zip.length - 22 + 10, true)).toBe(2)
+    const text = new TextDecoder().decode(zip)
+    expect(text).toContain('Missão.txt')
+    expect(text).toContain('Missão (2).txt')
+    expect(text).toContain('﻿Missão\n======\n\nOlá\n')
   })
 })
