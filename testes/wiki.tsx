@@ -1,0 +1,122 @@
+// Wiki do mundo com um banco de mentira na memória (só no `npm run dev`): /testes/wiki.html
+//   ?jogador=1  → vê como jogador (só o que está visível, sem segredos)   ?vazio=1 → mundo sem entradas
+import { createRoot } from 'react-dom/client'
+import { BrowserRouter } from 'react-router-dom'
+import '../src/index.css'
+import { supabase } from '../src/shared/lib/supabase'
+import { WikiPanel } from '../src/features/wiki/components/WikiPanel'
+import type { CampaignWithRole } from '../src/shared/types'
+
+const q = new URLSearchParams(location.search)
+const player = q.get('jogador') === '1'
+const CID = 'camp-1'
+const now = Date.now()
+const ago = (h: number) => new Date(now - h * 3600_000).toISOString()
+
+type Row = Record<string, any>
+
+// Retratos de exemplo (SVG simples, só pra ver o layout com imagem).
+function art(h: number, kind: 'person' | 'place' = 'person'): string {
+  const svg = kind === 'person'
+    ? `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 500'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='hsl(${h},35%,38%)'/><stop offset='1' stop-color='hsl(${h},40%,14%)'/></linearGradient></defs><rect width='400' height='500' fill='url(#g)'/><circle cx='200' cy='190' r='78' fill='hsl(${h},25%,72%)'/><path d='M60 500c0-110 62-170 140-170s140 60 140 170z' fill='hsl(${h},30%,24%)'/><path d='M118 175c0-70 38-100 82-100s82 30 82 100c-20-40-50-55-82-55s-62 15-82 55z' fill='hsl(${h},20%,30%)'/></svg>`
+    : `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 500'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='hsl(${h},45%,55%)'/><stop offset='0.6' stop-color='hsl(${h},40%,30%)'/><stop offset='1' stop-color='hsl(${h},45%,12%)'/></linearGradient></defs><rect width='400' height='500' fill='url(#g)'/><path d='M0 330l60-60 50 40 70-90 60 70 50-40 110 80v170H0z' fill='hsl(${h},30%,18%)'/><rect x='170' y='250' width='16' height='90' fill='hsl(${h},20%,70%)'/><path d='M150 250h56l-28-40z' fill='hsl(${h},60%,70%)'/></svg>`
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg)
+}
+const covers: Record<string, string> = { a: art(205, 'place'), b: art(32), c: art(275), d: art(165), e: art(330), i: art(95, 'place') }
+const e = (id: string, kind: string, title: string, summary: string, body: string, over: Row = {}): Row => ({
+  id, campaign_id: CID, kind, title, summary, body, cover_url: null, tags: [], facts: [], published: true, created_at: ago(100), updated_at: ago(5), ...over,
+})
+
+const db: Record<string, Row[]> = {
+  campaign_wiki_entries: q.get('vazio') ? [] : [
+    e('a', 'local', 'Porto de Alvorada', 'A cidade-porto que nunca dorme.',
+      '# História\n\nFundada pelos primeiros navegadores de @[Povo do Sal], Alvorada vive do comércio e do medo.\n\n## Quem manda\n\n- A **Guilda dos Corvos** controla as docas\n- @[Capitã Ysolde] guarda o farol\n\n> "Quem chega de dia, parte de noite."',
+      { cover_url: covers.a, tags: ['Costa', 'Comércio'], facts: [{ label: 'Região', value: 'Costa Norte' }, { label: 'População', value: 'cerca de 12 mil' }, { label: 'Clima', value: 'Úmido e ventoso' }], updated_at: ago(1) }),
+    e('b', 'personagem', 'Capitã Ysolde', 'Guardiã do farol e ex-pirata.', 'Ysolde **nunca** conta como perdeu o olho esquerdo. Responde só a @[Guilda dos Corvos] quando precisa.', { cover_url: covers.b, tags: ['Costa'], facts: [{ label: 'Idade', value: '47 anos' }, { label: 'Ocupação', value: 'Guardiã do farol' }], updated_at: ago(2) }),
+    e('c', 'organizacao', 'Guilda dos Corvos', 'Contrabandistas com contratos legais.', 'Uma rede de mercadores que paga o conselho de Alvorada para fingir que não vê.', { cover_url: covers.c, tags: ['Comércio', 'Crime'], facts: [{ label: 'Líder', value: 'Mestre Tarn' }], updated_at: ago(8) }),
+    e('d', 'povo', 'Povo do Sal', 'Navegadores de pele curtida e pouca paciência.', 'Vivem nas ilhas ao largo e descendem das primeiras frotas.', { cover_url: covers.d, tags: ['Costa'], updated_at: ago(30) }),
+    e('e', 'divindade', 'Maren, Senhora das Marés', 'Deusa dos que partem.', 'Cultuada em todo o litoral. Seus templos ficam sempre abaixo da linha da maré alta.', { cover_url: covers.e, published: false, updated_at: ago(50) }),
+    e('f', 'evento', 'A Noite dos Sinos', 'O ataque que ninguém admite ter visto.', 'Há vinte anos, todos os sinos tocaram ao mesmo tempo.', { tags: ['Segredo'], published: false, updated_at: ago(70) }),
+    e('g', 'item', 'Lanterna de Ysolde', '', 'Uma lanterna que nunca apaga. Ninguém sabe por quê.', { updated_at: ago(90) }),
+    e('h', 'criatura', 'Leviatã de Brumas', 'Dorme sob o recife.', 'Visto apenas por quem já estava perdido.', { published: false, tags: ['Segredo'], updated_at: ago(95) }),
+    e('i', 'sessao', 'Sessão 1: a chegada', 'O grupo chega a Alvorada.', 'Os personagens desembarcam e **ouvem os sinos**.', { updated_at: ago(120) }),
+  ],
+  campaign_wiki_secrets: [
+    { entry_id: 'b', campaign_id: CID, body: 'Ysolde na verdade **vendeu** o grupo anterior à @[Guilda dos Corvos].\n\nSe pressionada, foge de barco.', updated_at: ago(2) },
+    { entry_id: 'f', campaign_id: CID, body: 'Foi o Leviatã.', updated_at: ago(70) },
+  ],
+  campaign_wiki_links: [
+    { id: 'l1', campaign_id: CID, from_id: 'b', to_id: 'a', relation: 'localizado', created_at: ago(3) },
+    { id: 'l2', campaign_id: CID, from_id: 'c', to_id: 'a', relation: 'localizado', created_at: ago(3) },
+    { id: 'l3', campaign_id: CID, from_id: 'b', to_id: 'c', relation: 'serve', created_at: ago(3) },
+    { id: 'l4', campaign_id: CID, from_id: 'b', to_id: 'd', relation: 'membro', created_at: ago(3) },
+    { id: 'l5', campaign_id: CID, from_id: 'e', to_id: 'd', relation: 'cultua', created_at: ago(3) },
+  ],
+}
+
+// ── banco de mentira ──
+function builder(table: string) {
+  const rows = db[table] ?? (db[table] = [])
+  let op: 'select' | 'insert' | 'update' | 'delete' | 'upsert' = 'select'
+  let payload: any
+  const filters: ((r: Row) => boolean)[] = []
+  let single = false
+  const pub = (id: string) => db.campaign_wiki_entries.find((x) => x.id === id)?.published === true
+  const visible = (r: Row) => !player || (table === 'campaign_wiki_entries' ? r.published : table === 'campaign_wiki_links' ? pub(r.from_id) && pub(r.to_id) : false)
+  const run = () => {
+    if (op === 'insert') {
+      const row = { id: crypto.randomUUID(), kind: 'personagem', summary: '', body: '', tags: [], facts: [], published: false, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), ...payload }
+      rows.unshift(row)
+      return { data: row, error: null }
+    }
+    if (op === 'upsert') {
+      const i = rows.findIndex((r) => r.entry_id === payload.entry_id)
+      if (i >= 0) rows[i] = { ...rows[i], ...payload }; else rows.push(payload)
+      return { data: payload, error: null }
+    }
+    const hit = rows.filter((r) => visible(r) && filters.every((f) => f(r)))
+    if (op === 'update') {
+      if (typeof payload.cover_url === 'string' && payload.cover_url.startsWith('fakecover://')) payload = { ...payload, cover_url: stored[payload.cover_url.slice(12).split('?')[0]] }
+      hit.forEach((r) => Object.assign(r, payload, { updated_at: new Date().toISOString() }))
+      return { data: single ? hit[0] ?? null : hit, error: null }
+    }
+    if (op === 'delete') {
+      hit.forEach((r) => rows.splice(rows.indexOf(r), 1))
+      if (table === 'campaign_wiki_entries') db.campaign_wiki_links = db.campaign_wiki_links.filter((l) => hit.every((h) => h.id !== l.from_id && h.id !== l.to_id))
+      return { data: null, error: null }
+    }
+    return { data: single ? hit[0] ?? null : hit, error: null }
+  }
+  const b: any = {
+    select: () => b,
+    insert: (p: Row) => { op = 'insert'; payload = p; return b },
+    update: (p: Row) => { op = 'update'; payload = p; return b },
+    upsert: (p: Row) => { op = 'upsert'; payload = p; return b },
+    delete: () => { op = 'delete'; return b },
+    eq: (c: string, v: unknown) => { filters.push((r) => r[c] === v); return b },
+    in: (c: string, v: unknown[]) => { filters.push((r) => v.includes(r[c])); return b },
+    order: () => b, limit: () => b,
+    single: () => { single = true; return b },
+    maybeSingle: () => { single = true; return b },
+    then: (res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) => new Promise((ok) => setTimeout(() => ok(run()), 120)).then(res, rej),
+  }
+  return b
+}
+const stored: Record<string, string> = {}
+;(supabase as any).from = builder
+;(supabase as any).storage = {
+  from: () => ({
+    upload: async (path: string, blob: Blob) => { stored[path] = await new Promise<string>((ok) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.readAsDataURL(blob) }); return { error: null } },
+    getPublicUrl: (path: string) => ({ data: { publicUrl: `fakecover://${path}` } }),
+    remove: async () => ({ error: null }),
+  }),
+}
+
+const campaign = { id: CID, name: 'Teste', role: player ? 'player' : 'master', system: 'altherium' } as unknown as CampaignWithRole
+createRoot(document.getElementById('root')!).render(
+  <BrowserRouter>
+    <div style={{ maxWidth: 1180, margin: '0 auto', padding: 24 }}>
+      <WikiPanel campaign={campaign} />
+    </div>
+  </BrowserRouter>,
+)

@@ -22,6 +22,9 @@ import { CampaignNotesPanel }     from '../../notes/components/CampaignNotesPane
 import { SessionTablePanel }      from '../components/SessionTablePanel'
 import { PlayerNotesPanel }       from '../../notebook/components/PlayerNotesPanel'
 import { BoardPanel }             from '../../board/components/BoardPanel'
+import { WikiPanel }              from '../../wiki/components/WikiPanel'
+import { useFeature }             from '../../control/siteFeatures'
+import { WIKI_FEATURE }           from '../../wiki/wikiPure'
 import './CampaignPages.css'
 import { Loader } from '../../../shared/components/Loader'
 import { rememberCampaign } from '../../../shared/lib/lastCampaign'
@@ -43,6 +46,7 @@ export function CampaignAreaLayout() {
 
   // Chat desta campanha aberto agora (janela do botão flutuante).
   const { activeChatCampaignId } = useActiveChat()
+  const wikiVisible = useFeature(WIKI_FEATURE).visible
   const chatOpen = campaign != null && activeChatCampaignId === campaign.id
   // Seção atual (visao-geral, membros...) — a troca de seção anima.
   const section = location.pathname.split('/')[3] ?? ''
@@ -236,6 +240,10 @@ export function CampaignAreaLayout() {
           <Route
             path="quadro"
             element={<BoardPanel campaign={campaign} />}
+          />
+          <Route
+            path="wiki"
+            element={wikiVisible ? <WikiPanel campaign={campaign} /> : <Navigate to={`/campanhas/${campaignId}/visao-geral`} replace />}
           />
           <Route
             path="anotacoes"

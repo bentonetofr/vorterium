@@ -7,6 +7,7 @@ import { TORRE_FEATURE, torreOpenHere, torreToggle, closeMine as torreCloseMine 
 import { VAMPIRO_FEATURE } from '../sheets/vampiro/constants/vampiro'
 import { DND_FEATURE } from '../sheets/dnd/constants/dnd'
 import { DH_FEATURE } from '../sheets/daggerheart/constants/daggerheart'
+import { WIKI_FEATURE } from '../wiki/wikiPure'
 
 // ────────────────────────────────────────────────────────
 // Recursos que o dono do site controla pelo Painel de controle (o livro
@@ -77,6 +78,12 @@ export const SITE_FEATURES: SiteFeature[] = [
     name: 'DaggerHeart',
     description: 'Sistema novo (Livro Básico da Darrington Press): 9 classes com 18 subclasses, 18 ancestralidades, 9 comunidades, 189 cartas de domínio, armas e armaduras por patamar, ficha no desenho do livro com Evasão, Armadura, limiares de dano, Vida, Fadiga e Esperança, Dados de Dualidade, subida de nível até o 10, multiclasse, descansos, Forma de Fera e Companheiro Animal. Guardado, só você cria campanha de DaggerHeart e vê as fichas.',
     where: 'Criação de campanha e a aba Ficha das campanhas de DaggerHeart',
+  },
+  {
+    key: WIKI_FEATURE,
+    name: 'Wiki do mundo',
+    description: 'Aba Wiki dentro de cada campanha: a enciclopédia do mundo. O mestre cria entradas (personagens, locais, organizações, eventos, itens, criaturas, divindades, povos, conceitos, sessões), escreve com @menções, liga uma entrada à outra (aliado, inimigo, pai de…), guarda segredos que o jogador nunca recebe e escolhe o que cada jogador pode ler. Guardado, só você vê a aba (em qualquer campanha). Precisa da migration 20240251.',
+    where: 'Aba Wiki, no menu de cada campanha',
   },
 ]
 
