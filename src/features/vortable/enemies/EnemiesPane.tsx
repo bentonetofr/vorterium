@@ -85,7 +85,7 @@ export function EnemiesPane({ viewEl, watch, campaignId, worldId, worldName, zon
     const def = CREATURES.find((c) => c.id === id)
     if (!def || !zoneId) return
     const point = mapPoint(watch, pageX, pageY)
-    if (!point) { setNote('Pra arrastar, o motor do Vortable precisa da remenda da câmera (node scripts/patch-vortable-camera.mjs). Use o botão Colocar.'); return }
+    if (!point) { setNote('Não deu pra soltar neste ponto do mapa (a posição da câmera não está disponível). Use o botão Colocar do cartão.'); return }
     setBusy(def.id); setNote(null)
     placeEnemies({ campaignId, worldId, worldName, zoneId, net, creature: def, count, spread: SPREADS[spread].tiles, anchor: point, exact: true })
       .then(() => setNote(`${count > 1 ? `${count} ` : ''}${def.name}${count > 1 ? 's' : ''} no mapa.`))

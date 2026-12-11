@@ -1,0 +1,62 @@
+/* Aviso no palco do Vortable (esperando, desconectado, erro). Usa a capa do palco (.vortable-stage__cover). */
+.stage-notice { padding: var(--space-5, 20px); }
+.stage-notice__card {
+  width: min(400px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  text-align: center;
+}
+.stage-notice__icon { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 2px; color: var(--text-muted); }
+.stage-notice--wait .stage-notice__icon { width: 72px; height: 72px; margin-bottom: 0; }
+.stage-notice--wait .loader { --loader-size: 72px; }
+.stage-notice--info .stage-notice__icon { color: var(--accent-bright); }
+.stage-notice--warn .stage-notice__icon { color: var(--warning); }
+.stage-notice--error .stage-notice__icon { color: var(--danger-bright); }
+.stage-notice__title { margin: 0; font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600; color: var(--text-primary); }
+.stage-notice__text { margin: 0; font-size: var(--text-sm); line-height: 1.5; color: var(--text-secondary); }
+.stage-notice__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2, 8px); margin-top: var(--space-2, 8px); }
+.stage-notice__hint { color: var(--text-muted); font-size: var(--text-xs); line-height: 1.4; }
+.stage-notice__code { margin-top: var(--space-2, 8px); color: var(--text-muted); font-weight: 500; }
+
+/* celular deitado: pouca altura, tudo mais junto */
+@media (orientation: landscape) and (max-height: 500px) {
+  .stage-notice { padding: var(--space-3, 12px); }
+  .stage-notice__card { gap: 4px; }
+  .stage-notice__icon { width: 32px; height: 32px; margin: 0; }
+  .stage-notice--wait .stage-notice__icon { width: 52px; height: 52px; }
+  .stage-notice--wait .loader { --loader-size: 52px; }
+  .stage-notice__icon svg { width: 22px; height: 22px; }
+  .stage-notice__title { font-size: var(--text-md); }
+  .stage-notice__actions { margin-top: 4px; }
+}
+
+/* jogador no jogo, mestre fora por um instante: aviso calmo no alto, sem tampar nada importante */
+.vt-away {
+  position: absolute;
+  top: var(--space-3, 12px);
+  left: 50%;
+  z-index: 8;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: min(520px, calc(100% - 24px));
+  padding: 8px 12px;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--text-secondary);
+  background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+  border: 1px solid var(--border-base);
+  border-left: 3px solid var(--accent-bright);
+  border-radius: var(--radius-md);
+  backdrop-filter: blur(6px);
+  animation: m-drop-in 320ms var(--ease-out, ease-out) backwards;
+}
+.vt-away strong { color: var(--text-primary); font-weight: 600; }
+.vt-away__dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent-bright); }
+@media (pointer: coarse), (max-width: 900px) { .vt-away { top: 56px; } }
+@media (orientation: landscape) and (max-height: 500px) { .vt-away { top: 8px; font-size: var(--text-xs); padding: 5px 10px; } }
+@media (prefers-reduced-motion: reduce) { .vt-away { animation: none; } }

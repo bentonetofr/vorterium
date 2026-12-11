@@ -18,7 +18,7 @@ import { CreatureSfxToggle } from '../enemies/CreatureSfxToggle'
 import './SceneBar.css'
 import './SpectatorStage.css'
 import './DoorPrompt.css'
-import { Loader } from '../../../shared/components/Loader'
+import { StageNotice, splitErrorText } from './StageNotice'
 import { CharacterStudio } from './CharacterStudio'
 import { TouchLayer } from './TouchControls'
 import { primePlayZoom } from '../touch/playZoom'
@@ -37,7 +37,7 @@ export function PlayerStage({ campaign, userId }: { campaign: CampaignWithRole; 
   // o boneco está parado numa saída esperando o mestre dizer sim ou não (destino mostrado na tela)
   const [waitingDoor, setWaitingDoor] = useState<string | null>(null)
   // cena do mestre por cima do jogo (preto, pausa, imagem, título)
-  const { stage } = useMesaStream()
+  const { stage, masterAway } = useMesaStream()
   const vnet = useVortableNet()
   // o mundo que o mestre abriu: se ele abrir outro, o jogo recomeça nele
   const { active, ready } = useVortableWorlds()
@@ -84,43 +84,48 @@ export function PlayerStage({ campaign, userId }: { campaign: CampaignWithRole; 
 
   if (vnet.kicked) {
     return (
-      <div className="vortable-stage"><div className="vortable-stage__cover" role="alert">
-        <span><code className="vt-code">VT-SALA-006</code> O mestre tirou você da sessão.</span>
-        <button className="btn btn-ghost" onClick={vnet.retry}>Entrar de novo</button>
-      </div></div>
+      <StageNotice
+        tone="warn" title="O mestre tirou você da sessão" code="VT-SALA-006"
+        actions={<button className="btn btn-primary" onClick={vnet.retry}>Entrar de novo</button>}
+      >
+        Você saiu do jogo por decisão do mestre. Se foi engano, converse com ele e entre de novo.
+      </StageNotice>
     )
   }
   if (vnet.issue === 'replaced') {
     return (
-      <div className="vortable-stage"><div className="vortable-stage__cover" role="alert">
-        <span><code className="vt-code">VT-SALA-007</code> O Vortable foi aberto em outra aba ou aparelho com a sua conta.</span>
-        <button className="btn btn-primary" onClick={vnet.retry}>Usar aqui</button>
-      </div></div>
+      <StageNotice
+        tone="info" title="Vortable aberto em outro lugar" code="VT-SALA-007"
+        actions={<button className="btn btn-primary" onClick={vnet.retry}>Jogar por aqui</button>}
+      >
+        A sua conta abriu o Vortable em outra aba ou aparelho. Só um lugar por vez pode jogar: escolha qual fica.
+      </StageNotice>
     )
   }
   if (vnet.issue === 'version') {
     return (
-      <div className="vortable-stage"><div className="vortable-stage__cover" role="alert">
-        <span><code className="vt-code">VT-SYNC-004</code> Você e o mestre estão com versões diferentes do Vortable.</span>
-        <button className="btn btn-primary" onClick={() => window.location.reload()}>Recarregar a página</button>
-        <small>Se continuar, peça pro mestre recarregar a página dele também.</small>
-      </div></div>
+      <StageNotice
+        tone="warn" title="Versão diferente da do mestre" code="VT-SYNC-004"
+        actions={<button className="btn btn-primary" onClick={() => window.location.reload()}>Recarregar a página</button>}
+        hint="Se continuar assim depois de recarregar, peça pro mestre recarregar a página dele também."
+      >
+        Você e o mestre estão com versões diferentes do Vortable, e o jogo não consegue se entender.
+      </StageNotice>
     )
   }
   if (error) {
+    const { code, message } = splitErrorText(error)
     return (
-      <div className="vortable-stage"><div className="vortable-stage__cover" role="alert">
-        <span>{error}</span>
-        <button className="btn btn-ghost" onClick={() => void refresh()}>Tentar de novo</button>
-      </div></div>
+      <StageNotice
+        tone="error" title="Não foi possível abrir o seu personagem" code={code}
+        actions={<button className="btn btn-ghost" onClick={() => void refresh()}>Tentar de novo</button>}
+      >
+        {message}
+      </StageNotice>
     )
   }
   if (mine === undefined) {
-    return (
-      <div className="vortable-stage"><div className="vortable-stage__cover">
-        <Loader />
-      </div></div>
-    )
+    return <StageNotice tone="wait" title="Abrindo o seu personagem…" />
   }
 
   // só assistindo (escolha do jogador ou ordem do mestre)
@@ -132,11 +137,13 @@ export function PlayerStage({ campaign, userId }: { campaign: CampaignWithRole; 
     // cada jogador cria o personagem dele na ficha; aqui é o atalho pra quem ainda não criou
     return (
       <div className="vortable-player-wrap">
-        <div className="vortable-stage"><div className="vortable-stage__cover">
-          <span>Você ainda não criou o seu personagem.</span>
-          <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>Criar personagem</button>
-          <small>Também dá pra criar na sua ficha, no botão embaixo do retrato.</small>
-        </div></div>
+        <StageNotice
+          tone="info" title="Você ainda não tem um personagem"
+          actions={<button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>Criar personagem</button>}
+          hint="Também dá pra criar na sua ficha, no botão embaixo do retrato."
+        >
+          Para entrar no mundo você precisa de um boneco: escolha o visual e volte pro jogo.
+        </StageNotice>
         {creating && <CharacterStudio campaignId={campaign.id} userId={userId} onClose={() => setCreating(false)} onSaved={() => { void refresh() }} />}
         {allowSpectate && <button type="button" className="spectator-skip" onClick={() => vnet.setWatching(true)}>Só assistir</button>}
       </div>
@@ -145,9 +152,9 @@ export function PlayerStage({ campaign, userId }: { campaign: CampaignWithRole; 
 
   if (!ready || !active) {
     return (
-      <div className="vortable-stage"><div className="vortable-stage__cover">
-        {ready ? <span>O mestre ainda não abriu nenhum mundo.</span> : <Loader />}
-      </div></div>
+      ready
+        ? <StageNotice tone="wait" title="O mestre ainda não abriu um mundo">Assim que ele abrir, você entra sozinho.</StageNotice>
+        : <StageNotice tone="wait" title="Carregando o mundo…" />
     )
   }
 
@@ -157,7 +164,8 @@ export function PlayerStage({ campaign, userId }: { campaign: CampaignWithRole; 
         key={`${mine.id}:${active.id}`}
         deps={[campaign.id, userId, mine.id, JSON.stringify(mine.appearance), vnet.net, active.id]}
         mount={async (engine, host, isDead) => {
-          const worlds = await createWorldStorage(campaign.id, active.id, active.name)
+          // o jogador só lê: quem grava a zona (animal levado por uma saída, etc.) é o navegador do mestre
+          const worlds = await createWorldStorage(campaign.id, active.id, active.name, undefined, { readOnly: true })
           const data = await engine.loadCharacterData(VORTABLE_ASSETS)
           if (isDead()) return () => {}
           const net = vnet.net
@@ -219,7 +227,13 @@ export function PlayerStage({ campaign, userId }: { campaign: CampaignWithRole; 
       {waitingDoor && (
         <div className="doorwait" role="status" aria-live="polite">
           <span className="doorwait__dot" aria-hidden="true" />
-          Esperando o mestre permitir a ida para <strong>{waitingDoor}</strong>…
+          Esperando o mestre deixar você ir para <strong>{waitingDoor}</strong>…
+        </div>
+      )}
+      {masterAway && (
+        <div className="vt-away" role="status" aria-live="polite">
+          <span className="vt-away__dot" aria-hidden="true" />
+          <span><strong>O mestre saiu por um instante.</strong> A sala continua aberta e você volta ao jogo sozinho quando ele voltar.</span>
         </div>
       )}
       <CreatureSfxToggle />

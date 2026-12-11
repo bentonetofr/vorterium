@@ -16,6 +16,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.45',
+    date:    '2026-12-10',
+    title:   'Vortable mais firme: a sala não cai quando o mestre recarrega',
+    items: [
+      'Vortable: se o mestre recarregar a página, trocar de aparelho ou sair, os jogadores continuam na sala, sem tela de erro e sem reiniciar o mapa. A sessão só fecha quando o mestre aperta Encerrar sessão (com confirmação). O botão ← Sair agora só sai da tela: a sessão continua aberta para os jogadores. Quando o mestre volta, retoma de onde parou, de qualquer aparelho.',
+      'Vortable: entrar e sair ficou mais seguro. Quem cai da conexão vira um fantasma por alguns segundos e volta como a mesma pessoa, sem duplicar o personagem; a reconexão é automática, com tentativas espaçadas. Cada jogador só controla o próprio personagem, mensagens repetidas ou fora de ordem são descartadas, e a sala comporta até 32 pessoas (o que passar disso espera a vez).',
+      'Vortable: montaria corrigida. Quando dois montam no mesmo cavalo ao mesmo tempo, o mestre decide quem fica e o outro é posto no chão com um aviso claro. Quem está na garupa não fica mais preso quando o condutor sai ou é removido, o cavalo leva o cavaleiro ao trocar de zona, e jogadores não precisam mais da permissão de gravar a zona só por levar um animal por uma saída.',
+      'Vortable: novo selo de conexão no topo (Conectado, Conexão lenta, Reconectando… tentativa N, Esperando o mestre, Sem conexão). Para o mestre, clicar mostra quem está online, quem caiu e há quanto tempo. Avisos de palco em português claro (mestre ausente, sessão encerrada, sala cheia, versão diferente), com o código de erro como detalhe, e vários botões e menus ficaram mais limpos, no celular também.',
+    ],
+  },
+  {
     version: '2.44',
     date:    '2026-11-16',
     title:   'DaggerHeart chegou: campanhas e ficha do Livro Básico',

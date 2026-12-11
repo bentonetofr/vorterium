@@ -57,6 +57,12 @@
 @media (max-width: 1280px) {
   .editor-bar__label { display: none; }
   .editor-bar__btn { padding: 0 8px; }
+  /* Salvar e Testar são o que mais se usa: mantêm o nome até em tela média */
+  .editor-bar__btn--right .editor-bar__label, .editor-bar__btn--primary .editor-bar__label { display: inline; }
+  .editor-bar__btn--right, .editor-bar__btn--primary { padding: 0 10px; }
+}
+@media (max-width: 720px) {
+  .editor-bar__btn--right .editor-bar__label, .editor-bar__btn--primary .editor-bar__label { display: none; }
 }
 
 /* ── Movimento ── */

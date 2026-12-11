@@ -262,22 +262,30 @@ export class FollowCrew {
     broadcast(this.o.net, { t: 'bye', id: `npc:${f.npc.id}` })
   }
 
-  /** Um NPC deixa de seguir (o mestre vai controlá-lo, por exemplo): fica parado onde está. */
+  /** Quem vai na garupa do condutor `id` (só andam junto com ele). */
+  private pillions(id: string): Follower[] {
+    return [...this.followers.values()].filter((f) => f.npc.rides === id)
+  }
+
+  /** Um NPC deixa de seguir (o mestre vai controlá-lo, por exemplo): fica parado onde está, e quem ia na garupa fica sentado onde está também. */
   async release(id: string): Promise<void> {
     const f = this.followers.get(id)
     if (!f) return
-    this.followers.delete(id)
-    this.settle(f)
-    await this.persist([f])
+    const left = [f, ...this.pillions(id)]
+    for (const l of left) this.followers.delete(l.npc.id)
+    for (const l of left) this.settle(l)
+    await this.persist(left)
     if (this.followers.size === 0) void this.stop()
   }
 
-  /** O NPC saiu do mapa: só some dos seguidores (quem o tirou já avisou a sala). */
+  /** O NPC saiu do mapa: só some dos seguidores (quem o tirou já avisou a sala); a garupa dele sai junto (sem fantasma na sala). */
   drop(id: string) {
     const f = this.followers.get(id)
     if (!f) return
-    this.followers.delete(id)
-    broadcast(this.o.net, { t: 'bye', id: `npc:${id}` })
+    for (const l of [f, ...this.pillions(id)]) {
+      this.followers.delete(l.npc.id)
+      broadcast(this.o.net, { t: 'bye', id: `npc:${l.npc.id}` })
+    }
     if (this.followers.size === 0) void this.stop()
   }
 

@@ -3,6 +3,7 @@ import { loadEngine } from '../services/vortableService'
 import './VortableMesa.css'
 import './EngineMobile.css'
 import { Loader } from '../../../shared/components/Loader'
+import { StageNoticeInline, splitErrorText } from './StageNotice'
 import { captureEngineErrors } from '../errors/engineErrors'
 import { errorText, isChunkError, VortableError } from '../errors/vtCodes'
 import { vtError, vtResolve } from '../errors/vtErrors'
@@ -103,14 +104,22 @@ export function EngineStage({ mount, deps, scroll, children }: EngineStageProps)
           <Loader />
         </div>
       )}
-      {status === 'error' && (
-        <div className="vortable-stage__cover" role="alert">
-          <span>{error}</span>
-          {reload
-            ? <button className="btn btn-primary" onClick={() => window.location.reload()}>Recarregar a página</button>
-            : <button className="btn btn-ghost" onClick={() => setAttempt((n) => n + 1)}>Tentar de novo</button>}
-        </div>
-      )}
+      {status === 'error' && (() => {
+        const { code, message } = splitErrorText(error)
+        return (
+          <StageNoticeInline
+            tone="error"
+            title={reload ? 'O Vortable precisa ser recarregado' : 'Não foi possível abrir o Vortable'}
+            code={code}
+            actions={reload
+              ? <button className="btn btn-primary" onClick={() => window.location.reload()}>Recarregar a página</button>
+              : <button className="btn btn-ghost" onClick={() => setAttempt((n) => n + 1)}>Tentar de novo</button>}
+            hint={reload ? 'O site foi atualizado enquanto você estava aqui.' : undefined}
+          >
+            {message}
+          </StageNoticeInline>
+        )
+      })()}
       {children}
     </div>
   )

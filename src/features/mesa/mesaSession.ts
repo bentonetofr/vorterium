@@ -3,6 +3,7 @@ import { supabase } from '../../shared/lib/supabase'
 import { peekHandoff } from '../vortable/pip/pipStore'
 import { vtError, vtResolve } from '../vortable/errors/vtErrors'
 import type { VtCode } from '../vortable/errors/catalog'
+import { createRoomPort, ROOM_MAX_ABSENT_MS, type RoomPort, type RoomRow } from '../vortable/room/roomService'
 
 // ────────────────────────────────────────────────────────
 // Mesa: a "cena" que os jogadores veem no Vortable, estilo OBS. O mestre
@@ -14,7 +15,14 @@ import type { VtCode } from '../vortable/errors/catalog'
 //   mestre  → state {stage}                  a cena atual (e a resposta ao "estou aqui");
 //                                            liveId só existe depois que o mestre LIBERA o Vortable;
 //                                            ao vivo, repetido a cada 15 s (sinal de vida do mestre);
-//                                            stage.away = o mestre recarregou a página: espera até 90 s
+//                                            stage.away = o mestre saiu da página: a sala CONTINUA esperando ele
+//                                            stage.closed = o mestre encerrou a sessão DE PROPÓSITO (a única coisa que fecha a sala)
+//
+// A SALA é do mestre, não da página dele: sair, recarregar, trocar de aparelho ou fechar o navegador não
+// derruba os jogadores. Ela fica guardada (1) no navegador do mestre (localStorage), (2) no banco (tabela
+// vortable_salas, migration 20240254; sem ela, só (1) e (3)) e (3) nos próprios jogadores, que respondem
+// "room?" de um mestre que chegou sem lembrar de nada. O mestre só decide "não há nada ao vivo" depois de
+// perguntar a esses três lugares; antes disso, fica calado (nunca derruba ninguém por não saber).
 //
 // Outras abas do mestre (o site aberto junto com o Vortable) só espelham a sessão
 // ao vivo: não respondem aos jogadores nem encerram nada.
@@ -77,6 +85,10 @@ export interface MesaStage {
   spectate: SpectateRules
   /** O mestre saiu da página sem encerrar (recarregando): a sessão espera ele voltar. */
   away?:    boolean
+  /** O mestre encerrou a sessão de propósito: só isso tira os jogadores da sala. */
+  closed?:  boolean
+  /** Junto de `closed`: o id da sessão que está sendo encerrada (quem está em outra sessão ignora). */
+  closes?:  string
 }
 
 export interface MesaSnapshot {
@@ -97,30 +109,44 @@ export const EMPTY_SNAPSHOT: MesaSnapshot = { channelError: null, stage: EMPTY_S
 const HEARTBEAT_MS = 15_000
 /** Jogador: sem notícia do mestre por isso = ele sumiu (aviso; a sessão continua). */
 const SILENT_MS = 40_000
-/** Jogador: o mestre saiu da página e não voltou nisso = a sessão acabou. */
-export const AWAY_END_MS = 90_000
+/** Mestre: sinal de vida da sala no banco (a data "visto por último" que o jogador confere). */
+const DB_BEAT_MS = 30_000
+/** Mestre recém-chegado: quanto espera a resposta dos jogadores ("room?") antes de dizer que não há nada ao vivo. */
+const ADOPT_WAIT_MS = 2_000
+/** Mestre recém-chegado: quanto espera o banco antes de seguir sem ele. */
+const DB_READ_TIMEOUT_MS = 3_000
+/** Jogador: sem nenhuma notícia do mestre depois de entrar no canal, olha a sala no banco. */
+const PLAYER_DB_CHECK_MS = 4_000
+/** Jogador: com o mestre fora, de tempos em tempos confere no banco se a sala ainda existe. */
+const PLAYER_RECHECK_MS = 30_000
+/** Jogador: só responde "room?" se ouviu o mestre nesse tempo (evita ressuscitar uma sala que o jogador perdeu o fim). */
+const REPLY_FRESH_MS = 30 * 60_000
 
 const resumeKey = (campaignId: string) => `vt:mesa-live:${campaignId}`
 
-/** Mestre: a sessão ao vivo guardada nesta aba (pra continuar depois de recarregar a página). */
+/** Mestre: a sessão ao vivo guardada neste navegador (pra continuar depois de recarregar, voltar ou fechar o navegador). */
 function loadResume(campaignId: string): MesaStage | null {
-  try {
-    const raw = sessionStorage.getItem(resumeKey(campaignId))
-    if (!raw) return null
-    const saved = JSON.parse(raw) as { stage?: unknown; at?: number }
-    if (typeof saved.at !== 'number' || Date.now() - saved.at > AWAY_END_MS) return null
-    const stage = parseStage(saved.stage)
-    return stage?.liveId ? { ...stage, away: false } : null
-  } catch {
-    return null
+  for (const read of [() => localStorage, () => sessionStorage]) {
+    try {
+      const raw = read().getItem(resumeKey(campaignId))
+      if (!raw) continue
+      const saved = JSON.parse(raw) as { stage?: unknown; at?: number }
+      if (typeof saved.at !== 'number' || Date.now() - saved.at > ROOM_MAX_ABSENT_MS) continue
+      const stage = parseStage(saved.stage)
+      if (stage?.liveId && !stage.closed) return { ...stage, away: false }
+    } catch { /* este storage não existe ou está bloqueado: tenta o outro */ }
   }
+  return null
 }
 
 function saveResume(campaignId: string, stage: MesaStage | null) {
-  try {
-    if (stage?.liveId) sessionStorage.setItem(resumeKey(campaignId), JSON.stringify({ stage: { ...stage, away: false }, at: Date.now() }))
-    else sessionStorage.removeItem(resumeKey(campaignId))
-  } catch { /* sem storage: recarregar encerra a sessão, como antes */ }
+  for (const get of [() => localStorage, () => sessionStorage]) {
+    try {
+      const st = get()
+      if (stage?.liveId) st.setItem(resumeKey(campaignId), JSON.stringify({ stage: { ...stage, away: false }, at: Date.now() }))
+      else st.removeItem(resumeKey(campaignId))
+    } catch { /* sem este storage: os outros lugares (banco, jogadores) lembram da sala */ }
+  }
 }
 
 interface SessionOptions {
@@ -132,6 +158,8 @@ interface SessionOptions {
   announce:   boolean
   /** Mestre: continua de uma sessão que já estava no ar (a telinha e a página do Vortable se passam a sessão). */
   resume?:    MesaStage
+  /** A sala no banco (nos testes, uma de mentira). Padrão: a tabela vortable_salas; sem ela, a sala fica só no navegador e nos jogadores. */
+  room?:      RoomPort
   /** Falhas do canal vão pra central de erros do Vortable (página do Vortable e telinha do mestre). */
   report?:    boolean
   onChange:   (snapshot: MesaSnapshot) => void
@@ -178,6 +206,8 @@ function parseStage(raw: unknown): MesaStage | null {
     document: (s.document as MesaDocRef | null | undefined) ?? null,
     spectate: parseSpectate(s.spectate),
     ...(s.away === true ? { away: true } : {}),
+    ...(s.closed === true ? { closed: true } : {}),
+    ...(typeof s.closes === 'string' ? { closes: s.closes.slice(0, 40) } : {}),
   }
 }
 
@@ -212,14 +242,36 @@ export class MesaSession {
   /** Mestre sem o Vortable nesta aba: última vez que a aba com o Vortable ao vivo mandou o estado. */
   private otherLiveAt = 0
   private lastHeartbeat = 0
+  private readonly room: RoomPort
+  /** Mestre (aba do Vortable): já sabe se há sessão ao vivo (lembrou de uma, ou perguntou e ninguém tem). Antes disso, fica calado. */
+  private ready = false
+  private pendingJoin = false
+  private adopting = false
+  /** Mestre: id da última sessão que o banco diz ter sido encerrada (resposta de jogador com esse id é recusada). */
+  private closedId: string | null = null
+  private adoptTimer = 0
+  private lastDbBeat = 0
+  private openedAt = 0
+  private dbWarned = false
+  /** Jogador: quando entrou no canal e quando conferiu o banco pela última vez. */
+  private joinedAt = 0
+  /** Jogador: o mestre deu notícia desde que entrei no canal (a sala está sendo confirmada por ele). */
+  private heard = false
+  private lastDbCheck = 0
+  private dbChecking = false
 
   constructor(opts: SessionOptions) {
     this.opts = opts
     this.myId = `${opts.userId}:${newId()}`
+    this.room = opts.room ?? createRoomPort(opts.campaignId)
     if (opts.isMaster) {
-      // a telinha passou a sessão pra cá, ou esta aba recarregou no meio de uma sessão ao vivo
+      // a telinha passou a sessão pra cá, ou esta aba recarregou (ou o navegador fechou) no meio de uma sessão ao vivo
       const resume = opts.resume ?? (opts.announce ? loadResume(opts.campaignId) : null)
-      if (resume) this.snap = { ...EMPTY_SNAPSHOT, stage: { ...resume, away: false }, live: Boolean(resume.liveId) }
+      if (resume) {
+        this.snap = { ...EMPTY_SNAPSHOT, stage: { ...resume, away: false }, live: Boolean(resume.liveId) }
+        this.openedAt = Date.now()
+      }
+      this.ready = !opts.announce || Boolean(resume?.liveId)
     }
     this.timer = window.setInterval(() => this.onTick(), 5_000)
   }
@@ -283,17 +335,39 @@ export class MesaSession {
 
     if (this.opts.isMaster) {
       channel.on('broadcast', { event: 'viewer-join' }, () => {
-        if (this.opts.announce) { this.sendState(); return }
-        // outra aba do mestre está com o Vortable ao vivo: ela responde (esta responderia "nada ao vivo" e derrubaria os jogadores)
-        window.setTimeout(() => { if (!this.disposed && Date.now() - this.otherLiveAt > SILENT_MS) this.sendState() }, 1500)
+        if (this.opts.announce) {
+          // ainda não sei se há sessão ao vivo: calado (dizer "nada ao vivo" sem saber derrubaria os jogadores)
+          if (!this.ready) { this.pendingJoin = true; return }
+          this.sendState()
+          return
+        }
+        // outra aba do mestre está com o Vortable ao vivo: ela responde (esta responderia "nada ao vivo" e derrubaria os jogadores).
+        // Aba que só espelha nunca afirma que a sala acabou: só responde se sabe de uma sala.
+        window.setTimeout(() => {
+          if (!this.disposed && this.snap.stage.liveId && Date.now() - this.otherLiveAt > SILENT_MS) this.sendState()
+        }, 1500)
       })
-      if (this.opts.announce) void this.connectAviso()
+      if (this.opts.announce) {
+        // jogadores respondem com a sala que conhecem (ver adopt)
+        channel.on('broadcast', { event: 'room' }, ({ payload }) => this.onRoomReply(payload as Payload | null))
+        void this.connectAviso()
+      }
+    } else {
+      // um mestre que chegou sem lembrar de nada pergunta se alguém conhece a sala
+      channel.on('broadcast', { event: 'room?' }, () => this.replyRoom())
     }
     channel.on('broadcast', { event: 'state' }, ({ payload }) => {
       const stage = parseStage((payload as Payload | null)?.stage)
       if (!stage) return
       if (!this.opts.isMaster) {
         this.lastStateAt = Date.now()
+        this.heard = true
+        // "nada ao vivo" sem o aviso de encerramento NÃO fecha a sala de quem está dentro: só o mestre fecha, de propósito
+        // (e só vale o encerramento DESTA sessão: o do id certo)
+        if (!stage.liveId && this.snap.stage.liveId && (!stage.closed || stage.closes !== this.snap.stage.liveId)) {
+          this.update({ masterAway: true })
+          return
+        }
         this.awaySince = stage.away ? (this.awaySince || Date.now()) : 0
         this.update({ stage, masterAway: !!stage.away && Boolean(stage.liveId) })
         return
@@ -308,7 +382,7 @@ export class MesaSession {
       }
       // esta aba só espelha a sessão ao vivo da outra
       if (stage.liveId) { this.otherLiveAt = Date.now(); this.update({ stage: { ...stage, away: false } }) }
-      else if (this.otherLiveAt) { this.otherLiveAt = 0; this.update({ stage }) }
+      else if (this.otherLiveAt || (stage.closed && stage.closes === this.snap.stage.liveId)) { this.otherLiveAt = 0; this.update({ stage }) }
     })
 
     channel.subscribe((status, err) => {
@@ -321,9 +395,16 @@ export class MesaSession {
         this.update({ channelError: null })
         if (this.opts.isMaster && this.opts.announce) {
           // reconectou (ou recarregou) no meio de uma sessão liberada: manda o estado de novo
-          if (this.snap.stage.liveId) this.sendState()
+          if (this.snap.stage.liveId) { this.sendState(); this.beatRoom(true) }
+          else if (!this.ready && !this.adopting) void this.adopt()
+        } else if (this.opts.isMaster) {
+          // aba do site (só espelha): se a sala está aberta sem o mestre (ele saiu do Vortable), mostra isso, em vez de "nada ao vivo"
+          void this.mirrorRoom()
+          this.send('viewer-join', { viewerId: this.myId, name: this.opts.name })
         } else {
           // jogador (ou outra aba do mestre): pede o estado atual
+          this.joinedAt = Date.now()
+          this.heard = false
           this.send('viewer-join', { viewerId: this.myId, name: this.opts.name })
         }
         return
@@ -369,20 +450,165 @@ export class MesaSession {
         this.lastHeartbeat = now
         this.sendState()
         saveResume(this.opts.campaignId, this.snap.stage)
+        this.beatRoom(false)
       }
       return
     }
-    if (!this.snap.live) return
-    // o mestre saiu da página e não voltou: a sessão acaba pra este jogador
-    if (this.awaySince && now - this.awaySince > AWAY_END_MS) {
-      this.awaySince = 0
-      this.report('VT-SALA-005', { vars: { s: Math.round(AWAY_END_MS / 1000) } })
-      this.update({ stage: { ...this.snap.stage, liveId: null, away: false, scene: GAME_SCENE }, masterAway: false })
+    // jogador sem notícia nenhuma do mestre desde que entrou no canal: a sala pode estar de pé com o mestre fora, e o banco sabe
+    if (!this.snap.live && this.joined && this.joinedAt && !this.heard && now - this.joinedAt > PLAYER_DB_CHECK_MS && !this.lastDbCheck) {
+      void this.checkRoom()
       return
     }
-    // sem notícia do mestre há um tempo (caiu, ficou sem internet): avisa, mas a sessão continua
+    if (!this.snap.live) return
+    // sala sem sinal do mestre há mais de 12 h (abandonada, ninguém a fechou): vale como fechada também para quem está dentro
+    if (now - this.lastStateAt > ROOM_MAX_ABSENT_MS) { this.closeForPlayer(); return }
+    // o mestre saiu da página (ou ficou sem rede): a sala CONTINUA até ele fechar. Sem notícia dele há um tempo: avisa, e de vez em
+    // quando confere no banco se ele não a encerrou enquanto este jogador estava fora do ar
     const silent = now - this.lastStateAt > SILENT_MS
+    if ((silent || this.awaySince) && now - this.lastDbCheck >= PLAYER_RECHECK_MS) void this.checkRoom()
     if (silent !== this.snap.masterAway && !this.awaySince) this.update({ masterAway: silent })
+  }
+
+  // ── A sala além da página do mestre ────────────────────
+
+  /** Linha da sala pro banco. */
+  private roomRow() {
+    const st = this.snap.stage
+    const { away: _a, ...stage } = st
+    void _a
+    return {
+      liveId: st.liveId, masterId: this.opts.userId, openedAt: st.liveId ? (this.openedAt || Date.now()) : null,
+      closedAt: st.liveId ? null : Date.now(), stage: stage as unknown as Record<string, unknown>,
+    }
+  }
+
+  /** Mestre: guarda a sala no banco (a abertura, o encerramento, uma mudança de cena e o sinal de vida). */
+  private beatRoom(force: boolean) {
+    if (!this.opts.isMaster || !this.opts.announce || this.suspended) return
+    const now = Date.now()
+    if (!force && now - this.lastDbBeat < DB_BEAT_MS) return
+    this.lastDbBeat = now
+    void this.room.write(this.roomRow()).then((ok) => {
+      if (ok || this.dbWarned || this.disposed) return
+      this.dbWarned = true
+      this.report('VT-SALA-014', { detail: 'sem a tabela vortable_salas (migration 20240254) ou sem permissão', popup: false })
+    })
+  }
+
+  private roomToStage(row: RoomRow): MesaStage | null {
+    if (!row.liveId || Date.now() - row.seenAt > ROOM_MAX_ABSENT_MS) return null
+    const stage = parseStage({ ...row.stage, liveId: row.liveId })
+    return stage && !stage.closed ? { ...stage, away: true } : null
+  }
+
+  /** Mestre que chegou sem lembrar de nada: pergunta ao banco e aos jogadores se havia uma sala, antes de dizer que não há. */
+  private async adopt() {
+    if (this.adopting || this.ready || this.disposed) return
+    this.adopting = true
+    try {
+      const read = await Promise.race([
+        this.room.read(),
+        new Promise<{ ok: false; reason: string }>((r) => window.setTimeout(() => r({ ok: false, reason: 'tempo esgotado' }), DB_READ_TIMEOUT_MS)),
+      ])
+      if (this.disposed || this.ready) return
+      if (read.ok && read.room) {
+        const stage = this.roomToStage(read.room)
+        if (stage) { this.adoptStage(stage); return }
+        if (!read.room.liveId) {
+          // o banco SABE que a sessão foi encerrada de propósito: não pergunta aos jogadores (um que perdeu o aviso ainda guarda a
+          // sessão velha e a ressuscitaria) e não aceita resposta com o id dela
+          const closes = read.room.stage.closes
+          this.closedId = typeof closes === 'string' ? closes : null
+          this.finishAdopt(null)
+          return
+        }
+      }
+      // o banco não sabe (ou não existe): pergunta aos jogadores, que guardam a sala que viram
+      this.send('room?', {})
+      this.adoptTimer = window.setTimeout(() => this.finishAdopt(null), ADOPT_WAIT_MS)
+    } catch {
+      this.finishAdopt(null)
+    }
+  }
+
+  private onRoomReply(payload: Payload | null) {
+    if (this.ready || this.disposed || !this.opts.announce) return
+    const stage = parseStage(payload?.stage)
+    if (stage?.liveId && !stage.closed && stage.liveId !== this.closedId) this.adoptStage({ ...stage, away: false })
+  }
+
+  private adoptStage(stage: MesaStage) {
+    window.clearTimeout(this.adoptTimer)
+    this.ready = true
+    this.openedAt = Date.now()
+    this.update({ stage: { ...stage, away: false } })
+    this.afterReady()
+    this.sendAviso('live', { liveId: stage.liveId, masterName: this.opts.name })
+    this.beatRoom(true)
+  }
+
+  private finishAdopt(stage: MesaStage | null) {
+    if (this.ready || this.disposed) return
+    if (stage) { this.adoptStage(stage); return }
+    this.ready = true
+    this.afterReady()
+  }
+
+  private afterReady() {
+    if (this.pendingJoin) { this.pendingJoin = false; this.sendState() }
+  }
+
+  /** Aba do mestre que só espelha: acha a sala que ele deixou aberta (guardada no navegador ou no banco) e a mostra como "sem o mestre". */
+  private async mirrorRoom() {
+    if (this.snap.stage.liveId || this.disposed) return
+    let stage: MesaStage | null = loadResume(this.opts.campaignId)
+    if (!stage) {
+      const read = await this.room.read().catch(() => null)
+      if (read?.ok && read.room) stage = this.roomToStage(read.room)
+    }
+    if (!stage || this.disposed || this.snap.stage.liveId) return
+    this.update({ stage: { ...stage, away: true }, masterAway: true })
+  }
+
+  /** Jogador com a sala velha ou vazia: olha o banco (a sala pode estar de pé com o mestre fora, ou ter sido encerrada sem ele ouvir). */
+  private async checkRoom() {
+    if (this.dbChecking || this.disposed || this.opts.isMaster) return
+    this.dbChecking = true
+    this.lastDbCheck = Date.now()
+    try {
+      const read = await this.room.read()
+      if (this.disposed || !read.ok) return
+      const row = read.room
+      if (!this.snap.stage.liveId) {
+        // sem notícia do mestre: se o banco diz que a sala está de pé, o jogador entra e espera ele
+        const stage = row ? this.roomToStage(row) : null
+        if (stage && !this.heard) this.update({ stage, masterAway: true })
+      } else if (!row || !row.liveId || row.liveId !== this.snap.stage.liveId) {
+        // o mestre encerrou (ou abriu outra) enquanto este jogador estava fora do ar
+        if (row && row.liveId) {
+          const stage = this.roomToStage(row)
+          if (stage) { this.update({ stage, masterAway: true }); return }
+        }
+        if (row) this.closeForPlayer()
+      }
+    } finally {
+      this.dbChecking = false
+    }
+  }
+
+  private closeForPlayer() {
+    this.report('VT-SALA-013', { popup: false })
+    this.awaySince = 0
+    this.update({ stage: { ...this.snap.stage, liveId: null, away: false, closed: true, scene: GAME_SCENE }, masterAway: false })
+  }
+
+  /** Jogador: um mestre recém-chegado pergunta se alguém conhece a sala. */
+  private replyRoom() {
+    const st = this.snap.stage
+    if (!st.liveId || st.closed || Date.now() - this.lastStateAt > REPLY_FRESH_MS) return
+    window.setTimeout(() => {
+      if (!this.disposed && this.snap.stage.liveId === st.liveId) this.send('room', { stage: this.snap.stage })
+    }, Math.random() * 400)
   }
 
   /** Mestre saindo da página sem encerrar (recarregar, fechar a aba): os jogadores esperam ele voltar. */
@@ -392,21 +618,21 @@ export class MesaSession {
       this.suspended = true
       saveResume(this.opts.campaignId, this.snap.stage)
       this.send('state', { stage: { ...this.snap.stage, away: true } })
+      // o banco guarda que o mestre saiu agora (jogadores que entrarem depois leem a sala de lá)
+      void this.room.write(this.roomRow())
     }
     this.dispose()
   }
 
   dispose(): void {
     if (this.disposed) return
-    // numa passagem (telinha ↔ página do Vortable) ou recarregando, a sessão continua no ar: não avisa que acabou
+    // Sair da página (trocar de tela, fechar a telinha, recarregar) NUNCA encerra a sala: os jogadores esperam o mestre voltar.
+    // Quem encerra é só o botão "Encerrar sessão" (setLive(false)).
     if (this.opts.isMaster && !this.suspended && !peekHandoff(this.opts.campaignId)) {
-      // (uma aba que só espelha a sessão de outra não encerra nada)
       if (this.snap.stage.liveId && this.opts.announce) {
-        const ended = this.snap.stage.liveId
-        this.snap = { ...this.snap, stage: EMPTY_STAGE, live: false }
-        this.sendState()
-        this.sendAviso('ended', { liveId: ended })
-        if (this.opts.announce) saveResume(this.opts.campaignId, null)
+        saveResume(this.opts.campaignId, this.snap.stage)
+        this.send('state', { stage: { ...this.snap.stage, away: true } })
+        void this.room.write(this.roomRow())
       } else if (!this.snap.stage.liveId && this.snap.stage.document) {
         // o mestre saiu com um documento na mesa: ele some da tela de todos (senão ficaria preso lá)
         this.snap = { ...this.snap, stage: { ...this.snap.stage, document: null } }
@@ -416,6 +642,7 @@ export class MesaSession {
     this.disposed = true
     window.clearInterval(this.timer)
     window.clearTimeout(this.retryTimer)
+    window.clearTimeout(this.adoptTimer)
     if (this.channel) void supabase.removeChannel(this.channel).catch(() => 'error')
     if (this.aviso) void supabase.removeChannel(this.aviso).catch(() => 'error')
     this.channel = null
@@ -442,18 +669,30 @@ export class MesaSession {
    * de entrar deles destrava e eles recebem o aviso "Ao vivo".
    */
   setLive(on: boolean): void {
-    if (!this.opts.isMaster || !this.opts.announce) return
+    if (!this.opts.isMaster) return
+    // a aba do site (que só espelha) pode ENCERRAR uma sala que o mestre deixou aberta, mas não abrir sessão
+    if (!this.opts.announce && on) return
     const liveId = this.snap.stage.liveId
     if (on === Boolean(liveId)) return
     if (on) {
-      const stage = { ...this.snap.stage, liveId: newId() }
+      // abrir a sessão é uma decisão do mestre: vale mais que qualquer "será que havia uma sala?"
+      window.clearTimeout(this.adoptTimer)
+      this.ready = true
+      this.pendingJoin = false
+      this.openedAt = Date.now()
+      const stage = { ...this.snap.stage, liveId: newId(), closed: false, away: false }
       this.update({ stage })
       this.sendState()
       this.sendAviso('live', { liveId: stage.liveId, masterName: this.opts.name })
+      this.beatRoom(true)
     } else {
-      this.update({ stage: { ...this.snap.stage, liveId: null, scene: GAME_SCENE } })
+      // o único jeito de a sala acabar: o mestre encerra de propósito
+      this.update({ stage: { ...this.snap.stage, liveId: null, scene: GAME_SCENE, closed: true, closes: liveId ?? undefined, away: false } })
       this.sendState()
       this.sendAviso('ended', { liveId })
+      saveResume(this.opts.campaignId, null)
+      this.lastDbBeat = 0
+      void this.room.write(this.roomRow())
     }
   }
 

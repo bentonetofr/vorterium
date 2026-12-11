@@ -1,0 +1,79 @@
+/* Selo de conexão da barra do Vortable: ponto colorido + frase curta; clicar abre o detalhe. */
+.netbadge { position: relative; flex: none; display: inline-flex; }
+
+.netbadge__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px;
+  font-family: var(--font-label);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid var(--border-dim);
+  border-radius: var(--radius-sm);
+  cursor: var(--cursor-hand);
+  white-space: nowrap;
+  transition: color var(--motion-fast, 120ms) ease, background var(--motion-fast, 120ms) ease, border-color var(--motion-fast, 120ms) ease;
+}
+.netbadge__btn:hover, .netbadge__btn[aria-expanded='true'] { color: var(--text-primary); background: var(--bg-elevated); border-color: var(--border-bright); }
+.netbadge__detail { font-weight: 500; font-size: var(--text-xs); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+.netbadge__dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
+.netbadge__btn--online .netbadge__dot, .netbadge__dot--good { background: var(--success); }
+.netbadge__btn--connecting .netbadge__dot, .netbadge__dot--ok { background: var(--warning); }
+.netbadge__btn--away .netbadge__dot { background: var(--accent-bright); }
+.netbadge__dot--slow, .netbadge__btn--off .netbadge__dot { background: var(--danger-bright); }
+.netbadge__dot--none, .netbadge__dot--off { background: var(--text-muted); }
+.netbadge__btn--connecting .netbadge__dot { animation: netbadge-blink 1.2s ease-in-out infinite; }
+@keyframes netbadge-blink { 50% { opacity: 0.35; } }
+
+/* o detalhe fica fixo na tela: a barra rola no celular e cortaria uma janela solta dentro dela */
+.netbadge__pop {
+  position: fixed;
+  top: var(--vt-bar-h, 52px);
+  right: max(10px, env(safe-area-inset-right, 0px));
+  z-index: 520;
+  width: min(320px, calc(100vw - 20px));
+  max-height: calc(100vh - var(--vt-bar-h, 52px) - 16px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+  padding: var(--space-3, 12px);
+  background: var(--bg-overlay, var(--bg-surface));
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-md);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+  animation: m-pop-in 180ms var(--ease-out, ease-out) both;
+}
+.netbadge__help { margin: 0; font-size: var(--text-sm); line-height: 1.45; color: var(--text-secondary); }
+.netbadge__empty { margin: 0; font-size: var(--text-sm); color: var(--text-muted); }
+.netbadge__list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.netbadge__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+  padding: 6px 8px;
+  background: var(--bg-base);
+  border: 1px solid var(--border-dim);
+  border-radius: var(--radius-sm);
+}
+.netbadge__row--off { opacity: 0.7; }
+.netbadge__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); font-size: var(--text-sm); }
+.netbadge__row small { grid-column: 2; color: var(--text-muted); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+
+/* faixa estreita: só o ponto e a frase (o detalhe vai pro clique) */
+@media (max-width: 720px) {
+  .netbadge__btn { height: 36px; padding: 0 9px; }
+  .netbadge__detail { display: none; }
+}
+@media (max-width: 420px) {
+  .netbadge__label { max-width: 96px; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .netbadge__btn--connecting .netbadge__dot, .netbadge__pop { animation: none; }
+}

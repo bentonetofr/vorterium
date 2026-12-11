@@ -5,6 +5,7 @@ import { CurrentCampaignProvider, useCurrentCampaign } from '../../campaigns/Cur
 import type { CampaignWithRole } from '../../../shared/types'
 import { useMesaStream } from '../../mesa/MesaStreamProvider'
 import { VortableNetProvider, useVortableNet } from '../net/VortableNetProvider'
+import { vtError } from '../errors/vtErrors'
 import { VortableWorldProvider, useVortableWorlds } from '../worlds/VortableWorldProvider'
 import { createWorldStorage, VORTABLE_ASSETS } from '../services/vortableService'
 import { enterFullscreen } from '../fullscreen'
@@ -46,7 +47,12 @@ export function VortablePip() {
   }, [campaign, live])
   // mestre desligou os espectadores, ou a pessoa foi pra outra campanha
   useEffect(() => { if (campaign && campaign.role !== 'master' && !stage.spectate.allow) closePip() }, [campaign, stage.spectate.allow])
-  useEffect(() => { if (campaign && here && here.id !== campaign.id) closePip() }, [campaign, here])
+  useEffect(() => {
+    if (!campaign || !here || here.id === campaign.id) return
+    // o mestre abriu outra campanha: a telinha some, mas a sala dele continua aberta (só ele a encerra): avisa, pra não ficar sem dono sem ele saber
+    if (campaign.role === 'master' && live) vtError('VT-SALA-015', { campaignId: campaign.id })
+    closePip()
+  }, [campaign, here, live])
 
   if (!campaign) return null
   return (
@@ -63,7 +69,7 @@ export function VortablePip() {
 function PipWindow({ campaign }: { campaign: CampaignWithRole }) {
   const vnet = useVortableNet()
   const { active, ready } = useVortableWorlds()
-  const { stage } = useMesaStream()
+  const { stage, setLive } = useMesaStream()
   const navigate = useNavigate()
   const watch = useRef<WatchControls | null>(null)
   const [peers, setPeers] = useState<Peer[]>([])
@@ -104,7 +110,8 @@ function PipWindow({ campaign }: { campaign: CampaignWithRole }) {
   /** Fechar a telinha do mestre encerra a sessão (é ela que mantém a sessão no ar). */
   function close() {
     if (master) {
-      ask({ title: 'Encerrar a sessão?', message: 'Fechar a telinha encerra a sessão pros jogadores. Encerrar?', tone: 'danger', confirmLabel: 'Encerrar' }, closePip)
+      // a sala só fecha por decisão do mestre: sair da telinha sozinho não encerra mais, então encerra aqui de propósito
+      ask({ title: 'Encerrar a sessão?', message: 'Fechar a telinha encerra a sessão pros jogadores. Encerrar?', tone: 'danger', confirmLabel: 'Encerrar' }, () => { setLive(false); closePip() })
       return
     }
     closePip()

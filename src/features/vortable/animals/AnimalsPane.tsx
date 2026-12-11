@@ -78,7 +78,7 @@ export function AnimalsPane({ viewEl, watch, campaignId, worldId, worldName, zon
     const coat = sp?.coats.find((c) => c.id === cid)
     if (!sp || !coat) return
     const point = mapPoint(watch, pageX, pageY)
-    if (!point) { setNote('Pra arrastar, o motor do Vortable precisa da remenda da câmera (node scripts/patch-vortable-camera.mjs). Use o botão Colocar.'); return }
+    if (!point) { setNote('Não deu pra soltar neste ponto do mapa (a posição da câmera não está disponível). Use o botão Colocar do cartão.'); return }
     void place(sp, coat, point, true)
   })
 

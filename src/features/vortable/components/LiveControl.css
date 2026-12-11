@@ -39,14 +39,20 @@
   padding: 5px 7px;
   overflow-x: auto;
   scrollbar-width: none;
-  background: color-mix(in srgb, var(--bg-surface) 82%, transparent);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 16px;
+  /* quando a barra não cabe e rola, um brilho na ponta mostra que tem mais ferramentas (as camadas "local" cobrem o brilho quando a ponta já foi alcançada) */
+  background:
+    linear-gradient(to right, var(--bg-surface), transparent) left center / 22px 100% no-repeat local,
+    linear-gradient(to left, var(--bg-surface), transparent) right center / 22px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--accent-bright) 45%, transparent), transparent) left center / 14px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--accent-bright) 45%, transparent), transparent) right center / 14px 100% no-repeat scroll,
+    color-mix(in srgb, var(--bg-surface) 92%, transparent);
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-xl);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(10px);
 }
 .live__bar::-webkit-scrollbar { display: none; }
-.live__bar-sep { flex: none; width: 1px; height: 24px; margin: 0 5px; background: rgba(255, 255, 255, 0.16); }
+.live__bar-sep { flex: none; width: 1px; height: 24px; margin: 0 5px; background: var(--border-base); }
 
 .live-tool {
   position: relative;
@@ -60,13 +66,13 @@
   padding: 0 9px;
   color: var(--text-secondary);
   background: transparent;
-  border: 2px solid transparent;
-  border-radius: 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
   cursor: var(--cursor-hand);
   transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
 }
-.live-tool:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.09); }
-.live-tool--open { color: var(--text-primary); background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.85); }
+.live-tool:hover { color: var(--text-primary); background: var(--bg-elevated); }
+.live-tool--open { color: var(--accent-bright); background: var(--accent-glow); border-color: var(--accent); }
 .live-tool__icon { display: inline-flex; }
 .live-tool__time { font-family: var(--font-label); font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .live-tool__icon svg { width: 20px; height: 20px; }
@@ -76,9 +82,9 @@
 .live-tool__text { font-family: var(--font-label); font-size: var(--text-sm); font-weight: 600; white-space: nowrap; }
 .live-tool__badge {
   position: absolute; top: -2px; right: -2px; min-width: 16px; padding: 0 4px; font-size: 10px; font-weight: 700;
-  line-height: 16px; text-align: center; color: var(--bg-base); background: var(--accent-bright); border-radius: 999px;
+  line-height: 16px; text-align: center; color: var(--bg-base); background: var(--accent-bright); border-radius: 8px;
 }
-.live-tool__dot { position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--success, #3fbf72); border: 2px solid var(--bg-surface); }
+.live-tool__dot { position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--success); border: 2px solid var(--bg-surface); }
 
 .live__pop {
   width: min(340px, calc(100vw - 32px));
@@ -90,7 +96,7 @@
   padding: var(--space-3, 12px);
   background: color-mix(in srgb, var(--bg-surface) 94%, transparent);
   border: 1px solid var(--border-base);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(10px);
 }
@@ -119,7 +125,7 @@
   color: var(--text-secondary);
   background: var(--bg-base);
   border: 1px solid var(--border-dim);
-  border-radius: 999px;
+  border-radius: var(--radius-md);
   cursor: var(--cursor-hand);
 }
 .live__chip:hover { color: var(--text-primary); border-color: var(--border-bright); }
@@ -132,23 +138,11 @@
   text-align: center;
   color: var(--bg-base);
   background: var(--accent-bright);
-  border-radius: 999px;
+  border-radius: 9px;
 }
 
 .live__range { width: 100%; accent-color: var(--accent); cursor: var(--cursor-hand); }
 
-.live__seg { display: flex; border: 1px solid var(--border-dim); border-radius: var(--radius-sm); overflow: hidden; }
-.live__seg button {
-  flex: 1;
-  padding: 6px 8px;
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-  background: var(--bg-base);
-  border: 0;
-  cursor: var(--cursor-hand);
-}
-.live__seg button.on { color: var(--accent-bright); background: var(--accent-glow); }
-.live__seg button:disabled { opacity: 0.5; cursor: default; }
 
 .live__empty { margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
 .live__players { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
@@ -244,7 +238,7 @@
 }
 
 /* o menu do controle divide o topo com os botões de cantos: em telas estreitas, desce um pouco */
-@media (max-width: 1100px) {
+@media (max-width: 1200px) {
   .live__menu { top: 68px; }
 }
 
@@ -253,7 +247,7 @@
 .live__spec-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); }
 .live__spec-name small { flex: none; color: var(--text-muted); }
 .live__spec-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.live__spec-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--success, #3fbf72); }
+.live__spec-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
 .live__spec-dot--tv { background: var(--accent-bright); }
 .live__spec .btn { padding: 3px 9px; font-size: var(--text-xs); }
 

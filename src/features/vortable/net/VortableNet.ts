@@ -1,5 +1,15 @@
 import { iceServers } from '../../mesa/mesaRtc'
 import { vtError, vtResolve } from '../errors/vtErrors'
+import {
+  BEACON_FAST_FOR_MS, BEACON_FAST_MS, BEACON_MS, CLOCK_SKEW_MS, DOOR_TIMEOUT_MS, EPOCH_WAIT_MS, DORMANT_WAKE_MS, DROP_GRACE_MS, FAST_MAX_BUFFER, GHOST_MS, JOIN_WAITS_MS, MASTER_NEGOTIATE_MS,
+  MASTER_SILENCE_MS, MAX_PEERS, NEGOTIATE_MS, NET_PROTO, OFFER_FRESH_MS, PEER_SILENCE_MS, PING_MS, RELAY_AFTER_FAILS, RELAY_FAST_MS,
+  RELAY_MAX_QUEUE, RELIABLE_MAX_BUFFER, REPLAY_MIN_MS, ROSTER_MS, SLOW_RTT_MS, SLOW_WARN_EVERY_MS, TICK_MS, WHO_FORWARD_MS,
+  errText, isStaleSeq, makeSeq, newId, rtcAvailable, startTicker,
+  type DoorAnswer, type DoorInfo, type DoorRequest, type NetCommand, type NetIssue, type NetPeerInfo, type NetRole, type NetSnapshot,
+  type NetStatus, type NetStore, type NetTransport, type RelayFactory, type RelayHandle, type RelayPayload, type Signal, type Signaling,
+} from './protocol'
+import { MasterRoster, type Release } from './roster'
+import { vetPlayerMessage } from './authority'
 
 // ────────────────────────────────────────────────────────
 // Rede do Vortable. O navegador do MESTRE é o centro: cada jogador tem uma
@@ -9,97 +19,40 @@ import { vtError, vtResolve } from '../errors/vtErrors'
 // rede do jogador não deixa (4G com CGNAT, rede de empresa), pela RESERVA: um
 // canal do Supabase Realtime só dele (`mesa:<campanha>:vt:<jogador>`).
 //
+// A SALA (quem está no mapa, a época, as zonas mudadas, o ambiente) é do mestre
+// enquanto ele está aqui e fica guardada no navegador dele (`store`): se ele recarrega
+// a página, os jogadores continuam no mapa (a ligação cai e volta sozinha, sem tirar
+// o boneco de ninguém nem recarregar a zona). Quem manda em quê: ver authority.ts.
+//
 // Conversa de conexão, pelo canal da Mesa (`rtc`; todos ouvem, cada um filtra):
-//   jogador → join {from, sid, at, v, via, nid?, name}  "quero entrar" (repetido até abrir)
+//   jogador → join {from, sid, at, v, via, nid?, name}  "quero entrar" (repetido, cada vez mais devagar, até abrir)
 //   mestre  → offer {to, sid, nid, msid, sdp}           só a aba `sid` do jogador aceita
 //   jogador → answer {from, sid, nid, sdp}
 //   ambos   → ice {to|from, sid, nid, candidate}        de outra tentativa (nid) é ignorado
 //   mestre  → version {to, sid, v}                      versões diferentes: recarregar
 //   mestre  → replaced {to, sid}                        outra aba/aparelho da conta assumiu
-//   mestre  → master {msid, at}                         sinal do mestre (duas abas de mestre: a mais nova manda)
+//   mestre  → full {to, sid}                            sala cheia: espera uma vaga
+//   mestre  → master {msid, at}                         sinal do mestre (duas abas de mestre: a mais nova manda; jogadores caídos entram na hora)
 //   jogador → leave {from, sid}                         saí (reserva do aviso que vai pela ligação)
 //
 // Pela ligação, cada mensagem é um JSON: as do jogo (NetMsg do motor) ou as de
 // sistema {sys}: ping/pong (a cada 2 s: queda em ~10 s e a latência), roster (quem
 // está no mapa: apaga fantasmas), zones (zonas salvas na sessão: quem estava fora
 // recarrega), role, cmd, kick, replaced, door/door-ack/door-cancel, sfx, leave,
+// master-away (o mestre saiu da página: a sala continua), notice (aviso com código VT),
 // open/opened (abertura da reserva). Posições ("state") vão num canal rápido que
-// pode perder pacotes (uma perda não trava as outras), o resto no confiável.
+// pode perder pacotes (uma perda não trava as outras) e levam um número de ordem (q),
+// então um pacote atrasado não faz o boneco voltar; o resto no confiável.
 // ────────────────────────────────────────────────────────
 
-/** Versão da conversa da rede: jogador e mestre precisam estar na mesma. */
-export const NET_PROTO = 2
+export { NET_PROTO } from './protocol'
+export type {
+  DoorAnswer, DoorInfo, DoorRequest, NetCommand, NetIssue, NetPeerInfo, NetRole, NetSnapshot, NetStatus, NetStore, NetTransport,
+  RelayFactory, RelayHandle, RelayPayload, Signal, Signaling,
+} from './protocol'
 
-export interface Signal {
-  kind: 'join' | 'offer' | 'answer' | 'ice' | 'version' | 'replaced' | 'master' | 'leave'
-  from?: string
-  to?: string
-  /** Aba do jogador (cada aba/aparelho tem a sua). */
-  sid?: string
-  /** Tentativa de conexão (oferta/resposta/ICE de outra tentativa são ignorados). */
-  nid?: string
-  /** Aba do mestre. */
-  msid?: string
-  /** Quando a aba entrou (a mais nova vale). */
-  at?: number
-  v?: number
-  via?: 'rtc' | 'relay'
-  name?: string
-  sdp?: string
-  candidate?: RTCIceCandidateInit
-}
-
-export interface Signaling {
-  send(payload: Signal): void
-  subscribe(handler: (payload: Signal) => void): () => void
-}
-
-/** Pacote da reserva: de quem ('M' = mestre, senão a aba do jogador), pra quem e as mensagens. */
-export interface RelayPayload { from: string; to: string; b: string[] }
-export interface RelayHandle {
-  /** false = o canal ainda não está pronto (nada foi mandado). */
-  send(payload: RelayPayload): boolean
-  close(): void
-}
-/** Abre o canal reserva `mesa:<campanha>:<sufixo>`. */
-export type RelayFactory = (suffix: string, on: { message(p: RelayPayload): void; status(ok: boolean, detail?: string): void }) => RelayHandle
-
-/** Quem está conectado: jogando (com boneco no mundo) ou só assistindo. */
-export type NetRole = 'player' | 'spectator'
-export type NetCommand = 'spectate' | 'play'
-export type NetTransport = 'direto' | 'reserva'
-
-export interface NetPeerInfo {
-  id: string
-  name: string
-  connected: boolean
-  role: NetRole
-  via: NetTransport
-  /** Ida e volta das mensagens (ms); null = ainda sem medida. */
-  rtt: number | null
-}
-
-export type NetStatus = 'off' | 'connecting' | 'online'
-/** Por que o jogador parou de tentar entrar. */
-export type NetIssue = 'kicked' | 'replaced' | 'version' | 'dormant' | null
-export type DoorAnswer = 'ok' | 'no' | 'timeout' | 'lost'
-
-/** Um jogador quer atravessar uma saída: o mestre decide. */
-export interface DoorInfo {
-  from: string
-  fromName: string
-  to: string
-  toName: string
-  /** Nome da saída (o que está escrito no portal). */
-  via: string
-}
-
-/** O pedido como o mestre recebe: de quem é e o id da pergunta. */
-export interface DoorRequest extends DoorInfo {
-  peerId: string
-  id: string
-  name: string
-}
+/** O que o mestre grava de um animal que um jogador largou (ou que ficou sem cavaleiro). */
+export interface NpcMoveMsg { t: 'npcmove'; zone: string; id: string; x: number; y: number; dir: string; from?: string; saved?: boolean }
 
 interface Options {
   /** Id do jogador na rede (o id do usuário). */
@@ -113,6 +66,20 @@ interface Options {
   currentZone?: () => string | null
   /** Mestre: guarda a hora/tempo/vento ao vivo (pra continuarem depois de recarregar a página). */
   envStore?: { load(): unknown[]; save(list: unknown[]): void }
+  /** Mestre: guarda a sala (quem está no mapa, zonas mudadas...) pra sobreviver a ele recarregar a página. */
+  store?: NetStore
+  /** Mestre: a época da sala (o id da sessão ao vivo). Igual enquanto a sala existe, mesmo com o mestre indo e voltando. */
+  epoch?: () => string | null
+  /** Mestre: grava na zona o ponto de um animal que um jogador largou (o mestre é quem escreve no banco). */
+  persistNpcMove?: (m: NpcMoveMsg) => void
+  /** Mestre: a gravação acima está pronta agora (há mundo ativo)? Sem ela o `saved` não é marcado e o motor grava como antes. */
+  canPersistNpc?: () => boolean
+  /** Jogador: o mestre está fora da página (avisou, ou a sala já sabe)? Então a queda da ligação não vira pop-up. */
+  masterAway?: () => boolean
+  /** Mestre: quanto tempo quem caiu continua no mapa (padrão 25 s). */
+  ghostMs?: number
+  /** Mestre: máximo de pessoas ao mesmo tempo (padrão 32). */
+  maxPeers?: number
 }
 
 /** Uma ligação: do mestre com um jogador, ou do jogador com o mestre. */
@@ -146,61 +113,17 @@ interface Link {
   dropTimer: number
 }
 
-const TICK_MS = 1000
-const PING_MS = 2000
-/** Jogador: nada do mestre por isso = a ligação caiu. */
-const MASTER_SILENCE_MS = 12_000
-/** Mestre: nada do jogador por isso = ele caiu (sai do mapa de todos). */
-const PEER_SILENCE_MS = 10_000
-/** Jogador: oferta recebida e a ligação não abriu nisso = desiste e pede de novo. */
-const NEGOTIATE_MS = 15_000
-const MASTER_NEGOTIATE_MS = 25_000
-/** Mestre: um join da mesma aba logo depois da oferta = a oferta ainda está chegando. */
-const OFFER_FRESH_MS = 4000
-/** Conexão "instável" por mais que isso = a outra ponta foi embora. */
-const DROP_GRACE_MS = 6000
-/** Jogador: sem resposta do mestre depois disso, a saída é negada. */
-const DOOR_TIMEOUT_MS = 90_000
-/** Jogador: pede de novo a cada tanto (mais um sorteio, pra ninguém pedir junto). */
-const JOIN_EVERY_MS = 3000
-/** Ligações diretas que falharam seguidas até passar pra reserva. */
-const RELAY_AFTER_FAILS = 2
-const ROSTER_MS = 6000
-const BEACON_MS = 20_000
-const SLOW_RTT_MS = 800
-const SLOW_WARN_EVERY_MS = 5 * 60_000
-const RELIABLE_MAX_BUFFER = 4_000_000
-const FAST_MAX_BUFFER = 64_000
-const RELAY_FAST_MS = 150
-const RELAY_MAX_QUEUE = 500
-const REPLAY_MIN_MS = 1500
-const WHO_FORWARD_MS = 5000
+/** Como uma ligação some: sem mexer no mapa (recomeçando), caída (o boneco vira fantasma) ou de propósito (some na hora). */
+type CloseMode = 'silent' | 'lost' | 'left'
 
-const newId = (n = 12): string => {
-  const raw = typeof crypto !== 'undefined' && 'randomUUID' in crypto
-    ? crypto.randomUUID().replace(/-/g, '')
-    : Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)
-  return raw.slice(0, n)
-}
-const errText = (err: unknown) => (err instanceof Error ? err.message : String(err)).slice(0, 200)
-const rtcAvailable = () => typeof RTCPeerConnection !== 'undefined'
-
-/**
- * Relógio da rede. Numa aba em segundo plano o navegador atrasa os timers da página (até 1 por minuto),
- * e sem o ping o outro lado achava que a pessoa tinha caído; o relógio de um Web Worker não é atrasado.
- */
-function startTicker(fn: () => void, ms: number): () => void {
-  if (typeof Worker !== 'undefined' && typeof Blob !== 'undefined' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
-    try {
-      const url = URL.createObjectURL(new Blob([`setInterval(() => postMessage(0), ${ms})`], { type: 'text/javascript' }))
-      const worker = new Worker(url)
-      worker.onmessage = () => fn()
-      return () => { worker.terminate(); URL.revokeObjectURL(url) }
-    } catch { /* sem Worker: timer comum */ }
-  }
-  const timer = window.setInterval(fn, ms)
-  return () => window.clearInterval(timer)
-}
+/** A sala guardada no navegador do mestre vale por isso. */
+const SNAPSHOT_MAX_AGE_MS = 12 * 3_600_000
+const SAVE_EVERY_MS = 1500
+const SAVE_STATES_EVERY_MS = 10_000
+/** Avisos de mensagem não permitida: no máximo um por jogador a cada tanto. */
+const DENY_WARN_MS = 60_000
+/** Códigos que o mestre pode mandar o jogador mostrar. */
+const NOTICE_CODES = new Set(['VT-MONT-001'])
 
 export class VortableNet {
   /** Pra onde vão as mensagens do jogo que chegam (o jogo montado agora). */
@@ -238,17 +161,29 @@ export class VortableNet {
   private readonly envs = new Map<string, unknown>()
   /** Mestre: uma ligação por jogador. */
   private readonly links = new Map<string, Link>()
-  /** Mestre: o último "hello" de cada boneco (jogadores, o do mestre, NPCs que ele controla), pra quem entra ver todo mundo. */
-  private readonly known = new Map<string, string>()
+  /** Mestre: quem está no mapa (hello e posição de cada boneco: jogadores, o do mestre, NPCs que ele controla), pra quem entra ver todo mundo. */
+  private readonly roster = new MasterRoster()
   /** Mestre: zonas salvas (ou com NPC movido) nesta sessão → número da mudança. */
   private readonly zoneSeq = new Map<string, number>()
-  private seqN = 0
+  private readonly nextZoneSeq = makeSeq()
+  /** Número de ordem das posições que esta ponta manda. */
+  private readonly nextQ = makeSeq()
+  /** Última posição vista de cada boneco (descarta pacote atrasado). */
+  private readonly lastQ = new Map<string, number>()
   private dormant = false
   private lastWhoLocal = 0
   private lastRoster = 0
   private lastBeacon = 0
   private lastBeaconReply = 0
+  /** Mestre dormente: quando a aba mais nova deu sinal pela última vez (se ela some, esta acorda e reassume). */
+  private otherBeaconAt = 0
+  private epochWasKnown = false
+  private lastSave = 0
+  private dirty = false
+  private stateDirty = false
+  private restoredEpoch: string | null = null
   private readonly versionWarned = new Map<string, number>()
+  private readonly denyWarned = new Map<string, number>()
 
   /** Jogador: a ligação com o mestre. */
   private link: Link | null = null
@@ -260,12 +195,19 @@ export class VortableNet {
   private forceRelay = false
   private relayWarned = false
   private nextJoinAt = 0
+  private joinAttempt = 0
   private lastWhoForward = 0
   private lastSlowWarn = 0
+  /** Jogador: o mestre avisou que saiu da página (a sala continua; ele volta). */
+  private masterLeft = false
+  /** Jogador: o último "hello" que mandei de cada boneco meu (se a lista do mestre vier sem ele, reanuncio). */
+  private readonly sentHello = new Map<string, { data: string; at: number }>()
   /** Jogador: os bonecos que o mestre anunciou (id → hello) e o ambiente, pra responder "quem está aí?" do jogo na hora. */
   private readonly cache = new Map<string, string>()
   private readonly envCache = new Map<string, string>()
   private zoneEpoch: string | null = null
+  /** A época que o mestre mandou era provisória (ainda sem o id da sessão). */
+  private zoneProv = false
   private readonly zoneSeen = new Map<string, number>()
   private readonly earlyIce = new Map<string, RTCIceCandidateInit[]>()
   private readonly doorWaits = new Map<string, (a: DoorAnswer) => void>()
@@ -281,6 +223,7 @@ export class VortableNet {
       for (const env of opts.envStore?.load() ?? []) {
         if (typeof env === 'object' && env !== null) this.envs.set(String((env as { zone?: unknown }).zone ?? '*'), env)
       }
+      this.restoreSnapshot()
     } else if (!rtcAvailable()) {
       this.forceRelay = true
     }
@@ -297,6 +240,7 @@ export class VortableNet {
       if (this.dormant) return
       if (m.t === 'env') {
         this.envs.set(String(m.zone ?? '*'), msg)
+        this.dirty = true
         try { this.opts.envStore?.save([...this.envs.values()]) } catch { /* guardar é extra */ }
       }
       // "quem está aí?" do próprio mestre: respondido aqui com o que já se sabe
@@ -304,17 +248,19 @@ export class VortableNet {
         const now = Date.now()
         if (now - this.lastWhoLocal < 1000) return
         this.lastWhoLocal = now
-        for (const hello of this.known.values()) this.safeSink(JSON.parse(hello))
+        for (const [, hello] of this.roster.entries()) this.safeSink(JSON.parse(hello))
+        for (const s of this.roster.statesOf()) this.safeSink(JSON.parse(s.data))
         return
       }
       let out: unknown = msg
       if (m.t === 'zone' || m.t === 'npcmove') {
-        const zs = ++this.seqN
+        const zs = this.nextZoneSeq()
         for (const z of [m.t === 'zone' ? m.id : m.zone, m.t === 'npcmove' ? m.from : undefined]) {
           if (typeof z === 'string' && z) this.zoneSeq.set(z, zs)
         }
         out = { ...msg, zs }
-      }
+        this.dirty = true
+      } else if (m.t === 'state') out = { ...msg, q: this.nextQ() }
       const data = JSON.stringify(out)
       this.remember(msg, data)
       const fastKey = m.t === 'state' && typeof m.id === 'string' ? m.id : null
@@ -335,16 +281,38 @@ export class VortableNet {
     }
     const l = this.link
     if (!l?.open) return
-    const data = JSON.stringify(msg)
-    if (m.t === 'state' && typeof m.id === 'string') this.pipeSendFast(l, data, m.id)
+    const isState = m.t === 'state' && typeof m.id === 'string'
+    const data = JSON.stringify(isState ? { ...msg, q: this.nextQ() } : msg)
+    if (typeof m.id === 'string') {
+      if (m.t === 'hello') this.sentHello.set(m.id, { data, at: Date.now() })
+      else if (m.t === 'bye') this.sentHello.delete(m.id)
+    }
+    if (isState) this.pipeSendFast(l, data, m.id as string)
     else this.pipeSend(l, data)
   }
 
+  /** Mestre: o que a sala guarda de cada mensagem que ele manda (quem está no mapa, onde, em que animal). */
   private remember(msg: unknown, data: string) {
-    const m = msg as { t?: unknown; id?: unknown }
+    const m = msg as { t?: unknown; id?: unknown; zone?: unknown; x?: unknown; y?: unknown; dir?: unknown; mount?: { npc?: unknown; seat?: unknown } }
     if (typeof m.id !== 'string') return
-    if (m.t === 'hello') this.known.set(m.id, data)
-    else if (m.t === 'bye') this.known.delete(m.id)
+    const now = Date.now()
+    if (m.t === 'hello') {
+      this.roster.setHello(m.id, data)
+      this.dirty = true
+      const mount = m.mount && typeof m.mount.npc === 'string' ? { npc: m.mount.npc, seat: typeof m.mount.seat === 'string' ? m.mount.seat : undefined } : undefined
+      // o mestre manda: um NPC dele montando num animal tira de lá quem estava montado nele
+      const res = this.roster.claim(m.id, mount, now, true)
+      if (res.kind === 'revoked') for (const v of res.victims) this.revoke(v, res.npc)
+    } else if (m.t === 'bye') {
+      this.removeFromMap(m.id, false, false)
+    } else if (m.t === 'state') {
+      if (typeof m.zone === 'string' && typeof m.x === 'number' && typeof m.y === 'number') {
+        this.roster.setState(m.id, { zone: m.zone, x: m.x, y: m.y, dir: typeof m.dir === 'string' ? m.dir : 'down' }, data)
+        this.stateDirty = true
+      }
+    } else if (m.t === 'npcmove') {
+      this.roster.npcMoved(m.id, now)
+    }
   }
 
   /** Mestre: manda pra um jogador só. false = ele não está conectado (nada foi entregue). */
@@ -413,7 +381,7 @@ export class VortableNet {
     if (!l?.open) return false
     this.pipeSend(l, JSON.stringify({ sys: 'kick' }))
     if (l.via === 'reserva') this.relayFlush(l)
-    window.setTimeout(() => { if (this.links.get(id) === l) this.closePeer(id, true) }, 300)
+    window.setTimeout(() => { if (this.links.get(id) === l) this.closePeer(id, 'left') }, 300)
     return true
   }
 
@@ -423,13 +391,32 @@ export class VortableNet {
     this.issue = null
     // "Usar aqui": esta aba passa a ser a mais nova
     this.claimAt = Date.now()
+    this.joinAttempt = 0
     this.onChange?.()
     if (this.live) this.startJoining()
   }
 
   /** Mestre: quem está conectado agora. */
   get connected(): NetPeerInfo[] {
-    return [...this.links.values()].map((l) => ({ id: l.uid, name: l.name, connected: l.open, role: l.role, via: l.via, rtt: l.rtt }))
+    const list: NetPeerInfo[] = [...this.links.values()].map((l) => ({ id: l.uid, name: l.name, connected: l.open, role: l.role, via: l.via, rtt: l.rtt }))
+    // quem caiu e ainda está no mapa esperando voltar aparece como "sem conexão" (com desde quando)
+    if (this.opts.isMaster) {
+      for (const id of this.roster.ghostIds()) {
+        if (id.startsWith('npc:') || id === this.opts.selfId || this.links.has(id) || id.includes(':')) continue
+        list.push({ id, name: this.roster.nameOf(id) ?? 'Jogador', connected: false, role: 'player', via: 'reserva', rtt: null, since: this.roster.ghostSince(id) })
+      }
+    }
+    return list
+  }
+
+  /** Jogador: o número da tentativa de entrar (0 = ligado ou ainda não tentou). */
+  get attempt(): number {
+    return this.link?.open ? 0 : this.joinAttempt
+  }
+
+  /** Mestre: quem está no mapa agora, inclusive quem caiu e ainda não sumiu (fantasma). */
+  get onMap(): { id: string; ghost: boolean }[] {
+    return this.roster.ids().map((id) => ({ id, ghost: this.roster.isGhost(id) }))
   }
 
   /** Jogador: por onde está ligado agora (null = não está). */
@@ -442,11 +429,29 @@ export class VortableNet {
     return this.link?.open ? this.link.rtt : null
   }
 
+  /** Jogador: o mestre avisou que saiu da página (recarregando ou fechando): a sala continua e ele volta. */
+  get masterGone(): boolean {
+    return this.masterLeft
+  }
+
+  /** Mestre: a sessão acabou (ele encerrou de propósito): esquece quem estava no mapa, as zonas mudadas e o que a sala guardava. */
+  endRoom() {
+    if (!this.opts.isMaster || this.disposed) return
+    this.roster.clear()
+    this.zoneSeq.clear()
+    this.lastQ.clear()
+    this.envs.clear()
+    this.restoredEpoch = null
+    this.dirty = false
+    this.stateDirty = false
+    try { this.opts.store?.clear?.() } catch { /* guardar é extra */ }
+  }
+
   /** O mestre está ao vivo? (jogador: liga/desliga a procura pela conexão) */
   setLive(live: boolean) {
     if (this.opts.isMaster || this.live === live) return
     this.live = live
-    if (live) this.startJoining()
+    if (live) { this.joinAttempt = 0; this.startJoining() }
     else {
       this.dropDoorWaits('lost')
       this.stopLink()
@@ -464,6 +469,16 @@ export class VortableNet {
         if (l.via === 'reserva') this.relayFlush(l)
       }
       if (this.live) this.signal({ kind: 'leave', from: this.opts.selfId, sid: this.sid })
+    } else if (!this.dormant) {
+      // o mestre sai da página (recarregando, fechando, trocando de tela): a sala continua. Guarda o que sabe e avisa os jogadores
+      // pra eles esperarem (sem pop-up de queda), em vez de acharem que a sessão acabou.
+      this.saveSnapshot()
+      const away = JSON.stringify({ sys: 'master-away' })
+      for (const l of this.links.values()) {
+        if (!l.open) continue
+        this.pipeSend(l, away)
+        if (l.via === 'reserva') this.relayFlush(l)
+      }
     }
     this.disposed = true
     this.off()
@@ -471,7 +486,6 @@ export class VortableNet {
     this.dropDoorWaits('lost')
     for (const l of this.links.values()) this.closeLink(l)
     this.links.clear()
-    this.known.clear()
     this.stopLink()
     vtResolve('link')
   }
@@ -492,6 +506,57 @@ export class VortableNet {
     } catch (err) {
       vtError('VT-MOTOR-008', { detail: `${String((msg as { t?: unknown }).t)}: ${errText(err)}` })
     }
+  }
+
+  // ── A sala guardada no navegador do mestre ─────────────
+
+  private restoreSnapshot() {
+    let snap: NetSnapshot | null = null
+    try { snap = this.opts.store?.load() ?? null } catch { snap = null }
+    if (!snap || typeof snap.epoch !== 'string' || Date.now() - snap.at > SNAPSHOT_MAX_AGE_MS) return
+    this.restoredEpoch = snap.epoch
+    // o que veio do armazenamento pode estar estragado: só entra o que tem a forma certa
+    const isObj = (v: unknown): v is Record<string, string> => typeof v === 'object' && v !== null && !Array.isArray(v)
+    for (const env of Array.isArray(snap.envs) ? snap.envs : []) {
+      if (typeof env === 'object' && env !== null) {
+        const key = String((env as { zone?: unknown }).zone ?? '*')
+        if (!this.envs.has(key)) this.envs.set(key, env)
+      }
+    }
+    // quem estava no mapa continua nele (fantasma) até voltar a se anunciar ou até acabar o prazo
+    this.roster.restore(isObj(snap.known) ? snap.known : {}, Date.now(), isObj(snap.states) ? snap.states : {})
+    for (const item of Array.isArray(snap.zoneSeq) ? snap.zoneSeq : []) {
+      if (Array.isArray(item) && typeof item[0] === 'string' && typeof item[1] === 'number') this.zoneSeq.set(item[0], item[1])
+    }
+  }
+
+  private saveSnapshot() {
+    const store = this.opts.store
+    if (!store || !this.opts.isMaster) return
+    this.lastSave = Date.now()
+    this.dirty = false
+    this.stateDirty = false
+    try {
+      store.save({
+        epoch: this.epochNow(),
+        envs: [...this.envs.values()],
+        known: this.roster.snapshotKnown(),
+        states: this.roster.snapshotStates(),
+        zoneSeq: [...this.zoneSeq],
+        seq: 0,
+        at: Date.now(),
+      })
+    } catch { /* guardar é extra */ }
+  }
+
+  /** O mestre já sabe a época DEFINITIVA da sala (o id da sessão, ou o guardado)? Sem a opção `epoch` (uso fora do site), sempre. */
+  private epochKnown(): boolean {
+    return !this.opts.epoch || !!this.opts.epoch() || !!this.restoredEpoch
+  }
+
+  /** A época da sala: a da sessão ao vivo; sem ela, a de antes de recarregar; sem nenhuma, a desta aba. */
+  private epochNow(): string {
+    return this.opts.epoch?.() || this.restoredEpoch || this.msid
   }
 
   // ── Envio por uma ligação ──────────────────────────────
@@ -612,12 +677,19 @@ export class VortableNet {
     if (this.disposed) return
     const now = Date.now()
     if (this.opts.isMaster) {
-      if (this.dormant) return
+      if (this.dormant) {
+        // a aba que mandava sumiu (o mestre a fechou): esta reassume, senão a sala ficaria sem mestre
+        if (now - this.otherBeaconAt > DORMANT_WAKE_MS) this.wake()
+        return
+      }
+      this.syncEpoch()
+      // descobriu a época da sessão: chama os jogadores que esperavam (eles entram na hora, sem esperar o próximo pedido)
+      if (!this.epochWasKnown && this.epochKnown()) { this.epochWasKnown = true; this.beacon() }
       for (const l of [...this.links.values()]) {
         if (l.open) {
           if (now - l.lastRx > PEER_SILENCE_MS) {
             vtError('VT-NET-007', { vars: { quem: l.name }, detail: `${Math.round((now - l.lastRx) / 1000)} s sem resposta (${l.via})`, data: { rtt: l.rtt } })
-            this.closePeer(l.uid, true)
+            this.closePeer(l.uid, 'lost')
             continue
           }
           if (now - l.lastPing >= PING_MS) {
@@ -632,16 +704,21 @@ export class VortableNet {
           }
           if (now - l.createdAt > MASTER_NEGOTIATE_MS) {
             vtError('VT-NET-005', { vars: { quem: l.name }, detail: `mestre esperando ${l.name} (${l.via})` })
-            this.closePeer(l.uid, false)
+            this.closePeer(l.uid, 'silent')
           }
         }
       }
+      // fantasmas: quem caiu (ou estava no mapa antes de o mestre recarregar) some depois do prazo, se não voltar
+      for (const id of this.roster.expired(now, this.opts.ghostMs ?? GHOST_MS)) this.removeFromMap(id, true, true)
+      this.roster.tidy(now)
       if (now - this.lastRoster >= ROSTER_MS) {
         this.lastRoster = now
-        const roster = JSON.stringify({ sys: 'roster', ids: [...this.known.keys()] })
+        const roster = JSON.stringify({ sys: 'roster', ids: this.roster.ids() })
         for (const l of this.links.values()) if (l.open) this.pipeSend(l, roster)
       }
-      if (now - this.lastBeacon >= BEACON_MS) this.beacon()
+      const beaconEvery = now - this.startedAt < BEACON_FAST_FOR_MS ? BEACON_FAST_MS : BEACON_MS
+      if (now - this.lastBeacon >= beaconEvery) this.beacon()
+      if ((this.dirty && now - this.lastSave >= SAVE_EVERY_MS) || (this.stateDirty && now - this.lastSave >= SAVE_STATES_EVERY_MS)) this.saveSnapshot()
       return
     }
 
@@ -664,6 +741,16 @@ export class VortableNet {
     if (!this.link && this.canJoin() && now >= this.nextJoinAt) this.sendJoin()
   }
 
+  /** O mestre sabe a época da sala (a sessão ao vivo): se é outra que a guardada, o que veio da sala antiga não vale. */
+  private syncEpoch() {
+    const live = this.opts.epoch?.() ?? null
+    if (!live || !this.restoredEpoch || live === this.restoredEpoch) return
+    this.roster.dropGhosts()
+    this.zoneSeq.clear()
+    this.restoredEpoch = null
+    this.dirty = true
+  }
+
   private beacon() {
     this.lastBeacon = Date.now()
     this.signal({ kind: 'master', msid: this.msid, at: this.startedAt })
@@ -683,7 +770,15 @@ export class VortableNet {
         if (l && l.sid === p.sid && l.nid === p.nid) void this.addIce(l, p.candidate)
       } else if (p.kind === 'leave') {
         const l = this.links.get(p.from)
-        if (l && l.sid === p.sid) this.closePeer(p.from, true)
+        if (l && l.sid === p.sid) this.closePeer(p.from, 'left')
+      }
+      return
+    }
+    if (p.kind === 'master') {
+      // o mestre (re)apareceu e eu estou sem ligação: entra já, sem esperar o próximo pedido
+      if (this.live && !this.link?.open && this.canJoin()) {
+        this.joinAttempt = 0
+        this.nextJoinAt = Math.min(this.nextJoinAt || Infinity, Date.now() + 100 + Math.random() * 500)
       }
       return
     }
@@ -705,6 +800,11 @@ export class VortableNet {
       if (!p.sid || p.sid === this.sid) this.versionMismatch('O mestre')
     } else if (p.kind === 'replaced') {
       if (p.sid === this.sid) this.setReplaced()
+    } else if (p.kind === 'full') {
+      if (p.sid === this.sid && !this.link?.open) {
+        this.nextJoinAt = Date.now() + 15_000 + Math.random() * 5000
+        vtError('VT-SALA-012', { key: 'cheia' })
+      }
     }
   }
 
@@ -722,21 +822,41 @@ export class VortableNet {
 
   /** Outra aba de mestre desta campanha: a mais nova comanda; esta para. */
   private onBeacon(p: Signal) {
-    if (!p.msid || p.msid === this.msid || this.dormant) return
+    if (!p.msid || p.msid === this.msid) return
     const theirs = p.at ?? 0
+    // "outra aba de mestre" com a hora de abertura no futuro: lixo ou forjado (o canal da Mesa é de todos os membros)
+    if (theirs > Date.now() + CLOCK_SKEW_MS) return
     const newer = theirs > this.startedAt || (theirs === this.startedAt && p.msid > this.msid)
+    if (this.dormant) {
+      if (newer) this.otherBeaconAt = Date.now()
+      return
+    }
     if (newer) {
       this.dormant = true
+      this.otherBeaconAt = Date.now()
       for (const l of this.links.values()) this.closeLink(l)
       this.links.clear()
+      // quem manda agora é a outra aba: esta esquece a sala (se voltar a mandar, os jogadores se anunciam de novo)
+      this.roster.clear()
+      this.lastQ.clear()
       this.issue = 'dormant'
-      vtError('VT-SALA-008', { detail: `outra aba de mestre: ${p.msid}` })
+      vtError('VT-SALA-008', { key: 'mestre-aba', detail: `outra aba de mestre: ${p.msid}` })
       this.onChange?.()
     } else if (Date.now() - this.lastBeaconReply > 5000) {
       // a outra é a mais velha: conto que eu existo, pra ela parar
       this.lastBeaconReply = Date.now()
       this.beacon()
     }
+  }
+
+  /** A aba que mandava no lugar desta sumiu: volta a comandar. */
+  private wake() {
+    this.dormant = false
+    this.issue = null
+    this.otherBeaconAt = 0
+    vtResolve('mestre-aba')
+    this.beacon()
+    this.onChange?.()
   }
 
   private warnVersion(uid: string, name: string) {
@@ -756,8 +876,16 @@ export class VortableNet {
     }
     const sid = p.sid
     const at = p.at ?? 0
+    // pedido com "vez" no futuro (assumiria a vaga de outra aba): lixo ou forjado
+    if (at > Date.now() + CLOCK_SKEW_MS) return
+    // época provisória: espera descobrir o id da sessão (os jogadores repetem o pedido e são chamados quando ele aparece)
+    if (!this.epochKnown() && Date.now() - this.startedAt < EPOCH_WAIT_MS) return
     const relay = p.via === 'relay'
     const ex = this.links.get(uid)
+    if (!ex && this.links.size >= (this.opts.maxPeers ?? MAX_PEERS)) {
+      this.signal({ kind: 'full', to: uid, sid })
+      return
+    }
     if (ex) {
       if (ex.sid !== sid) {
         if (at < ex.at) {
@@ -775,12 +903,7 @@ export class VortableNet {
         }
         this.links.delete(uid)
         this.onDoorGone?.(uid, '')
-        if (this.known.has(uid)) {
-          this.known.delete(uid)
-          const bye = { t: 'bye', id: uid }
-          this.safeSink(bye)
-          this.send(bye)
-        }
+        this.removeFromMap(uid, false, true)
         window.setTimeout(() => this.closeLink(ex), 500)
       } else if (relay && ex.via === 'reserva' && ex.nid === p.nid) {
         return // a reserva já está abrindo (o "open" é repetido no tique)
@@ -788,7 +911,7 @@ export class VortableNet {
         return // a oferta acabou de sair: espera a resposta
       } else {
         // a mesma aba perdeu a ligação (ou trocou pra reserva): recomeça sem tirar o boneco do mapa
-        this.closePeer(uid, false)
+        this.closePeer(uid, 'silent')
       }
     }
     if (relay) this.openRelay(uid, sid, p.nid || newId(), at, name)
@@ -816,7 +939,7 @@ export class VortableNet {
     dc.onopen = () => { if (mine()) this.peerOpened(l) }
     dc.onmessage = (e) => { if (mine()) this.fromPeer(l, String(e.data)) }
     fast.onmessage = (e) => { if (mine()) this.fromPeer(l, String(e.data)) }
-    dc.onclose = () => { if (mine()) this.closePeer(uid, true) }
+    dc.onclose = () => { if (mine()) this.closePeer(uid, 'lost') }
     pc.onicecandidate = (e) => {
       if (e.candidate && mine()) this.signal({ kind: 'ice', to: uid, sid, nid: l.nid, candidate: e.candidate.toJSON() })
     }
@@ -824,10 +947,10 @@ export class VortableNet {
       if (!mine()) return
       window.clearTimeout(l.dropTimer)
       const state = pc.connectionState
-      if (state === 'failed' || state === 'closed') this.closePeer(uid, true)
+      if (state === 'failed' || state === 'closed') this.closePeer(uid, 'lost')
       else if (state === 'disconnected') {
         l.dropTimer = window.setTimeout(() => {
-          if (mine() && pc.connectionState === 'disconnected') this.closePeer(uid, true)
+          if (mine() && pc.connectionState === 'disconnected') this.closePeer(uid, 'lost')
         }, DROP_GRACE_MS)
       }
       this.onChange?.()
@@ -840,7 +963,7 @@ export class VortableNet {
       this.onChange?.()
     } catch (err) {
       vtError('VT-NET-010', { vars: { quem: name, detalhe: errText(err) } })
-      if (mine()) this.closePeer(uid, false)
+      if (mine()) this.closePeer(uid, 'silent')
     }
   }
 
@@ -853,7 +976,7 @@ export class VortableNet {
       await this.flushIce(l)
     } catch (err) {
       vtError('VT-NET-010', { vars: { quem: l.name, detalhe: `resposta: ${errText(err)}` } })
-      if (this.links.get(p.from!) === l) this.closePeer(l.uid, false)
+      if (this.links.get(p.from!) === l) this.closePeer(l.uid, 'silent')
     }
   }
 
@@ -895,19 +1018,26 @@ export class VortableNet {
     if (l.open || l.closed) return
     l.open = true
     l.lastRx = Date.now()
-    this.pipeSend(l, JSON.stringify({ sys: 'zones', epoch: this.msid, list: [...this.zoneSeq] }))
+    // voltou antes de o prazo acabar: continua no mapa, no mesmo lugar
+    this.roster.revive(l.uid)
+    this.pipeSend(l, JSON.stringify({ sys: 'zones', epoch: this.epochNow(), prov: !this.epochKnown() || undefined, list: [...this.zoneSeq] }))
     this.replayTo(l)
     this.onChange?.()
   }
 
+  /** O retrato completo da sala pra quem entra (ou pergunta "quem está aí?"): ambiente, todos os bonecos, onde cada um está e a lista. */
   private replayTo(l: Link) {
     l.lastReplay = Date.now()
     for (const env of this.envs.values()) this.pipeSend(l, JSON.stringify(env))
-    for (const [kid, data] of this.known) if (kid !== l.uid) this.pipeSend(l, data)
-    this.pipeSend(l, JSON.stringify({ sys: 'roster', ids: [...this.known.keys()] }))
+    for (const [kid, data] of this.roster.entries()) if (kid !== l.uid) this.pipeSend(l, data)
+    for (const kid of this.roster.ids()) {
+      const s = kid !== l.uid ? this.roster.stateOf(kid) : undefined
+      if (s) this.pipeSend(l, s.data)
+    }
+    this.pipeSend(l, JSON.stringify({ sys: 'roster', ids: this.roster.ids() }))
   }
 
-  /** Chegou uma mensagem de um jogador: o jogo do mestre vê, e os outros jogadores recebem. */
+  /** Chegou uma mensagem de um jogador: o mestre confere o que ele pode mandar; o jogo do mestre vê, e os outros jogadores recebem. */
   private fromPeer(l: Link, data: string) {
     l.lastRx = Date.now()
     let msg: unknown
@@ -917,22 +1047,115 @@ export class VortableNet {
     }
     if (typeof msg !== 'object' || msg === null) return
     if ('sys' in msg) { this.peerSys(l, msg as Record<string, unknown>); return }
-    const m = msg as { t?: unknown; id?: unknown }
+    const raw = msg as Record<string, unknown>
     // jogo recém-montado perguntando quem está aí: recebe o que o mestre já sabe, só ele
-    if (m.t === 'who') {
+    if (raw.t === 'who') {
       if (Date.now() - l.lastReplay >= REPLAY_MIN_MS) this.replayTo(l)
       return
     }
-    if (m.t === 'state') {
-      // posição de quem ainda não se anunciou: espera o "hello" (que vem pelo canal confiável)
-      if (typeof m.id !== 'string' || !this.known.has(m.id)) return
-      this.safeSink(msg)
-      for (const o of this.links.values()) if (o !== l && o.open) this.pipeSendFast(o, data, m.id)
-      return
+    const now = Date.now()
+    const v = vetPlayerMessage(l.uid, raw, data, this.roster, now, this.persistingNpc())
+    if (!v.ok) { this.warnDenied(l, v.why); return }
+    const out = v.msg
+    const id = typeof out.id === 'string' ? out.id : ''
+    switch (out.t) {
+      case 'state': {
+        // posição de quem ainda não se anunciou: espera o "hello" (que vem pelo canal confiável)
+        if (!this.roster.has(id)) return
+        if (isStaleSeq(out.q, this.lastQ.get(id))) return
+        if (typeof out.q === 'number') this.lastQ.set(id, out.q)
+        if (typeof out.zone === 'string' && typeof out.x === 'number' && typeof out.y === 'number') {
+          this.roster.setState(id, { zone: out.zone, x: out.x, y: out.y, dir: typeof out.dir === 'string' ? out.dir : 'down' }, v.data)
+          this.stateDirty = true
+        }
+        this.safeSink(out)
+        for (const o of this.links.values()) if (o !== l && o.open) this.pipeSendFast(o, v.data, id)
+        return
+      }
+      case 'hello':
+        this.roster.setHello(id, v.data)
+        this.dirty = true
+        if (v.denied) this.denyMount(l.uid, v.denied.npc)
+        for (const g of v.yielded ?? []) this.stripMount(g)
+        break
+      case 'bye': {
+        const rel = this.roster.remove(id, now)
+        this.lastQ.delete(id)
+        this.dirty = true
+        if (rel) this.emitRelease(rel, l.name)
+        break
+      }
+      case 'npcmove':
+        this.persistMove(out)
+        break
     }
-    this.remember(msg, data)
+    this.safeSink(out)
+    for (const o of this.links.values()) if (o !== l && o.open) this.pipeSend(o, v.data)
+  }
+
+  /** Mensagem que o jogador não podia mandar: descartada (um aviso por jogador por minuto no registro do mestre). */
+  private warnDenied(l: Link, why: string) {
+    const now = Date.now()
+    if (now - (this.denyWarned.get(l.uid) ?? 0) < DENY_WARN_MS) return
+    this.denyWarned.set(l.uid, now)
+    vtError('VT-SYNC-007', { vars: { quem: l.name }, detail: why })
+  }
+
+  /** Quem chegou depois numa montaria que já tem dono: desce (o mestre o leva ao ponto onde está) e recebe o aviso. */
+  private denyMount(uid: string, npc: string) {
+    const s = this.roster.stateOf(uid)
+    if (s) this.sendTo(uid, { t: 'teleport', zone: s.zone, x: s.x, y: s.y })
+    this.sendTo(uid, { sys: 'notice', code: 'VT-MONT-001' })
+    vtError('VT-MONT-003', { vars: { quem: this.links.get(uid)?.name ?? uid }, detail: `animal ${npc}`, popup: false })
+  }
+
+  /** Um NPC do mestre tomou a montaria de um jogador: o hello do jogador segue sem ela, e ele desce. */
+  private revoke(uid: string, npc: string) {
+    this.stripMount(uid)
+    this.denyMount(uid, npc)
+  }
+
+  /** Refaz o "hello" de um boneco sem a montaria (pra todos, e na lista de quem entra depois). */
+  private stripMount(uid: string) {
+    const raw = this.roster.helloOf(uid)
+    if (raw) {
+      try {
+        const { mount: _drop, ...rest } = JSON.parse(raw) as Record<string, unknown>
+        void _drop
+        const data = JSON.stringify(rest)
+        this.roster.rewriteHello(uid, data)
+        this.safeSink(rest)
+        for (const o of this.links.values()) if (o.open && o.uid !== uid) this.pipeSend(o, data)
+      } catch { /* hello ilegível: fica como está */ }
+    }
+  }
+
+  /** Um animal que o cavaleiro deixou (saiu, caiu de vez) fica onde ele estava, pra todos e na zona. */
+  private emitRelease(rel: Release, who: string) {
+    this.emitMove(rel.zone, rel.npc, rel.x, rel.y, rel.dir)
+    vtError('VT-MONT-002', { vars: { quem: who }, detail: `animal ${rel.npc} em ${rel.zone}`, popup: false })
+  }
+
+  private emitMove(zone: string, id: string, x: number, y: number, dir: string) {
+    const msg: NpcMoveMsg = { t: 'npcmove', zone, id, x: Math.round(x), y: Math.round(y), dir, ...(this.persistingNpc() ? { saved: true } : {}) }
+    const zs = this.nextZoneSeq()
+    this.zoneSeq.set(zone, zs)
+    this.dirty = true
+    const data = JSON.stringify({ ...msg, zs })
     this.safeSink(msg)
-    for (const o of this.links.values()) if (o !== l && o.open) this.pipeSend(o, data)
+    for (const o of this.links.values()) if (o.open) this.pipeSend(o, data)
+    this.persistMove(msg)
+  }
+
+  /** Este mestre grava o ponto dos animais (gancho ligado e com mundo ativo)? */
+  private persistingNpc(): boolean {
+    return !!this.opts.persistNpcMove && (this.opts.canPersistNpc?.() ?? true)
+  }
+
+  private persistMove(msg: Record<string, unknown> | NpcMoveMsg) {
+    const persist = this.opts.persistNpcMove
+    if (!persist || !this.persistingNpc()) return
+    try { persist(msg as unknown as NpcMoveMsg) } catch (err) { vtError('VT-BANCO-010', { detail: errText(err) }) }
   }
 
   private peerSys(l: Link, sys: Record<string, unknown>) {
@@ -959,25 +1182,46 @@ export class VortableNet {
         }
         break
       case 'leave':
-        this.closePeer(l.uid, true)
+        this.closePeer(l.uid, 'left')
         break
     }
   }
 
-  private closePeer(uid: string, announce: boolean) {
+  /**
+   * Fecha a ligação com um jogador. 'silent' = só a ligação (recomeçando; o boneco fica); 'lost' = caiu (o boneco vira fantasma e some
+   * se não voltar no prazo); 'left' = saiu de propósito (o boneco some na hora).
+   */
+  private closePeer(uid: string, mode: CloseMode) {
     const l = this.links.get(uid)
     if (!l) return
     this.links.delete(uid)
     this.closeLink(l)
     this.onDoorGone?.(uid, '')
-    if (announce && this.known.has(uid)) {
-      // quem saiu some do mundo de todo mundo
-      this.known.delete(uid)
-      const bye = { t: 'bye', id: uid }
-      this.safeSink(bye)
-      this.send(bye)
-    }
+    if (mode === 'left') this.removeFromMap(uid, false, true)
+    else if (mode === 'lost') this.roster.markLost(uid, Math.min(Date.now(), l.lastRx))
     this.onChange?.()
+  }
+
+  /**
+   * Tira um boneco do mapa de todos. Se ele estava montado, o animal fica onde ele estava; se era um NPC do mestre que sumiu sem
+   * ele largar (o mestre recarregou), o NPC fica onde estava.
+   */
+  private removeFromMap(id: string, expired: boolean, announce: boolean) {
+    const now = Date.now()
+    const had = this.roster.has(id)
+    const st = this.roster.stateOf(id)
+    const who = this.links.get(id)?.name ?? (id.startsWith('npc:') ? 'um NPC' : id)
+    const rel = this.roster.remove(id, now)
+    this.lastQ.delete(id)
+    this.dirty = true
+    if (rel) this.emitRelease(rel, who)
+    if (expired && st && id.startsWith('npc:')) this.emitMove(st.zone, id.slice(4), st.x, st.y, st.dir)
+    if (announce && had) {
+      const bye = { t: 'bye', id }
+      this.safeSink(bye)
+      const data = JSON.stringify(bye)
+      for (const o of this.links.values()) if (o.open) this.pipeSend(o, data)
+    }
   }
 
   // ── Jogador ────────────────────────────────────────────
@@ -988,12 +1232,17 @@ export class VortableNet {
 
   private startJoining() {
     if (!this.canJoin()) return
+    // ligação já aberta (ou abrindo): não há o que pedir, e o status não pode voltar pra "conectando"
+    if (this.link) return
     this.setStatus('connecting')
-    if (!this.link) this.sendJoin()
+    this.sendJoin()
   }
 
   private sendJoin() {
-    this.nextJoinAt = Date.now() + JOIN_EVERY_MS + Math.random() * 1500
+    // cada pedido seguido sem resposta espera um pouco mais (com sorteio, pra ninguém pedir junto)
+    const wait = JOIN_WAITS_MS[Math.min(this.joinAttempt, JOIN_WAITS_MS.length - 1)]
+    this.joinAttempt++
+    this.nextJoinAt = Date.now() + wait * (1 + Math.random() * 0.4)
     const relay = !!this.opts.relay && (this.forceRelay || this.rtcFails >= RELAY_AFTER_FAILS)
     if (relay && !this.link) this.link = this.playerRelay()
     this.signal({
@@ -1066,7 +1315,7 @@ export class VortableNet {
       const state = pc.connectionState
       if (state === 'failed') {
         if (l.open) this.lost('a ligação direta falhou')
-        else this.failNegotiation('a rede bloqueou a ligação direta', true)
+        else this.failNegotiation('a rede bloqueou a ligação direta')
       } else if (state === 'disconnected') {
         l.dropTimer = window.setTimeout(() => {
           if (mine() && pc.connectionState === 'disconnected') this.lost('ligação instável por 6 s')
@@ -1092,10 +1341,13 @@ export class VortableNet {
     l.lastRx = Date.now()
     const again = this.everOnline
     this.everOnline = true
+    this.joinAttempt = 0
+    this.masterLeft = false
     if (l.via === 'direto') this.rtcFails = 0
     this.pipeSend(l, JSON.stringify({ sys: 'role', role: this.role }))
     this.setStatus('online')
     vtResolve('link')
+    vtResolve('cheia')
     if (again && this.lostAt && Date.now() - this.lostAt > 3000) vtError('VT-SYNC-001')
     this.lostAt = 0
     if (l.via === 'reserva' && !this.relayWarned) {
@@ -1107,14 +1359,20 @@ export class VortableNet {
   }
 
   /** A ligação não abriu: conta a falha (duas da direta = reserva) e pede de novo. */
-  private failNegotiation(reason: string, iceFailed = false) {
+  private failNegotiation(reason: string) {
     const l = this.link
     if (!l) return
-    if (l.via === 'direto' && (iceFailed || l.iceChecked)) this.rtcFails++
+    // uma ligação direta que não abriu (travou antes do ICE, ou o ICE falhou) conta como falha: duas seguidas mandam pela reserva
+    if (l.via === 'direto') this.rtcFails++
     vtError('VT-NET-005', { detail: `${reason} (${l.via}; falhas da direta: ${this.rtcFails})` })
     this.stopLink(false)
     this.nextJoinAt = Date.now() + 500 + Math.random() * 1000
     if (this.canJoin()) this.setStatus('connecting')
+  }
+
+  /** O mestre está fora da página (avisou, ou a sala já sabe): uma queda não é motivo pra pop-up. */
+  private masterQuiet(): boolean {
+    return this.masterLeft || !!this.opts.masterAway?.()
   }
 
   /** A ligação com o mestre caiu: avisa e tenta voltar (os bonecos ficam; a lista do mestre corrige quem saiu). */
@@ -1127,8 +1385,11 @@ export class VortableNet {
     if (!this.canJoin()) { this.setStatus('off'); return }
     if (wasOpen) {
       this.lostAt = Date.now()
-      vtError(!navigator.onLine ? 'VT-NET-001' : via === 'reserva' ? 'VT-NET-009' : 'VT-NET-002', { key: 'link', detail: reason, data: { rtt: l?.rtt ?? null } })
+      vtError(!navigator.onLine ? 'VT-NET-001' : via === 'reserva' ? 'VT-NET-009' : 'VT-NET-002', {
+        key: 'link', detail: reason, data: { rtt: l?.rtt ?? null }, ...(this.masterQuiet() ? { popup: false, record: false } : {}),
+      })
     }
+    this.joinAttempt = 0
     this.setStatus('connecting')
     this.nextJoinAt = Date.now() + 300 + Math.random() * 900
   }
@@ -1170,11 +1431,16 @@ export class VortableNet {
     if (typeof msg !== 'object' || msg === null) return
     if ('sys' in msg) { this.masterSys(l, msg as Record<string, unknown>); return }
     if (!l.open) return
-    const m = msg as { t?: unknown; id?: unknown; zone?: unknown; from?: unknown; zs?: unknown }
+    const m = msg as { t?: unknown; id?: unknown; zone?: unknown; from?: unknown; zs?: unknown; q?: unknown }
     if (m.t === 'hello' && typeof m.id === 'string') this.cache.set(m.id, data)
-    else if (m.t === 'bye' && typeof m.id === 'string') this.cache.delete(m.id)
+    else if (m.t === 'bye' && typeof m.id === 'string') { this.cache.delete(m.id); this.lastQ.delete(m.id) }
     else if (m.t === 'env') this.envCache.set(String(m.zone ?? '*'), data)
-    else if (m.t === 'state' && (typeof m.id !== 'string' || !this.cache.has(m.id))) return // sem "hello" ainda (ou já saiu)
+    else if (m.t === 'state') {
+      // sem "hello" ainda (ou já saiu), ou pacote atrasado (a posição mais nova já chegou)
+      if (typeof m.id !== 'string' || !this.cache.has(m.id)) return
+      if (isStaleSeq(m.q, this.lastQ.get(m.id))) return
+      if (typeof m.q === 'number') this.lastQ.set(m.id, m.q)
+    }
     if ((m.t === 'zone' || m.t === 'npcmove') && typeof m.zs === 'number') {
       for (const z of [m.t === 'zone' ? m.id : m.zone, m.from]) if (typeof z === 'string' && z) this.zoneSeen.set(z, m.zs)
     }
@@ -1211,6 +1477,14 @@ export class VortableNet {
       case 'replaced':
         this.setReplaced()
         break
+      case 'master-away':
+        // o mestre saiu da página (recarregando): a sala continua. Espera ele voltar sem alarme, já procurando a ligação de novo
+        this.masterLeft = true
+        this.lost('o mestre saiu da página')
+        break
+      case 'notice':
+        if (typeof sys.code === 'string' && NOTICE_CODES.has(sys.code)) vtError(sys.code as 'VT-MONT-001')
+        break
       case 'cmd':
         if (sys.cmd === 'spectate' || sys.cmd === 'play') this.onCommand?.(sys.cmd)
         break
@@ -1232,10 +1506,20 @@ export class VortableNet {
         }
         break
       case 'roster':
-        if (Array.isArray(sys.ids)) this.prune(new Set(sys.ids.filter((x): x is string => typeof x === 'string')))
+        if (Array.isArray(sys.ids)) {
+          const ids = new Set(sys.ids.filter((x): x is string => typeof x === 'string'))
+          this.prune(ids)
+          this.reannounce(l, ids)
+          // a lista tem gente que eu não conheço (um "hello" se perdeu no caminho): pede o retrato da sala de novo
+          const now = Date.now()
+          if (now - this.lastWhoForward >= WHO_FORWARD_MS && [...ids].some((id) => id !== this.opts.selfId && !this.cache.has(id))) {
+            this.lastWhoForward = now
+            this.pipeSend(l, JSON.stringify({ t: 'who' }))
+          }
+        }
         break
       case 'zones':
-        if (typeof sys.epoch === 'string' && Array.isArray(sys.list)) this.syncZones(sys.epoch, sys.list)
+        if (typeof sys.epoch === 'string' && Array.isArray(sys.list)) this.syncZones(sys.epoch, sys.list, sys.prov === true)
         break
     }
   }
@@ -1249,12 +1533,23 @@ export class VortableNet {
     }
   }
 
+  /** A lista do mestre veio sem um boneco meu (o "hello" se perdeu, ou o mestre o tirou por engano): reanuncia com o que o jogo mandou por último. */
+  private reannounce(l: Link, ids: Set<string>) {
+    const now = Date.now()
+    for (const [id, h] of this.sentHello) {
+      if (ids.has(id) || now - h.at < 4000) continue
+      h.at = now
+      this.pipeSend(l, h.data)
+    }
+  }
+
   /** O mestre mandou quem está no mapa: quem não está mais (saiu enquanto eu estava fora) sai daqui também. */
   private prune(ids: Set<string>) {
     let n = 0
     for (const id of [...this.cache.keys()]) {
       if (ids.has(id) || id === this.opts.selfId) continue
       this.cache.delete(id)
+      this.lastQ.delete(id)
       this.safeSink({ t: 'bye', id })
       n++
     }
@@ -1262,10 +1557,14 @@ export class VortableNet {
   }
 
   /** Zonas salvas (ou com NPC movido) enquanto eu estava fora: o jogo recarrega a que está aberta. */
-  private syncZones(epoch: string, list: unknown[]) {
+  private syncZones(epoch: string, list: unknown[], prov = false) {
     const first = this.zoneEpoch === null
-    const newMaster = !first && epoch !== this.zoneEpoch
-    if (epoch !== this.zoneEpoch) { this.zoneSeen.clear(); this.zoneEpoch = epoch }
+    // a época só muda quando a sala é outra (o mestre fechou a sessão e abriu de novo): o mestre recarregar a página NÃO muda.
+    // Provisória (o mestre ainda não sabia o id da sessão) virando a definitiva também NÃO é sala nova.
+    const wasProv = this.zoneProv
+    const newRoom = !first && epoch !== this.zoneEpoch && !wasProv
+    if (epoch !== this.zoneEpoch) { if (!wasProv) this.zoneSeen.clear(); this.zoneEpoch = epoch }
+    this.zoneProv = prov
     const changed = new Set<string>()
     for (const item of list) {
       if (!Array.isArray(item) || typeof item[0] !== 'string' || typeof item[1] !== 'number') continue
@@ -1275,9 +1574,9 @@ export class VortableNet {
         if (!first) changed.add(id)
       }
     }
-    // o mestre recarregou a página: não dá pra saber o que mudou antes, então a zona aberta recarrega
+    // sala nova: não dá pra saber o que mudou antes, então a zona aberta recarrega
     const here = this.opts.currentZone?.() ?? null
-    if (newMaster && here) changed.add(here)
+    if (newRoom && here) changed.add(here)
     for (const id of changed) this.safeSink({ t: 'zone', id })
     if (here && changed.has(here)) vtError('VT-SYNC-005', { detail: here })
   }

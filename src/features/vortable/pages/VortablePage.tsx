@@ -16,10 +16,13 @@ import { WorldsPanel } from '../worlds/WorldsPanel'
 import { fullscreenSupported, enterFullscreen, leaveFullscreen, useIsFullscreen } from '../fullscreen'
 import { closePip } from '../pip/pipStore'
 import { RotateHint } from '../components/RotateHint'
+import { NetBadge } from '../components/NetBadge'
+import { StageNotice } from '../components/StageNotice'
 import '../components/VortablePage.css'
 import { VtErrorPopups } from '../errors/VtErrorPopups'
 import { VtErrorsButton } from '../errors/VtErrorsButton'
 import { Loader } from '../../../shared/components/Loader'
+import { ask } from '../../../shared/components/dialogs'
 
 /**
  * O Vortable ocupando o navegador todo (fora do layout do site), com os
@@ -92,36 +95,43 @@ function VortablePageContent() {
   return (
     <div className={`vortable-page${toolsOpen ? ' vortable-page--tools-open' : ''}`}>
       <header className="vortable-page__bar">
-        <button type="button" className="btn btn-ghost vortable-page__exit" onClick={exit}>← Sair</button>
+        <button
+          type="button"
+          className="btn btn-ghost vortable-page__exit"
+          onClick={exit}
+          title={campaign?.role === 'master' ? 'Sai desta tela. A sessão continua aberta para os jogadores' : 'Volta à Mesa'}
+        >← Sair</button>
         <span className="vortable-page__title">{campaign?.name ?? 'Vortable'}</span>
         {campaign?.role === 'master' && (
           <button type="button" className={`btn btn-ghost vortable-page__worlds${showWorlds ? ' vortable-page__worlds--on' : ''}`} onClick={() => setShowWorlds((v) => !v)}>
             Mundos{(editing ?? active) && <small> · {(editing ?? active)!.name}</small>}
           </button>
         )}
+        {campaign?.role === 'master' && <span className="vortable-page__sep" aria-hidden="true" />}
         {campaign?.role === 'master' && (
           <button
             type="button"
             className={`btn ${mesa.live ? 'btn-danger' : 'btn-primary'} vortable-page__live`}
-            onClick={() => mesa.setLive(!mesa.live)}
-            title={mesa.live ? 'Os jogadores já podem entrar' : 'Libera o botão de entrar dos jogadores e avisa todos'}
+            onClick={() => {
+              if (!mesa.live) { mesa.setLive(true); return }
+              // a sala só fecha por decisão do mestre: confirma antes de tirar todo mundo do mapa
+              ask({ title: 'Encerrar a sessão?', message: 'Isso fecha a sala para todos: os jogadores saem do mapa na hora. Se for só um intervalo, use "← Sair": a sessão continua aberta e você volta quando quiser.', tone: 'danger', confirmLabel: 'Encerrar' }, () => mesa.setLive(false))
+            }}
+            title={mesa.live ? 'Fecha a sala para todos: os jogadores saem do mapa. Para só sair da tela, use "← Sair"' : 'Libera o botão de entrar dos jogadores e avisa todos'}
           >
             {mesa.live ? 'Encerrar' : 'Iniciar'}<span className="vortable-page__live-more"> sessão</span>
           </button>
         )}
         {campaign && (
-          <span
-            className={`vortable-page__net vortable-page__net--${campaign.role === 'master' ? (vnet.peers.some((p) => p.connected) ? 'online' : 'off') : vnet.status}`}
-            title={campaign.role === 'master'
-              ? vnet.peers.filter((p) => p.connected).map((p) => `${p.name}: ${p.via === 'reserva' ? 'reserva' : 'direto'}${p.rtt != null ? ` · ${p.rtt} ms` : ''}`).join('\n') || 'Ninguém conectado'
-              : vnet.transport === 'reserva' ? 'Pela conexão reserva (a sua rede não deixou a ligação direta)' : undefined}
-          >
-            {campaign.role === 'master'
-              ? `${vnet.peers.filter((p) => p.connected).length} online`
-              : vnet.status === 'online'
-                ? `Conectado${vnet.transport === 'reserva' ? ' (reserva)' : ''}${vnet.rtt != null ? ` · ${vnet.rtt} ms` : ''}`
-                : vnet.status === 'connecting' ? (mesa.masterAway ? 'Mestre sem conexão…' : 'Conectando…') : 'Sozinho'}
-          </span>
+          <NetBadge
+            role={campaign.role === 'master' ? 'master' : 'player'}
+            status={vnet.status}
+            transport={vnet.transport}
+            rtt={vnet.rtt}
+            masterAway={mesa.masterAway}
+            attempt={vnet.net?.attempt}
+            peers={vnet.peers.map((p) => ({ id: p.id, name: p.name, online: p.connected, via: p.via, rtt: p.rtt, spectator: p.role === 'spectator', since: p.since }))}
+          />
         )}
         {campaign?.role === 'master' && user && <VtErrorsButton campaignId={campaign.id} userId={user.id} />}
         {fullscreenSupported() && (
@@ -151,13 +161,24 @@ function VortablePageContent() {
         )}
         {campaign && user && campaign.role === 'player' && (mesa.live
           ? <PlayerStage campaign={campaign} userId={user.id} />
-          : (
-            <div className="vortable-page__wait" role="status">
-              <Loader />
-              <p>Aguardando o mestre liberar o Vortable…</p>
-              <button type="button" className="btn btn-ghost" onClick={exit}>Voltar à Mesa</button>
-            </div>
-          ))}
+          : mesa.stage.closed
+            ? (
+              <StageNotice
+                tone="info" title="O mestre encerrou a sessão" code="VT-SALA-013"
+                actions={<button type="button" className="btn btn-primary" onClick={exit}>Voltar à Mesa</button>}
+              >
+                Obrigado por jogar. Quando ele iniciar a próxima sessão, o botão de entrar volta a aparecer e você pode voltar ao mapa.
+              </StageNotice>
+            )
+            : (
+              <StageNotice
+                tone="wait" title="Aguardando o mestre liberar o Vortable"
+                actions={<button type="button" className="btn btn-ghost" onClick={exit}>Voltar à Mesa</button>}
+                hint="Você entra sozinho assim que a sessão começar."
+              >
+                A sessão ainda não foi iniciada.
+              </StageNotice>
+            ))}
       </main>
       {campaign && <RotateHint />}
       <VtErrorPopups />

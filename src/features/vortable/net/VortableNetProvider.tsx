@@ -1,16 +1,18 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useAuth } from '../../auth/AuthProvider'
 import { useCurrentCampaign } from '../../campaigns/CurrentCampaignContext'
 import { useMesaStream } from '../../mesa/MesaStreamProvider'
 import { getCharacterFaces } from '../../chat/services/chatService'
 import { visibleInterval } from '../../../shared/lib/visibleInterval'
-import { VortableNet, type DoorRequest, type NetCommand, type NetIssue, type NetPeerInfo, type NetStatus, type NetTransport, type Signaling } from './VortableNet'
+import { VortableNet, type DoorRequest, type NetCommand, type NetIssue, type NetPeerInfo, type NetSnapshot, type NetStatus, type NetStore, type NetTransport, type Signaling } from './VortableNet'
 import { createRelayFactory } from './relay'
 import { DoorPrompt } from '../components/DoorPrompt'
 import { getResume, patchResume } from '../resume/resumeStore'
 import { creatureSfxEnabled, playCreatureSound, unlockCreatureAudio, type SoundDistance } from '../enemies/creatureSounds'
 import { getLocalZone } from '../enemies/localZone'
 import { setVtContext, vtError, vtResolve } from '../errors/vtErrors'
+import { useVortableWorlds } from '../worlds/VortableWorldProvider'
+import { createNpcPersister } from './npcPersist'
 
 interface NetValue {
   net: VortableNet | null
@@ -44,12 +46,50 @@ export const SHEET_CLOSED_EVENT = 'vortable:sheet-closed'
 const NetContext = createContext<NetValue | null>(null)
 
 const envKey = (campaignId: string) => `vt:envs:${campaignId}`
+const roomKey = (campaignId: string) => `vt:sala:${campaignId}`
+
+/** Guarda no navegador (localStorage, e sessionStorage se ele não deixar) pra sobreviver a recarregar a página e a fechar o navegador. */
+function readStored(key: string): string | null {
+  for (const get of [() => localStorage, () => sessionStorage]) {
+    try {
+      const raw = get().getItem(key)
+      if (raw) return raw
+    } catch { /* este storage não existe ou está bloqueado */ }
+  }
+  return null
+}
+function writeStored(key: string, value: string | null) {
+  for (const get of [() => localStorage, () => sessionStorage]) {
+    try {
+      if (value === null) get().removeItem(key)
+      else get().setItem(key, value)
+    } catch { /* sem este storage */ }
+  }
+}
+
+/** A sala do mestre (quem está no mapa, zonas mudadas, ambiente) guardada no navegador dele. */
+function roomStore(campaignId: string): NetStore {
+  return {
+    load: () => {
+      try {
+        const snap = JSON.parse(readStored(roomKey(campaignId)) ?? 'null') as NetSnapshot | null
+        return snap && typeof snap === 'object' && typeof snap.epoch === 'string' && typeof snap.at === 'number' ? snap : null
+      } catch { return null }
+    },
+    save: (snap) => writeStored(roomKey(campaignId), JSON.stringify(snap)),
+    clear: () => writeStored(roomKey(campaignId), null),
+  }
+}
 
 /** Liga o multiplayer do Vortable enquanto a página do Vortable (ou a telinha) está aberta. */
 export function VortableNetProvider({ children, startWatching = false, remember = true }: { children: ReactNode; startWatching?: boolean; remember?: boolean }) {
   const { user } = useAuth()
   const { campaign } = useCurrentCampaign()
   const mesa = useMesaStream()
+  const { active: activeWorld } = useVortableWorlds()
+  // o mundo aberto agora, lido na hora pela gravação dos animais (muda sem recriar a rede)
+  const worldNow = useRef<{ id: string; name: string } | null>(null)
+  worldNow.current = activeWorld ? { id: activeWorld.id, name: activeWorld.name } : null
   const isMaster = campaign?.role === 'master'
   const userId = user?.id ?? null
   const accountName =
@@ -64,23 +104,32 @@ export function VortableNetProvider({ children, startWatching = false, remember 
   const [doors, setDoors] = useState<DoorRequest[]>([])
   // sobe quando a página volta do cache do navegador (a rede foi desligada ao sair)
   const [generation, setGeneration] = useState(0)
+  // a rede lê isto na hora (o provedor da Mesa muda sem recriar a rede): a sessão ao vivo e se o mestre está fora da página
+  const roomNow = useRef({ liveId: mesa.stage.liveId, away: mesa.masterAway || Boolean(mesa.stage.away) })
+  roomNow.current = { liveId: mesa.stage.liveId, away: mesa.masterAway || Boolean(mesa.stage.away) }
 
   useEffect(() => {
     if (!campaign || !userId) return
     const campaignId = campaign.id
+    // o cavalo que um jogador larga (ou que ficou sem cavaleiro) é gravado pelo navegador do mestre, mesmo sem a barra do controle ao vivo
+    const npcSaver = isMaster ? createNpcPersister({ campaignId, world: () => worldNow.current }) : null
     const made = new VortableNet({
       selfId: userId, name, isMaster, signaling: mesa.signaling as unknown as Signaling,
       relay: createRelayFactory(campaignId),
       currentZone: getLocalZone,
-      // a hora/tempo/vento ao vivo continuam depois de o mestre recarregar a página
+      // a hora/tempo/vento ao vivo continuam depois de o mestre recarregar a página (ou fechar o navegador)
       envStore: {
         load: () => {
-          try { return JSON.parse(sessionStorage.getItem(envKey(campaignId)) ?? '[]') as unknown[] } catch { return [] }
+          try { return JSON.parse(readStored(envKey(campaignId)) ?? '[]') as unknown[] } catch { return [] }
         },
-        save: (list) => {
-          try { sessionStorage.setItem(envKey(campaignId), JSON.stringify(list)) } catch { /* sem storage */ }
-        },
+        save: (list) => writeStored(envKey(campaignId), JSON.stringify(list)),
       },
+      // a sala (quem está no mapa, onde, zonas mudadas) também: os jogadores não saem do mapa quando o mestre recarrega
+      store: isMaster ? roomStore(campaignId) : undefined,
+      epoch: () => roomNow.current.liveId,
+      masterAway: () => roomNow.current.away,
+      persistNpcMove: npcSaver ? (m) => npcSaver.persist(m) : undefined,
+      canPersistNpc: npcSaver ? () => npcSaver.ready() : undefined,
     })
     made.onChange = () => bump((n) => n + 1)
     made.onDoor = (req) => setDoors((list) => [...list.filter((d) => !(d.peerId === req.peerId && d.id === req.id)), req])
@@ -97,13 +146,14 @@ export function VortableNetProvider({ children, startWatching = false, remember 
     unlockCreatureAudio()
     setNet(made)
     // fechou a aba ou recarregou: sai limpo (o mestre tira o boneco na hora)
-    const onHide = () => made.dispose()
+    const onHide = () => { npcSaver?.flush(); made.dispose() }
     const onShow = (e: PageTransitionEvent) => { if (e.persisted) setGeneration((n) => n + 1) }
     window.addEventListener('pagehide', onHide)
     window.addEventListener('pageshow', onShow)
     return () => {
       window.removeEventListener('pagehide', onHide)
       window.removeEventListener('pageshow', onShow)
+      npcSaver?.flush()
       made.dispose()
       setNet(null)
       setDoors([])
@@ -146,14 +196,17 @@ export function VortableNetProvider({ children, startWatching = false, remember 
     if (mesa.live) { setWasLive(true); return }
     if (wasLive) {
       setWasLive(false)
-      try { sessionStorage.removeItem(envKey(campaign.id)) } catch { /* sem storage */ }
+      writeStored(envKey(campaign.id), null)
+      // o mestre encerrou de propósito: a sala (quem estava no mapa, zonas mudadas) acabou junto
+      net?.endRoom()
     }
-  }, [isMaster, campaign?.id, mesa.live, wasLive])
+  }, [isMaster, campaign?.id, mesa.live, wasLive, net])
 
   // jogador: o mestre sumiu (recarregando ou sem internet) e a ligação com ele não está aberta
   const masterGone = !isMaster && mesa.live && mesa.masterAway && net?.status !== 'online'
   useEffect(() => {
-    if (masterGone) vtError('VT-SALA-004', { key: 'mestre', detail: mesa.stage.away ? 'o mestre saiu da página' : 'sem notícia do mestre' })
+    // só no registro: o aviso na tela é o banner do palco e o selo da rede (o pop-up seria o mesmo aviso pela terceira vez)
+    if (masterGone) vtError('VT-SALA-004', { key: 'mestre', popup: false, detail: mesa.stage.away ? 'o mestre saiu da página' : 'sem notícia do mestre' })
     else vtResolve('mestre')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [masterGone])

@@ -110,7 +110,7 @@ export function PeoplePane({ viewEl, watch, campaignId, worldId, worldName, zone
     const person = cards.find((c) => c.key === key) ?? library.find((c) => c.key === key) ?? players?.find((c) => c.key === key)
     if (!person) return
     const point = mapPoint(watch, pageX, pageY)
-    if (!point) { setNote('Pra arrastar, o motor do Vortable precisa da remenda da câmera (node scripts/patch-vortable-camera.mjs). Use o botão Colocar.'); return }
+    if (!point) { setNote('Não deu pra soltar neste ponto do mapa (a posição da câmera não está disponível). Use o botão Colocar do cartão.'); return }
     void place([person], point, true)
   })
 
@@ -249,7 +249,7 @@ export function PeoplePane({ viewEl, watch, campaignId, worldId, worldName, zone
       {tab === 'biblioteca' && (
         <>
           <p className="live__empty">Sua biblioteca de NPCs fica na sua conta: importe uma vez (arquivos .vortable-personagem.json, de um ou de vários) ou guarde os que o gerador sortear, e use em qualquer campanha sem importar de novo.</p>
-          {libCloud === false && <p className="live__empty" role="status">Por enquanto a biblioteca está só neste navegador. Falta rodar a migration 20240227 no Supabase pra ela ir pra sua conta.</p>}
+          {libCloud === false && <p className="live__empty" role="status">Por enquanto a biblioteca fica só neste navegador, e não na sua conta (falta a migration 20240227 no Supabase).</p>}
           <div className="live__row">
             <button type="button" className="btn btn-primary" disabled={busy != null} onClick={() => void importFiles()}>{busy === 'import' ? 'Importando…' : 'Importar…'}</button>
             <button type="button" className="btn btn-ghost" disabled={!zoneId || busy != null || chosen.length === 0} onClick={() => void place(chosen, here0, false)} title="Coloca juntos os NPCs marcados na lista">Colocar marcados ({chosen.length})</button>

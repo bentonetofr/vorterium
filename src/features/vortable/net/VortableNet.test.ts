@@ -158,7 +158,7 @@ describe('VortableNet (mestre + 5 jogadores)', () => {
     await wait(1000)
     expect(byes(p2)).not.toContain('P3')
     await wait(13_000)
-    expect(master.net.connected.some((p) => p.id === 'P2')).toBe(false) // o mestre tirou P2 por silêncio
+    expect(master.net.connected.some((p) => p.id === 'P2' && p.connected)).toBe(false) // o mestre tirou a ligação de P2 por silêncio (ele fica no mapa, sem conexão, até o prazo)
     expect(errors.list).toContain('VT-NET-007')
     expect(p2.net.status).toBe('connecting') // P2 percebeu a queda
     web.cut.delete('P2')

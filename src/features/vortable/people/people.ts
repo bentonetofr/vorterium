@@ -380,8 +380,16 @@ export async function removePeople(o: { campaignId: string; worldId: string; wor
   const worlds = await zoneStorage(o)
   const zone = await worlds.load(o.zoneId)
   if (!zone) throw new Error('Não achei esta zona.')
-  const keep = (zone.npcs ?? []).filter((n) => !(o.ids ? o.ids.includes(n.id) : n.id.startsWith('pess-')))
-  const gone = (zone.npcs ?? []).filter((n) => !keep.includes(n)).map((n) => n.id)
+  const kept = (zone.npcs ?? []).filter((n) => !(o.ids ? o.ids.includes(n.id) : n.id.startsWith('pess-')))
+  const gone = (zone.npcs ?? []).filter((n) => !kept.includes(n)).map((n) => n.id)
+  // quem ia na garupa de quem saiu fica em pé onde está (não pode sobrar "garupa" apontando pra ninguém)
+  const keptIds = new Set(kept.map((n) => n.id))
+  const keep = kept.map((n) => {
+    if (!n.rides || keptIds.has(n.rides)) return n
+    const { rides: _gone, ...rest } = n
+    void _gone
+    return rest
+  })
   if (gone.length > 0) { announceRemove(o.net, o.zoneId, gone); await worlds.save({ ...zone, npcs: keep }) }
   return gone.length
 }

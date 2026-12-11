@@ -8,6 +8,7 @@
 //   SYNC  sincronização: quem está no mapa, versões, zonas desatualizadas
 //   BANCO o banco do site (mundos, zonas, bonecos)
 //   MOTOR o jogo em si (arquivos, gráficos, erros internos)
+//   MONT  montaria (cavalos, lobos): quem monta em quem
 //   PERM  permissões
 //
 // Texto entre chaves ({quem}, {zona}, {ms}...) é trocado pelo valor na hora.
@@ -106,6 +107,15 @@ export const VT_ERRORS = {
   'VT-SALA-011': E('VT-SALA-011', 'aviso', 'Jogador desconectado',
     '{quem} não está conectado agora: "{acao}" não foi entregue.',
     'Espere ele voltar e tente de novo.'),
+  'VT-SALA-012': E('VT-SALA-012', 'aviso', 'Sala cheia por enquanto',
+    'A sala já está com o máximo de pessoas ao mesmo tempo, então você ainda não conseguiu entrar.',
+    'Fique nesta tela: você entra sozinho assim que alguém sair. Se demorar, avise o mestre.'),
+  'VT-SALA-013': E('VT-SALA-013', 'aviso', 'Sessão encerrada pelo mestre',
+    'O mestre encerrou a sessão.',
+    'Quando ele iniciar de novo, o botão de entrar destrava.'),
+  'VT-SALA-014': E('VT-SALA-014', 'info', 'Sala só neste navegador',
+    'A sala não pôde ser guardada no servidor ({detalhe}); ela fica guardada só neste navegador.',
+    'Se você abrir o Vortable em outro aparelho, os jogadores podem sair. Peça ao desenvolvedor para aplicar a migration 20240254.', { popup: false }),
 
   // ── Sincronização ─────────────────────────────────────
   'VT-SYNC-001': E('VT-SYNC-001', 'info', 'Reconectado',
@@ -126,6 +136,9 @@ export const VT_ERRORS = {
   'VT-SYNC-006': E('VT-SYNC-006', 'aviso', 'Conexão dupla desligada',
     '{quem} entrou de novo por outra aba ou aparelho; a conexão antiga foi desligada para não duplicar o boneco.',
     'Nada a fazer.', { popup: false }),
+  'VT-SYNC-007': E('VT-SYNC-007', 'aviso', 'Mensagem não permitida',
+    '{quem} mandou uma mensagem que só o mestre (ou o dono do boneco) pode mandar, e ela foi descartada.',
+    'Nada a fazer se for raro. Se repetir, peça para {quem} recarregar a página.', { popup: false }),
 
   // ── Banco ─────────────────────────────────────────────
   'VT-BANCO-001': E('VT-BANCO-001', 'erro', 'Mundo não carregou',
@@ -197,6 +210,21 @@ export const VT_ERRORS = {
     'Uma imagem, peça de roupa ou som do mapa não carregou ({detalhe}).',
     'Se fizer falta, recarregue a página. Se repetir, mande o código pro desenvolvedor.', { popup: false }),
 
+  'VT-SALA-015': E('VT-SALA-015', 'aviso', 'A sessão continua aberta',
+    'Você saiu da telinha, mas a sessão continua aberta para os jogadores e agora ninguém a comanda.',
+    'Volte ao Vortable da campanha quando quiser, ou abra a campanha e encerre a sessão pela barra do Vortable.'),
+
+  // ── Montaria ──────────────────────────────────────────
+  'VT-MONT-001': E('VT-MONT-001', 'aviso', 'Esse animal já tem cavaleiro',
+    'Outra pessoa montou nele um instante antes de você, então você voltou para o chão.',
+    'Escolha outro animal ou espere o cavaleiro desmontar. Nada foi perdido.'),
+  'VT-MONT-002': E('VT-MONT-002', 'info', 'Montaria ficou no mapa',
+    '{quem} saiu montado (ou caiu) e o animal ficou onde ele estava.',
+    'Nada a fazer: o animal foi guardado nessa posição.', { popup: false }),
+  'VT-MONT-003': E('VT-MONT-003', 'info', 'Montaria disputada',
+    '{quem} tentou montar num animal que já tinha cavaleiro e foi posto no chão.',
+    'Nada a fazer.', { popup: false }),
+
   // ── Permissões ────────────────────────────────────────
   'VT-PERM-001': E('VT-PERM-001', 'grave', 'Sem acesso à sala',
     'Sua conta não tem acesso à sessão desta campanha.',
@@ -214,7 +242,7 @@ export const VT_ERRORS = {
 export type VtCode = keyof typeof VT_ERRORS
 
 export const VT_AREAS: Record<string, string> = {
-  NET: 'Rede', SALA: 'Sala', SYNC: 'Sincronização', BANCO: 'Banco', MOTOR: 'Motor', PERM: 'Permissões', GERAL: 'Geral',
+  NET: 'Rede', SALA: 'Sala', SYNC: 'Sincronização', BANCO: 'Banco', MOTOR: 'Motor', MONT: 'Montaria', PERM: 'Permissões', GERAL: 'Geral',
 }
 
 export function vtDef(code: string): VtErrorDef {

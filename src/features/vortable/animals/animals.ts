@@ -141,8 +141,21 @@ export async function removeAnimals(o: { campaignId: string; worldId: string; wo
   const worlds = await zoneStorage(o)
   const zone = await worlds.load(o.zoneId)
   if (!zone) throw new Error('Não achei esta zona.')
-  const keep = (zone.npcs ?? []).filter((n) => !(o.ids ? o.ids.includes(n.id) : isAnimalNpc(n.id)))
-  const gone = (zone.npcs ?? []).filter((n) => !keep.includes(n)).map((n) => n.id)
-  if (gone.length > 0) { announceRemove(o.net, o.zoneId, gone); await worlds.save({ ...zone, npcs: keep }) }
-  return gone.length
+  const isTarget = (id: string) => (o.ids ? o.ids.includes(id) : isAnimalNpc(id))
+  const kept = (zone.npcs ?? []).filter((n) => !isTarget(n.id))
+  const gone = (zone.npcs ?? []).filter((n) => !kept.includes(n)).map((n) => n.id)
+  // o animal que um NPC montava também sai (fica a pé), e quem ia na garupa dele desce junto
+  const unmounted = new Set(kept.filter((n) => n.steed && isTarget(n.steed.id)).map((n) => n.id))
+  const keep = kept.map((n) => {
+    const stripSteed = unmounted.has(n.id)
+    const stripRides = !!n.rides && unmounted.has(n.rides)
+    if (!stripSteed && !stripRides) return n
+    const { steed: _s, rides: _r, ...rest } = n
+    void _s; void _r
+    return { ...rest, ...(stripSteed || !n.steed ? {} : { steed: n.steed }), ...(stripRides || !n.rides ? {} : { rides: n.rides }) }
+  })
+  const changed = gone.length > 0 || unmounted.size > 0
+  if (gone.length > 0) announceRemove(o.net, o.zoneId, gone)
+  if (changed) await worlds.save({ ...zone, npcs: keep })
+  return gone.length + unmounted.size
 }

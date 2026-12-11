@@ -82,6 +82,7 @@
 .vortable-page .vortable-players__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3, 12px); }
 .vortable-page .vortable-players__actions { display: flex; gap: var(--space-2, 8px); }
 
+.vortable-page__sep { flex: none; width: 1px; height: 22px; margin: 0 var(--space-2, 8px); background: var(--border-base); }
 .vortable-page__worlds small { color: var(--text-muted); }
 .vortable-page__worlds--on { border-color: var(--accent); color: var(--accent-bright); }
 
@@ -92,9 +93,13 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-3, 12px);
+  padding: var(--space-5, 20px);
+  text-align: center;
   color: var(--text-secondary);
 }
-.vortable-page__wait p { margin: 0; }
+.vortable-page__wait p { margin: 0; max-width: 360px; line-height: 1.5; }
+.vortable-page__wait h3 { margin: 0; font-family: var(--font-display); font-size: var(--text-lg); color: var(--text-primary); }
+.vortable-page__wait small { max-width: 360px; color: var(--text-muted); line-height: 1.4; }
 
 .vortable-page__net {
   flex: none;
@@ -106,7 +111,7 @@
   text-transform: uppercase;
   color: var(--text-muted);
   border: 1px solid var(--border-dim);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
 }
 .vortable-page__net--online { color: var(--success); border-color: var(--success); }
 .vortable-page__net--connecting { color: var(--warning); border-color: var(--warning); }
@@ -200,6 +205,10 @@
 
 /* a página do Vortable não tem a barra de navegação de baixo: os botões do canto e as janelas descem até a borda */
 .vortable-page { --bottom-nav-h: 0px; }
+/* altura da faixa de cima: os avisos e janelas fixas se posicionam por baixo dela (vale também fora do .vortable-page, como o pedido de saída de zona) */
+:root { --vt-bar-h: 52px; }
+@media (max-width: 720px) { :root { --vt-bar-h: 54px; } }
+@media (orientation: landscape) and (max-height: 500px) { :root { --vt-bar-h: 46px; } }
 
 /* ── Movimento ── */
 

@@ -46244,7 +46244,10 @@ var ts = "char:me", ns = "char:me:riding", rs = "char:npc:riding", is = 220, as 
 		}))];
 		let h = this.cfg.hub;
 		if (h) {
-			this.remotes = new no(this, h, t, e.id, (e) => this.localDriverInfo(e)), h.announce(this.cfg.appearance);
+			this.remotes = new no(this, h, t, e.id, (e) => this.localDriverInfo(e)), h.announce(this.cfg.appearance, p ? {
+				appearance: p.appearance,
+				npc: p.id
+			} : void 0);
 			let n = h.onTeleport((e) => void this.teleportTo(e.zone, e.x, e.y));
 			this.events.once(c.default.Scenes.Events.SHUTDOWN, n);
 		}
@@ -46461,7 +46464,19 @@ var ts = "char:me", ns = "char:me:riding", rs = "char:npc:riding", is = 220, as 
 			this.reloading = !1;
 			return;
 		}
-		let t = this.player?.sprite;
+		let t = this.player?.sprite, n, r = this.mount;
+		if (r && t && this.player) {
+			let i = (e.npcs ?? []).find((e) => e.id === r.npc.id);
+			if (i) {
+				let a = {
+					...i,
+					x: Math.round(t.x),
+					y: Math.round(t.y),
+					dir: this.player.facing
+				};
+				e.npcs = [...(e.npcs ?? []).filter((e) => e.id !== a.id), a], r.rider.destroy(), this.mount = null, n = a.id;
+			}
+		}
 		this.scene.restart({
 			...this.cfg,
 			zone: e,
@@ -46470,6 +46485,7 @@ var ts = "char:me", ns = "char:me:riding", rs = "char:npc:riding", is = 220, as 
 				x: t.x,
 				y: t.y
 			} : void 0,
+			carryMount: n,
 			notice: this.cfg.watch ? void 0 : "O mestre atualizou o mapa."
 		});
 	}
@@ -46940,6 +46956,10 @@ var ts = "char:me", ns = "char:me:riding", rs = "char:npc:riding", is = 220, as 
 			return;
 		}
 		if (this.mounting = !1, !this.sys.isActive() || this.player !== t || this.mount) return;
+		if (this.busyNpcIds().has(e.id) || !(this.cfg.zone.npcs ?? []).some((t) => t.id === e.id)) {
+			this.cfg.hub?.announce(this.cfg.appearance);
+			return;
+		}
 		let r = this.add.sprite(t.sprite.x, t.sprite.y, `${ns}:idle`, 0).setOrigin(.5, 62 / 64);
 		this.mount = {
 			npc: e,

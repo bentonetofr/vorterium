@@ -215,6 +215,11 @@ export async function createWorldStorage(
   campaignId: string, worldId: string, worldName: string,
   /** Chamado depois de salvar uma zona (o mestre avisa os jogadores pra recarregarem). */
   onZoneSaved?: (zoneId: string) => void,
+  /**
+   * `readOnly`: o jogador só lê. Só o mestre grava zonas (a regra do banco recusa o resto); o motor tenta gravar
+   * quando um jogador leva um animal por uma saída, e isso virava pop-up de "sem permissão". Quem grava é o navegador do mestre.
+   */
+  options: { readOnly?: boolean } = {},
 ): Promise<WorldStorage> {
   const { parseWorld, parseZone, newWorld, summarize } = await loadEngine()
   const fresh = () => ({ ...newWorld(worldName), id: worldId })
@@ -232,6 +237,7 @@ export async function createWorldStorage(
     },
 
     async saveWorld(world) {
+      if (options.readOnly) return
       await run('VT-BANCO-003', 'não deu pra salvar o mundo', () => supabase
         .from('vortable_worlds').update({ data: { ...world, id: worldId } })
         .eq('campaign_id', campaignId).eq('id', worldId))
@@ -262,6 +268,7 @@ export async function createWorldStorage(
     },
 
     async save(zone) {
+      if (options.readOnly) return
       await run('VT-BANCO-003', 'não deu pra salvar a zona', () => supabase.from('vortable_zones').upsert({
         campaign_id: campaignId,
         id: zone.id,
@@ -274,6 +281,7 @@ export async function createWorldStorage(
     },
 
     async remove(id) {
+      if (options.readOnly) return
       await run('VT-BANCO-011', 'não deu pra apagar a zona', () => supabase
         .from('vortable_zones').delete().eq('campaign_id', campaignId).eq('id', id), false)
     },

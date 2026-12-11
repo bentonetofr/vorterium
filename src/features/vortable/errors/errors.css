@@ -20,7 +20,7 @@
 /* ── Pop-ups ────────────────────────────────────────────── */
 .vt-pops {
   position: fixed;
-  top: 60px;
+  top: calc(var(--vt-bar-h, 52px) + 8px);
   right: 12px;
   z-index: 9500;
   display: flex;
@@ -37,8 +37,8 @@
   padding: 10px 12px 11px;
   border: 1px solid var(--border-base, #3a4157);
   border-left: 4px solid #e9b44c;
-  border-radius: 10px;
-  background: var(--bg-overlay, #222a3d);
+  border-radius: var(--radius-md);
+  background: var(--bg-overlay, var(--bg-surface));
   color: var(--text-primary, #eef1f7);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
   animation: vt-pop-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
@@ -93,8 +93,15 @@
 @media (prefers-reduced-motion: reduce) {
   .vt-pop { animation: none; }
 }
+/* celular: os avisos ficam em cima (embaixo estão os controles de toque) */
 @media (max-width: 560px) {
-  .vt-pops { top: auto; bottom: 12px; right: 8px; left: 8px; width: auto; }
+  .vt-pops { top: calc(var(--vt-bar-h, 52px) + 6px); right: 8px; left: 8px; width: auto; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .vt-pops { top: calc(var(--vt-bar-h, 52px) + 4px); width: min(320px, calc(100vw - 24px)); }
+  .vt-pop { padding: 8px 10px 9px; }
+  .vt-pop__what, .vt-pop__fix { font-size: 0.78rem; line-height: 1.3; }
+  .vt-pop__meta { display: none; }
 }
 
 /* ── Lista de erros do mestre ───────────────────────────── */
@@ -116,7 +123,7 @@
 }
 .vt-errors {
   position: fixed;
-  top: 52px;
+  top: var(--vt-bar-h, 52px);
   right: 0;
   bottom: 0;
   z-index: 9400;

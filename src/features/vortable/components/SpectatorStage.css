@@ -31,7 +31,7 @@
   color: var(--accent-bright);
   background: var(--accent-glow);
   border: 1px solid var(--accent);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
 }
 .spectator__zone { color: var(--text-primary); font-family: var(--font-display); text-shadow: 0 1px 3px #000; }
 .spectator__play { padding: 4px 14px; font-size: var(--text-sm); }
@@ -44,9 +44,9 @@
   padding: 4px 12px;
   font-size: var(--text-sm);
   color: var(--text-secondary);
-  background: rgba(14, 18, 28, 0.82);
+  background: color-mix(in srgb, var(--bg-surface) 86%, transparent);
   border: 1px solid var(--border-base);
-  border-radius: 999px;
+  border-radius: var(--radius-md);
   cursor: var(--cursor-hand);
 }
 .spectator__chip:hover { color: var(--text-primary); border-color: var(--accent); }
@@ -58,7 +58,7 @@
   text-align: center;
   color: var(--bg-base);
   background: var(--accent);
-  border-radius: 999px;
+  border-radius: 9px;
 }
 
 .spectator__row--players { gap: 4px; }
@@ -68,9 +68,9 @@
   font-size: 20px;
   line-height: 1;
   color: var(--text-primary);
-  background: rgba(14, 18, 28, 0.82);
+  background: color-mix(in srgb, var(--bg-surface) 86%, transparent);
   border: 1px solid var(--border-base);
-  border-radius: 999px;
+  border-radius: var(--radius-md);
   cursor: var(--cursor-hand);
 }
 .spectator__arrow:disabled { opacity: 0.4; cursor: default; }
@@ -92,10 +92,10 @@
   gap: 4px;
   padding: 4px 8px;
   transform: translateX(-50%);
-  background: rgba(14, 18, 28, 0.85);
+  background: color-mix(in srgb, var(--bg-surface) 86%, transparent);
   border: 1px solid var(--border-base);
-  border-radius: 999px;
-  backdrop-filter: blur(4px);
+  border-radius: var(--radius-lg);
+  backdrop-filter: blur(6px);
 }
 .spectator__emoji {
   width: 38px;
@@ -104,7 +104,7 @@
   line-height: 1;
   background: transparent;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-md);
   cursor: var(--cursor-hand);
   transition: transform 0.12s, background 0.12s;
 }
@@ -120,9 +120,9 @@
   padding: 4px 12px;
   font-size: var(--text-sm);
   color: var(--text-secondary);
-  background: rgba(14, 18, 28, 0.82);
+  background: color-mix(in srgb, var(--bg-surface) 86%, transparent);
   border: 1px solid var(--border-base);
-  border-radius: 999px;
+  border-radius: var(--radius-md);
   cursor: var(--cursor-hand);
 }
 .spectator-skip:hover { color: var(--accent-bright); border-color: var(--accent); }
