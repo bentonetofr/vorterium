@@ -376,6 +376,7 @@ export const DEFAULT_SIZE: Partial<Record<BoardKind, { w: number; h: number }>> 
   file:     { w: 280, h: 96 },
   wiki:     { w: 240, h: 150 },
   cena:     { w: 260, h: 96 },
+  cronos:   { w: 240, h: 110 },
 }
 
 export function newId(): string {

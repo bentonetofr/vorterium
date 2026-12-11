@@ -5,6 +5,7 @@ import { alignOf, fontStack, useBoardFont } from '../boardFonts'
 import { Loader } from '../../../shared/components/Loader'
 import { BoardCardsContext } from '../boardCards'
 import { kindInfo } from '../../wiki/wikiPure'
+import { categoryInfo } from '../../chronicle/chroniclePure'
 import { WikiAvatar } from '../../wiki/components/WikiAvatar'
 
 // ────────────────────────────────────────────────────────
@@ -126,6 +127,7 @@ export const BoardItemView = memo(function BoardItemView(props: ItemViewProps) {
     case 'component': return <ComponentView {...props} />
     case 'wiki':     return <WikiCardView {...props} />
     case 'cena':     return <SceneCardView {...props} />
+    case 'cronos':   return <CronosCardView {...props} />
     default:         return null
   }
 })
@@ -198,6 +200,25 @@ function SceneCardView({ item }: ItemViewProps) {
       <span className="board-scenecard__label">Cena</span>
       <strong className="board-scenecard__name">{!scenes ? 'Carregando…' : scene ? scene.title : 'Cena removida'}</strong>
       {scene && <span className="board-scenecard__status">{SCENE_STATUS[scene.status] ?? scene.status} · dois cliques abrem</span>}
+    </div>
+  )
+}
+
+// ── Cartão da Cronos (ligação viva com um evento) ───────
+
+function CronosCardView({ item }: ItemViewProps) {
+  const { events } = useContext(BoardCardsContext)
+  const ev = item.data.eventId ? events?.get(item.data.eventId) : undefined
+  const cat = categoryInfo(ev?.category ?? 'historia')
+  return (
+    <div
+      className={`board-item board-cronos${item.locked ? ' is-locked' : ''}${events && !ev ? ' board-cronos--gone' : ''}`}
+      data-board-id={item.id}
+      style={{ ...box(item), '--kind': cat.color } as CSSProperties}
+    >
+      <span className="board-cronos__when">{!events ? 'Carregando…' : ev ? ev.when : 'Evento removido da Cronos'}</span>
+      {ev && <strong className="board-cronos__name">{ev.title}</strong>}
+      {ev && <span className="board-cronos__cat">{cat.label} · dois cliques abrem a Cronos</span>}
     </div>
   )
 }

@@ -72,3 +72,31 @@ export function linkedSceneIds(items: Pick<BoardItem, 'kind' | 'data'>[]): strin
   for (const it of items) if (it.kind === 'cena' && it.data.sceneId) out.add(it.data.sceneId)
   return [...out]
 }
+
+// ── Consequências → Cronos e Wiki ───────────────────────
+
+const TITLE_MAX = 120
+const SUMMARY_MAX = 280
+
+/** Anotações (post-it, texto, forma) com texto cujo centro está dentro do espaço `slot` da cena, de cima pra baixo. */
+export function itemsInSlot(items: BoardItem[], slot: string): BoardItem[] {
+  const frame = items.find((i) => i.kind === 'frame' && i.data.slot === slot)
+  if (!frame) return []
+  const inside = (i: BoardItem) => {
+    const cx = i.x + i.w / 2, cy = i.y + i.h / 2
+    return cx >= frame.x && cx <= frame.x + frame.w && cy >= frame.y && cy <= frame.y + frame.h
+  }
+  return items
+    .filter((i) => (i.kind === 'note' || i.kind === 'text' || i.kind === 'shape') && (i.data.text ?? '').trim() && inside(i))
+    .sort((a, b) => a.y - b.y || a.x - b.x)
+}
+
+/** Primeira linha vira o nome; o resto, o resumo (com os limites da Cronos e da Wiki). Linha única longa: nome cortado e o texto todo no resumo. */
+export function splitConsequence(text: string): { title: string; summary: string } {
+  const lines = text.split(/\n+/).map((l) => l.trim()).filter(Boolean)
+  if (lines.length === 0) return { title: '', summary: '' }
+  const first = lines[0]
+  const rest = lines.slice(1).join(' ')
+  if (first.length > TITLE_MAX) return { title: `${first.slice(0, TITLE_MAX - 1).trimEnd()}…`, summary: lines.join(' ').slice(0, SUMMARY_MAX) }
+  return { title: first, summary: rest.slice(0, SUMMARY_MAX) }
+}

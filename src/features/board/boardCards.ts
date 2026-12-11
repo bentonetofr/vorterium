@@ -21,16 +21,26 @@ export interface CardScene {
   status: string
 }
 
+/** Evento da Cronos como o cartão mostra (a data já vem escrita no calendário do mundo). */
+export interface CardEvent {
+  title:    string
+  category: string
+  /** "12 Geada 1042". */
+  when:     string
+  summary:  string
+}
+
 export interface BoardCards {
   wiki:   Map<string, CardWikiEntry> | null
   scenes: Map<string, CardScene> | null
+  events: Map<string, CardEvent> | null
 }
 
-export const BoardCardsContext = createContext<BoardCards>({ wiki: null, scenes: null })
+export const BoardCardsContext = createContext<BoardCards>({ wiki: null, scenes: null, events: null })
 
 /** Cartão que o painel lateral da cena põe no quadro (clique ou arrasto). */
 export interface CardDrop {
-  kind: 'wiki' | 'cena'
+  kind: 'wiki' | 'cena' | 'cronos'
   data: BoardData
 }
 
@@ -45,6 +55,8 @@ export interface SceneBridge {
   subtitle?:  string
   onBack:     () => void
   adder:      MutableRefObject<CardAdder | null>
+  /** O quadro preenche: os itens da cena agora (o painel lê as anotações das Consequências). */
+  getItems:   MutableRefObject<(() => BoardItem[]) | null>
   /** Dois cliques num cartão da Wiki (no nome) ou de cena: abrir o que ele aponta. */
   onOpenCard: (item: BoardItem) => void
 }

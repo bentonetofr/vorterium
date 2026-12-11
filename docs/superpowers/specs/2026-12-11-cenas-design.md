@@ -33,7 +33,8 @@ Sete itens `frame` criados ao abrir uma cena nova, em colunas, com `data.slot` (
 1. Migration, tipos novos no motor, cartão `wiki` e cartão `cena` (este plano).
 2. Aba Cenas: lista de cenas, cena com os sete espaços, painel Wiki/Cenas.
 3. Puxar as conexões e anotação por cartão.
-4. Fora desta entrega: cartões da Cronos e mandar as consequências para a Wiki/Cronos.
+4. Cartões da Cronos (`cronos`, `data.eventId`, migration 20240256) e a aba "Depois" do painel: as anotações do espaço Consequências vão para a Cronos (data de hoje do calendário, primeira linha do tempo, escondido) ou para a Wiki (entrada tipo Evento, escondida) e o cartão correspondente entra na cena.
+5. Fora desta entrega: mostrar a cena aos jogadores.
 
 ## Riscos
 

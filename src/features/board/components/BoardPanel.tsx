@@ -639,6 +639,13 @@ export function BoardCanvas({ campaign, board, tabs, full, setFull, enter, scene
 
   useEffect(() => {
     if (!scene) return
+    const getter = scene.getItems
+    getter.current = () => Object.values(itemsRef.current)
+    return () => { getter.current = null }
+  }, [scene])
+
+  useEffect(() => {
+    if (!scene) return
     const bridge = scene.adder
     bridge.current = addCards
     return () => { if (bridge.current === addCards) bridge.current = null }
@@ -1407,7 +1414,7 @@ export function BoardCanvas({ campaign, board, tabs, full, setFull, enter, scene
     // No vazio não faz nada (post-it é pela ferramenta ou pela tecla N).
     if (!it) return
     if (it.kind === 'timeline' && !it.locked) setTimelineId(it.id)
-    else if (it.kind === 'cena') scene?.onOpenCard(it)
+    else if (it.kind === 'cena' || it.kind === 'cronos') scene?.onOpenCard(it)
     else if (it.kind === 'wiki') {
       if ((e.target as HTMLElement).closest('.board-wiki__head')) scene?.onOpenCard(it)
       else { setEditCaret({ x: e.clientX, y: e.clientY }); startEdit(it.id) }
@@ -1668,7 +1675,7 @@ export function BoardCanvas({ campaign, board, tabs, full, setFull, enter, scene
             e.preventDefault()
             try {
               const card = JSON.parse(raw) as CardDrop
-              if ((card.kind === 'wiki' || card.kind === 'cena') && card.data && typeof card.data === 'object') addCards([card], toWorld(e.clientX, e.clientY))
+              if ((card.kind === 'wiki' || card.kind === 'cena' || card.kind === 'cronos') && card.data && typeof card.data === 'object') addCards([card], toWorld(e.clientX, e.clientY))
             } catch { /* arrasto de outra coisa */ }
             return
           }

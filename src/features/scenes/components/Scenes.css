@@ -48,3 +48,13 @@
   .scene-work { grid-template-columns: 1fr; }
   .scene-side { height: 320px; min-height: 0; }
 }
+
+.scene-side__tabs button { font-size: 12px; }
+.scene-side__hint { margin: 0; font-size: 11px; line-height: 1.4; color: var(--text-muted); }
+.scene-side__notice { margin: 0; padding: 6px 8px; font-size: 12px; line-height: 1.35; color: var(--text-secondary); background: var(--bg-base); border-radius: 6px; }
+.scene-side__cons { display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--bg-base); border-radius: 8px; }
+.scene-side__cons p { margin: 0; font-size: 12px; line-height: 1.4; color: var(--text-primary); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
+.scene-side__cons-actions { display: flex; gap: 6px; }
+.scene-side__cons-actions button { flex: 1; padding: 5px 0; font-size: 11px; color: var(--text-secondary); background: var(--bg-elevated); border: 1px solid var(--border-dim); border-radius: 6px; cursor: pointer; }
+.scene-side__cons-actions button:hover:not(:disabled) { color: var(--accent-bright); border-color: var(--gilded); }
+.scene-side__cons-actions button:disabled { opacity: 0.6; cursor: default; }

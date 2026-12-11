@@ -18,7 +18,7 @@ export type BoardId = 'geral' | 'mestre' | `cena:${string}`
 export const sceneBoardId = (sceneId: string): BoardId => `cena:${sceneId}`
 export const isSceneBoard = (board: string): board is `cena:${string}` => board.startsWith('cena:')
 
-export type BoardKind = 'note' | 'text' | 'shape' | 'image' | 'file' | 'frame' | 'connector' | 'drawing' | 'timeline' | 'component' | 'wiki' | 'cena'
+export type BoardKind = 'note' | 'text' | 'shape' | 'image' | 'file' | 'frame' | 'connector' | 'drawing' | 'timeline' | 'component' | 'wiki' | 'cena' | 'cronos'
 export type ShapeType = 'rect' | 'ellipse' | 'diamond' | 'triangle'
 
 /** Ponta de uma seta: presa num item (id) ou solta num ponto do quadro. */
@@ -81,6 +81,8 @@ export interface BoardData {
   html?: string
   /** Cartão da Wiki: a entrada ligada (nunca uma cópia). */
   wikiId?: string
+  /** Cartão da Cronos: o evento ligado. */
+  eventId?: string
   /** Cartão de cena: a cena pra onde ele leva. */
   sceneId?: string
   /** Cartão da Wiki: anotação do mestre só nesta cena. */

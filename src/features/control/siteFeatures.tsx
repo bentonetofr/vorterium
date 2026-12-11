@@ -116,7 +116,7 @@ export const SITE_FEATURES: SiteFeature[] = [
   {
     key: SCENES_FEATURE,
     name: 'Cenas (montador de cenas)',
-    description: 'Aba Cenas dentro de cada campanha, só do mestre: uma lista de cenas ("O casamento sangrento"…) e, em cada uma, uma tela infinita igual à do Quadro que já nasce com sete espaços (Palco, Elenco, Em jogo, Segredos e pistas, Caminhos, Consequências, Anotações livres). Um painel ao lado põe cartões vivos da Wiki (foto, nome, resumo e uma anotação só da cena; dois cliques no nome abrem a entrada) e cartões que levam a outras cenas, pra montar os caminhos; as setas do Quadro ligam tudo. Guardado, só você vê a aba, e só onde a Wiki também aparece. Precisa da migration 20240255.',
+    description: 'Aba Cenas dentro de cada campanha, só do mestre: uma lista de cenas ("O casamento sangrento"…) e, em cada uma, uma tela infinita igual à do Quadro que já nasce com sete espaços (Palco, Elenco, Em jogo, Segredos e pistas, Caminhos, Consequências, Anotações livres). Um painel ao lado põe cartões vivos da Wiki (foto, nome, resumo e uma anotação só da cena; dois cliques no nome abrem a entrada) cartões de eventos da Cronos e cartões que levam a outras cenas, pra montar os caminhos; as setas do Quadro ligam tudo. A aba Depois do painel manda as anotações do espaço Consequências pra Cronos (na data de hoje do calendário) ou pra Wiki, escondidas dos jogadores. Guardado, só você vê a aba, e só onde a Wiki também aparece. Precisa das migrations 20240255 e 20240256.',
     where: 'Aba Cenas, no menu da campanha (só do mestre)',
   },
 ]
