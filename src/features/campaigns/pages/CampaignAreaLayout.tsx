@@ -27,6 +27,8 @@ import { useFeature }             from '../../control/siteFeatures'
 import { WIKI_FEATURE }           from '../../wiki/wikiPure'
 import { GRAPH_FEATURE }          from '../../wiki/graphPure'
 import { GENEALOGY_FEATURE }      from '../../genealogy/genealogyPure'
+import { SCENES_FEATURE }         from '../../scenes/scenesPure'
+import { ScenesPanel }            from '../../scenes/components/ScenesPanel'
 import { GenealogyPanel }         from '../../genealogy/components/GenealogyPanel'
 import { GraphPanel }             from '../../wiki/components/GraphPanel'
 import { CALENDAR_FEATURE, CRONOS_FEATURE } from '../../chronicle/chroniclePure'
@@ -58,6 +60,7 @@ export function CampaignAreaLayout() {
   const calendarVisible = useFeature(CALENDAR_FEATURE).visible
   const cronosVisible = useFeature(CRONOS_FEATURE).visible
   const genealogyVisible = useFeature(GENEALOGY_FEATURE).visible && wikiVisible
+  const scenesFeature = useFeature(SCENES_FEATURE).visible && wikiVisible
   const chatOpen = campaign != null && activeChatCampaignId === campaign.id
   // Seção atual (visao-geral, membros...) — a troca de seção anima.
   const section = location.pathname.split('/')[3] ?? ''
@@ -271,6 +274,10 @@ export function CampaignAreaLayout() {
           <Route
             path="genealogia"
             element={genealogyVisible ? <GenealogyPanel campaign={campaign} /> : <Navigate to={`/campanhas/${campaignId}/visao-geral`} replace />}
+          />
+          <Route
+            path="cenas"
+            element={scenesFeature && campaign.role === 'master' ? <ScenesPanel campaign={campaign} /> : <Navigate to={`/campanhas/${campaignId}/visao-geral`} replace />}
           />
           <Route
             path="anotacoes"

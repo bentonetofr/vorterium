@@ -374,6 +374,8 @@ export const DEFAULT_SIZE: Partial<Record<BoardKind, { w: number; h: number }>> 
   timeline: { w: 960, h: 240 },
   component: { w: 1100, h: 700 },
   file:     { w: 280, h: 96 },
+  wiki:     { w: 240, h: 150 },
+  cena:     { w: 260, h: 96 },
 }
 
 export function newId(): string {
@@ -402,5 +404,5 @@ export function defaultData(kind: BoardKind, opts: { shape?: ShapeType; color?: 
 
 /** Tipos que dá pra editar o texto com duplo clique. */
 export function editableText(kind: BoardKind): boolean {
-  return kind === 'note' || kind === 'text' || kind === 'shape' || kind === 'frame' || kind === 'connector'
+  return kind === 'note' || kind === 'text' || kind === 'shape' || kind === 'frame' || kind === 'connector' || kind === 'wiki'
 }

@@ -12,9 +12,13 @@ import { isObserver } from '../../../shared/lib/observer'
 // ────────────────────────────────────────────────────────
 
 /** Quadro geral (todos) ou o escudo do mestre (só mestres — a RLS garante). */
-export type BoardId = 'geral' | 'mestre'
+export type BoardId = 'geral' | 'mestre' | `cena:${string}`
 
-export type BoardKind = 'note' | 'text' | 'shape' | 'image' | 'file' | 'frame' | 'connector' | 'drawing' | 'timeline' | 'component'
+/** O quadro de uma cena (só do mestre): 'cena:<id da cena>'. */
+export const sceneBoardId = (sceneId: string): BoardId => `cena:${sceneId}`
+export const isSceneBoard = (board: string): board is `cena:${string}` => board.startsWith('cena:')
+
+export type BoardKind = 'note' | 'text' | 'shape' | 'image' | 'file' | 'frame' | 'connector' | 'drawing' | 'timeline' | 'component' | 'wiki' | 'cena'
 export type ShapeType = 'rect' | 'ellipse' | 'diamond' | 'triangle'
 
 /** Ponta de uma seta: presa num item (id) ou solta num ponto do quadro. */
@@ -75,6 +79,14 @@ export interface BoardData {
   events?: TimelineEvent[]
   /** Componente: uma página HTML completa (com seu CSS e JS), que roda isolada dentro do quadro. */
   html?: string
+  /** Cartão da Wiki: a entrada ligada (nunca uma cópia). */
+  wikiId?: string
+  /** Cartão de cena: a cena pra onde ele leva. */
+  sceneId?: string
+  /** Cartão da Wiki: anotação do mestre só nesta cena. */
+  note?: string
+  /** Moldura de cena: qual dos espaços da cena ela é. */
+  slot?: string
 }
 
 /** Tamanho máximo do HTML de um componente (o banco guarda no máximo 256 KB por item). */
@@ -154,7 +166,7 @@ function num(v: unknown, fallback: number): number {
 export function normalize(row: BoardItem): BoardItem {
   return {
     ...row,
-    board: row.board === 'mestre' ? 'mestre' : 'geral',
+    board: row.board === 'mestre' ? 'mestre' : isSceneBoard(String(row.board)) ? row.board : 'geral',
     x: num(row.x, 0), y: num(row.y, 0), w: num(row.w, 200), h: num(row.h, 200), z: num(row.z, 0),
     data: row.data && typeof row.data === 'object' ? row.data : {},
     locked: !!row.locked,

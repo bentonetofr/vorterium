@@ -93,7 +93,7 @@ async function loadIndex(): Promise<SearchItem[]> {
     })),
     ...active.flatMap((c) => CAMPAIGN_SECTIONS
       // Configurações é só do mestre
-      .filter((s) => s.id !== 'wiki' && s.id !== 'grafo' && s.id !== 'calendario' && s.id !== 'cronos' && s.id !== 'genealogia' && (s.id !== 'configuracoes' || c.role === 'master'))
+      .filter((s) => s.id !== 'wiki' && s.id !== 'grafo' && s.id !== 'calendario' && s.id !== 'cronos' && s.id !== 'genealogia' && s.id !== 'cenas' && (s.id !== 'configuracoes' || c.role === 'master'))
       .map((s): SearchItem => ({
         key: `section:${c.id}:${s.id}`,
         kind: 'section',

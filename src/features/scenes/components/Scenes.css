@@ -1,0 +1,50 @@
+/* Aba Cenas: lista e tela da cena (o quadro em si usa Board.css) */
+.scenes { display: flex; flex-direction: column; gap: var(--space-4); }
+.scenes__head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
+.scenes__title { margin: 0; font-family: var(--font-display); font-size: var(--text-xl); color: var(--accent-bright); }
+.scenes__sub { margin: 2px 0 0; font-size: var(--text-sm); color: var(--text-muted); }
+.scenes__empty { padding: var(--space-6); color: var(--text-secondary); background: var(--bg-surface); border: 1px dashed var(--border-dim); border-radius: var(--radius-lg); }
+.scenes__empty p { margin: 0 0 6px; }
+.scenes__grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--space-3); }
+
+.scene-card { display: flex; flex-direction: column; background: var(--bg-surface); border: 1px solid var(--border-dim); border-radius: var(--radius-lg); overflow: hidden; transition: border-color var(--transition-fast); }
+.scene-card:hover { border-color: var(--gilded); }
+.scene-card__open { display: flex; flex-direction: column; gap: 6px; padding: 16px; text-align: left; background: none; border: 0; cursor: pointer; color: inherit; min-height: 92px; }
+.scene-card__status { font-family: var(--font-label); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
+.scene-card--pronta .scene-card__status { color: #4ade80; }
+.scene-card--jogada .scene-card__status { color: var(--accent-bright); }
+.scene-card__name { font-size: 18px; line-height: 1.25; color: var(--text-primary); overflow-wrap: anywhere; }
+.scene-card__tools { display: flex; align-items: center; gap: var(--space-2); padding: 8px 12px; border-top: 1px solid var(--border-dim); font-size: var(--text-xs); }
+.scene-card__tools select { padding: 4px 6px; color: var(--text-secondary); background: var(--bg-base); border: 1px solid var(--border-dim); border-radius: 6px; }
+.scene-card__link { padding: 0; font-size: var(--text-xs); color: var(--text-muted); background: none; border: 0; cursor: pointer; }
+.scene-card__link:hover { color: var(--accent-bright); }
+.scene-card__link--danger { margin-left: auto; }
+.scene-card__link--danger:hover { color: #f87171; }
+
+/* Cena aberta: painel da Wiki ao lado do quadro */
+.scene-work { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: var(--space-3); align-items: start; }
+.scene-work > .board { min-width: 0; }
+.scene-side { display: flex; flex-direction: column; gap: var(--space-2); height: calc(100dvh - 190px); min-height: 560px; padding: var(--space-3); background: var(--bg-surface); border: 1px solid var(--border-dim); border-radius: var(--radius-lg); overflow: hidden; }
+.scene-side__tabs { display: flex; gap: 4px; padding: 3px; background: var(--bg-base); border-radius: 8px; }
+.scene-side__tabs button { flex: 1; padding: 6px 0; font-size: var(--text-sm); color: var(--text-muted); background: none; border: 0; border-radius: 6px; cursor: pointer; }
+.scene-side__tabs button.is-on { color: var(--accent-bright); background: var(--bg-elevated); }
+.scene-side__search { width: 100%; padding: 8px 10px; color: var(--text-primary); background: var(--bg-base); border: 1px solid var(--border-dim); border-radius: 8px; }
+.scene-side__kinds { display: flex; flex-wrap: wrap; gap: 4px; }
+.scene-side__kinds button { padding: 3px 8px; font-size: 11px; color: var(--text-muted); background: none; border: 1px solid var(--border-dim); border-radius: 6px; cursor: pointer; }
+.scene-side__kinds button.is-on { color: var(--accent-bright); border-color: var(--gilded); }
+.scene-side__list { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
+.scene-side__row { display: flex; flex-direction: column; border-left: 3px solid rgb(var(--kind, 148, 163, 184)); border-radius: 6px; }
+.scene-side__item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 8px; text-align: left; color: inherit; background: none; border: 0; border-radius: 6px; cursor: grab; }
+.scene-side__item:hover { background: var(--bg-elevated); }
+.scene-side__text { display: flex; flex-direction: column; min-width: 0; }
+.scene-side__text strong { font-size: 13px; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scene-side__text small { font-size: 11px; color: var(--text-muted); }
+.scene-side__scene { display: grid; place-items: center; width: 36px; height: 36px; font-size: 18px; color: var(--accent-bright); background: var(--bg-base); border-radius: 8px; }
+.scene-side__more { align-self: flex-start; margin: 0 0 4px 54px; padding: 0; font-size: 11px; color: var(--text-muted); background: none; border: 0; cursor: pointer; }
+.scene-side__more:hover { color: var(--accent-bright); }
+.scene-side__empty { padding: var(--space-3); font-size: var(--text-sm); color: var(--text-muted); }
+
+@media (max-width: 900px) {
+  .scene-work { grid-template-columns: 1fr; }
+  .scene-side { height: 320px; min-height: 0; }
+}

@@ -8,6 +8,7 @@ import { useFeature } from '../../control/siteFeatures'
 import { WIKI_FEATURE } from '../../wiki/wikiPure'
 import { GRAPH_FEATURE } from '../../wiki/graphPure'
 import { GENEALOGY_FEATURE } from '../../genealogy/genealogyPure'
+import { SCENES_FEATURE } from '../../scenes/scenesPure'
 import { CALENDAR_FEATURE, CRONOS_FEATURE } from '../../chronicle/chroniclePure'
 
 interface CampaignSidebarSubmenuProps {
@@ -33,6 +34,8 @@ export function CampaignSidebarSubmenu({ campaignId, chatUnread, privateUnread, 
   const cronosVisible = useFeature(CRONOS_FEATURE).visible
   // A árvore lê as conexões da Wiki: só aparece onde a Wiki também aparece.
   const genealogyVisible = useFeature(GENEALOGY_FEATURE).visible && wikiVisible
+  // As cenas puxam cartões da Wiki e são só do mestre.
+  const scenesVisible = useFeature(SCENES_FEATURE).visible && wikiVisible && campaign?.id === campaignId && campaign.role === 'master'
   const notebookLabel = notebooks.length === 1 ? notebooks[0].title : 'Anotações dos jogadores'
   const renderSection = (section: (typeof CAMPAIGN_SECTIONS)[number]) => (
         <NavLink
@@ -59,7 +62,7 @@ export function CampaignSidebarSubmenu({ campaignId, chatUnread, privateUnread, 
   )
   return (
     <div className="campaign-submenu anim-stagger">
-      {CAMPAIGN_SECTIONS.filter((s) => s.id !== 'configuracoes' && (s.id !== 'wiki' || wikiVisible) && (s.id !== 'grafo' || graphVisible) && (s.id !== 'calendario' || calendarVisible) && (s.id !== 'cronos' || cronosVisible) && (s.id !== 'genealogia' || genealogyVisible)).map(renderSection)}
+      {CAMPAIGN_SECTIONS.filter((s) => s.id !== 'configuracoes' && (s.id !== 'wiki' || wikiVisible) && (s.id !== 'grafo' || graphVisible) && (s.id !== 'calendario' || calendarVisible) && (s.id !== 'cronos' || cronosVisible) && (s.id !== 'genealogia' || genealogyVisible) && (s.id !== 'cenas' || scenesVisible)).map(renderSection)}
       {notebooks.length > 0 && (
         <NavLink
           to={`/campanhas/${campaignId}/anotacoes`}

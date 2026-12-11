@@ -11,6 +11,7 @@ import { WIKI_FEATURE } from '../wiki/wikiPure'
 import { GRAPH_FEATURE } from '../wiki/graphPure'
 import { CALENDAR_FEATURE, CRONOS_FEATURE } from '../chronicle/chroniclePure'
 import { GENEALOGY_FEATURE } from '../genealogy/genealogyPure'
+import { SCENES_FEATURE } from '../scenes/scenesPure'
 
 // ────────────────────────────────────────────────────────
 // Recursos que o dono do site controla pelo Painel de controle (o livro
@@ -111,6 +112,12 @@ export const SITE_FEATURES: SiteFeature[] = [
     name: 'Genealogia (árvore de família)',
     description: 'Aba Genealogia dentro de cada campanha: a árvore das famílias do mundo, montada sozinha a partir das conexões de família da Wiki (Pai/Mãe de, Cônjuge de, Irmão/Irmã de, Avô/Avó de, Padrinho/Madrinha de). Cada pessoa é um cartão com a foto da Wiki, organizado em gerações, com casamentos, irmãos do mais velho ao mais novo e padrinhos. As datas de nascimento e morte vêm dos eventos do Cronos ligados à entrada (quem já morreu fica com a foto apagada). Dá para escolher a família, achar uma pessoa, ver só a linhagem, os ancestrais ou os descendentes, e ler os parentes e os eventos dela. O mestre ainda vê avisos (datas que não batem, parentesco contraditório) e quem está sem família, e liga parentes direto da árvore. O jogador vê só o que foi liberado. Guardado, só você vê a aba, e só onde a Wiki também aparece. Não precisa de migration.',
     where: 'Aba Genealogia, no menu de cada campanha',
+  },
+  {
+    key: SCENES_FEATURE,
+    name: 'Cenas (montador de cenas)',
+    description: 'Aba Cenas dentro de cada campanha, só do mestre: uma lista de cenas ("O casamento sangrento"…) e, em cada uma, uma tela infinita igual à do Quadro que já nasce com sete espaços (Palco, Elenco, Em jogo, Segredos e pistas, Caminhos, Consequências, Anotações livres). Um painel ao lado põe cartões vivos da Wiki (foto, nome, resumo e uma anotação só da cena; dois cliques no nome abrem a entrada) e cartões que levam a outras cenas, pra montar os caminhos; as setas do Quadro ligam tudo. Guardado, só você vê a aba, e só onde a Wiki também aparece. Precisa da migration 20240255.',
+    where: 'Aba Cenas, no menu da campanha (só do mestre)',
   },
 ]
 

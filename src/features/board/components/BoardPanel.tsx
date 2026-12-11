@@ -20,6 +20,7 @@ import {
   type PenSettings, type Tool,
 } from './BoardChrome'
 import { BoardFontPanel } from './BoardFontPanel'
+import { CARD_MIME, type CardDrop, type SceneBridge } from '../boardCards'
 import { ALIGN_KINDS, FONT_KINDS } from '../boardFonts'
 import './Board.css'
 import { Loader } from '../../../shared/components/Loader'
@@ -56,7 +57,7 @@ const SAVE_DELAY = 300
 const LIVE_EVERY = 60
 const CURSOR_EVERY = 50
 
-const viewKey = (campaignId: string, board: BoardId) => `vorterium:quadro-vista:${campaignId}${board === 'mestre' ? ':mestre' : ''}`
+const viewKey = (campaignId: string, board: BoardId) => `vorterium:quadro-vista:${campaignId}${board === 'geral' ? '' : board === 'mestre' ? ':mestre' : `:${board}`}`
 const tabKey = (campaignId: string) => `vorterium:quadro-aba:${campaignId}`
 
 /**
@@ -148,10 +149,13 @@ interface CanvasProps {
   setFull:  React.Dispatch<React.SetStateAction<boolean>>
   /** Veio de outra aba: o quadro entra deslizando deste lado. */
   enter:    EnterDir | null
+  /** Quadro de uma cena: título e voltar vêm da página da cena, e ela põe cartões da Wiki/Cenas. */
+  scene?:   SceneBridge
 }
 
-function BoardCanvas({ campaign, board, tabs, full, setFull, enter }: CanvasProps) {
-  const shield = board === 'mestre'
+export function BoardCanvas({ campaign, board, tabs, full, setFull, enter, scene }: CanvasProps) {
+  // Escudo e cenas: só dos mestres (fotos e arquivos ficam só ali, sem cursor ao vivo).
+  const shield = board !== 'geral'
   const { user } = useAuth()
   const myId = user!.id
   const navigate = useNavigate()
@@ -607,11 +611,44 @@ function BoardCanvas({ campaign, board, tabs, full, setFull, enter }: CanvasProp
     if (kind === 'timeline') setTimelineId(it.id)
   }, [blank, commit, noteColor, setSelection, shape, startEdit])
 
+  /** Cartões da Wiki ou de cena vindos do painel da cena: no centro da tela, ou onde foram soltos (em grade de 3 colunas se forem vários). */
+  const addCards = useCallback((list: CardDrop[], at?: Point) => {
+    if (list.length === 0) return
+    const c = at ?? (() => {
+      const el = vpRef.current
+      const v = viewRef.current
+      return el ? { x: (el.clientWidth / 2 - v.tx) / v.zoom, y: (el.clientHeight / 2 - v.ty) / v.zoom } : { x: 0, y: 0 }
+    })()
+    const cols = Math.min(3, list.length)
+    const rows = Math.ceil(list.length / cols)
+    const gap = 24
+    const added: Changes = {}
+    const before: Record<string, BoardItem | null> = {}
+    list.forEach((card, i) => {
+      const size = DEFAULT_SIZE[card.kind] ?? { w: 240, h: 150 }
+      const col = i % cols, row = Math.floor(i / cols)
+      const x = c.x + (col - (cols - 1) / 2) * (size.w + gap) - size.w / 2
+      const y = c.y + (row - (rows - 1) / 2) * (size.h + gap) - size.h / 2
+      const it = blank(card.kind, x, y, size.w, size.h, card.data)
+      added[it.id] = it
+      before[it.id] = null
+    })
+    commit(added, before)
+    setSelection(Object.keys(added))
+  }, [blank, commit, setSelection])
+
+  useEffect(() => {
+    if (!scene) return
+    const bridge = scene.adder
+    bridge.current = addCards
+    return () => { if (bridge.current === addCards) bridge.current = null }
+  }, [scene, addCards])
+
   // Texto sendo digitado: aparece pros outros enquanto digita (sem desfazer a cada letra).
   const onText = useCallback((id: string, text: string) => {
     const it = itemsRef.current[id]
     if (!it) return
-    const next = withData(it, it.kind === 'frame' ? { title: text } : { text })
+    const next = withData(it, it.kind === 'frame' ? { title: text } : it.kind === 'wiki' ? { note: text } : { text })
     applyLocal({ [id]: next })
     persist({ [id]: next })
   }, [applyLocal, persist])
@@ -1370,6 +1407,11 @@ function BoardCanvas({ campaign, board, tabs, full, setFull, enter }: CanvasProp
     // No vazio não faz nada (post-it é pela ferramenta ou pela tecla N).
     if (!it) return
     if (it.kind === 'timeline' && !it.locked) setTimelineId(it.id)
+    else if (it.kind === 'cena') scene?.onOpenCard(it)
+    else if (it.kind === 'wiki') {
+      if ((e.target as HTMLElement).closest('.board-wiki__head')) scene?.onOpenCard(it)
+      else { setEditCaret({ x: e.clientX, y: e.clientY }); startEdit(it.id) }
+    }
     else if (it.kind === 'component') { if (it.data.html) { setSelection([it.id]); setInteractId(it.id) } else if (!it.locked) setComponentEdit({ id: it.id }) }
     else if (it.kind === 'image') {
       const url = it.data.path ? urls.get(it.data.path) : null
@@ -1577,9 +1619,10 @@ function BoardCanvas({ campaign, board, tabs, full, setFull, enter }: CanvasProp
     <div className={`board${full ? ' board--full' : ''}${enter ? ` board--enter board--enter-${enter}` : ''}`}>
       <header className="board-header">
         <div className="board-header__titles">
-          <h3 className="board-header__title">{shield ? 'Escudo do mestre' : 'Quadro'}</h3>
+          {scene && <button type="button" className="board-header__back" onClick={scene.onBack}>← Todas as cenas</button>}
+          <h3 className="board-header__title">{scene ? scene.title : shield ? 'Escudo do mestre' : 'Quadro'}</h3>
           <p className="board-header__sub">
-            {shield
+            {scene ? (scene.subtitle ?? '') : shield
               ? 'Só os mestres da campanha veem este quadro. Fotos e arquivos postos aqui ficam só aqui: não vão pra Galeria nem pra Biblioteca.'
               : 'O quadro infinito da campanha, onde todo mundo edita junto e em tempo real.'}
           </p>
@@ -1618,8 +1661,17 @@ function BoardCanvas({ campaign, board, tabs, full, setFull, enter }: CanvasProp
         onPointerLeave={() => { pointerWorld.current = null }}
         onDoubleClick={onDoubleClick}
         onContextMenu={(e) => { if (dragRef.current) e.preventDefault() }}
-        onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy' } }}
+        onDragOver={(e) => { if (e.dataTransfer.types.includes('Files') || e.dataTransfer.types.includes(CARD_MIME)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy' } }}
         onDrop={(e) => {
+          const raw = e.dataTransfer.getData(CARD_MIME)
+          if (raw && scene) {
+            e.preventDefault()
+            try {
+              const card = JSON.parse(raw) as CardDrop
+              if ((card.kind === 'wiki' || card.kind === 'cena') && card.data && typeof card.data === 'object') addCards([card], toWorld(e.clientX, e.clientY))
+            } catch { /* arrasto de outra coisa */ }
+            return
+          }
           if (!e.dataTransfer.files.length) return
           e.preventDefault()
           const at = toWorld(e.clientX, e.clientY)
@@ -1746,7 +1798,7 @@ function BoardCanvas({ campaign, board, tabs, full, setFull, enter }: CanvasProp
               <span className="board-cursor__name">{c.name}</span>
             </div>
           ))}
-          {all.length === 0 && (
+          {all.length === 0 && !scene && (
             <div className="board-empty">
               <p className="board-empty__title">{shield ? 'Escudo em branco' : 'Quadro em branco'}</p>
               <p className="board-empty__text">

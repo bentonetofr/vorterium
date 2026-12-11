@@ -1,8 +1,11 @@
-import { memo, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { memo, useContext, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import type { BoardItem } from '../services/boardService'
 import { connectorCurve, inkColor, OUTLINE, type Point } from '../boardGeometry'
 import { alignOf, fontStack, useBoardFont } from '../boardFonts'
 import { Loader } from '../../../shared/components/Loader'
+import { BoardCardsContext } from '../boardCards'
+import { kindInfo } from '../../wiki/wikiPure'
+import { WikiAvatar } from '../../wiki/components/WikiAvatar'
 
 // ────────────────────────────────────────────────────────
 // Desenho de cada item do Quadro (no "mundo": posição e tamanho em
@@ -121,6 +124,8 @@ export const BoardItemView = memo(function BoardItemView(props: ItemViewProps) {
     case 'drawing':  return <DrawingView {...props} />
     case 'timeline': return <TimelineView {...props} />
     case 'component': return <ComponentView {...props} />
+    case 'wiki':     return <WikiCardView {...props} />
+    case 'cena':     return <SceneCardView {...props} />
     default:         return null
   }
 })
@@ -138,6 +143,63 @@ function useFitText(ref: React.RefObject<HTMLDivElement>, max: number) {
       el.style.fontSize = `${size}px`
     }
   })
+}
+
+// ── Cartão da Wiki (ligação viva com uma entrada) ───────
+
+const SCENE_STATUS: Record<string, string> = { rascunho: 'Rascunho', pronta: 'Pronta', jogada: 'Jogada' }
+
+function WikiCardView({ item, editing, onText, onDone }: ItemViewProps) {
+  const { wiki } = useContext(BoardCardsContext)
+  const entry = item.data.wikiId ? wiki?.get(item.data.wikiId) : undefined
+  const k = kindInfo(entry?.kind ?? 'conceito')
+  const note = item.data.note ?? ''
+  return (
+    <div
+      className={`board-item board-wiki${item.locked ? ' is-locked' : ''}${wiki && !entry ? ' board-wiki--gone' : ''}`}
+      data-board-id={item.id}
+      style={{ ...box(item), '--kind': k.color } as CSSProperties}
+    >
+      {!wiki ? (
+        <p className="board-wiki__empty">Carregando…</p>
+      ) : !entry ? (
+        <p className="board-wiki__empty">Entrada removida da Wiki</p>
+      ) : (
+        <>
+          <div className="board-wiki__head" title="Dois cliques aqui abrem a entrada">
+            <WikiAvatar entry={{ title: entry.title, kind: entry.kind as never, cover_url: entry.cover_url }} size={56} />
+            <div className="board-wiki__titles">
+              <span className="board-wiki__kind">{k.label}</span>
+              <strong className="board-wiki__name">{entry.title}</strong>
+            </div>
+          </div>
+          {entry.summary && <p className="board-wiki__summary">{entry.summary}</p>}
+          <EditableText
+            value={note}
+            editing={editing}
+            className="board-wiki__note"
+            placeholder="Dois cliques: anotar nesta cena"
+            onInput={(t) => onText(item.id, t)}
+            onDone={() => onDone(item.id)}
+          />
+        </>
+      )}
+    </div>
+  )
+}
+
+// ── Cartão de cena (leva a outra cena) ──────────────────
+
+function SceneCardView({ item }: ItemViewProps) {
+  const { scenes } = useContext(BoardCardsContext)
+  const scene = item.data.sceneId ? scenes?.get(item.data.sceneId) : undefined
+  return (
+    <div className={`board-item board-scenecard${item.locked ? ' is-locked' : ''}${scenes && !scene ? ' board-scenecard--gone' : ''}`} data-board-id={item.id} style={box(item)}>
+      <span className="board-scenecard__label">Cena</span>
+      <strong className="board-scenecard__name">{!scenes ? 'Carregando…' : scene ? scene.title : 'Cena removida'}</strong>
+      {scene && <span className="board-scenecard__status">{SCENE_STATUS[scene.status] ?? scene.status} · dois cliques abrem</span>}
+    </div>
+  )
 }
 
 // ── Post-it ─────────────────────────────────────────────
