@@ -1626,7 +1626,7 @@ export function BoardCanvas({ campaign, board, tabs, full, setFull, enter, scene
     <div className={`board${full ? ' board--full' : ''}${enter ? ` board--enter board--enter-${enter}` : ''}`}>
       <header className="board-header">
         <div className="board-header__titles">
-          {scene && <button type="button" className="board-header__back" onClick={scene.onBack}>← Todas as cenas</button>}
+          {scene && <button type="button" className="board-header__back" onClick={scene.onBack}>{scene.backLabel ?? '← Todas as cenas'}</button>}
           <h3 className="board-header__title">{scene ? scene.title : shield ? 'Escudo do mestre' : 'Quadro'}</h3>
           <p className="board-header__sub">
             {scene ? (scene.subtitle ?? '') : shield

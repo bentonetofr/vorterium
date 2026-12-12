@@ -3,9 +3,11 @@ import { useSearchParams } from 'react-router-dom'
 import type { CampaignWithRole } from '../../../shared/types'
 import { Loader } from '../../../shared/components/Loader'
 import { confirmDialog, promptDialog } from '../../../shared/components/dialogs'
+import { countPaths } from '../scenesModel'
 import { SCENE_STATUSES, statusLabel, type SceneStatus } from '../scenesPure'
 import { createScene, deleteScene, listScenes, updateScene, type Scene } from '../scenesService'
-import { SceneWorkspace } from './SceneWorkspace'
+import { SceneEditor } from './SceneEditor'
+import { SceneMap } from './SceneMap'
 import './Scenes.css'
 
 // ────────────────────────────────────────────────────────
@@ -19,6 +21,7 @@ export function ScenesPanel({ campaign }: { campaign: CampaignWithRole }) {
   const [scenes, setScenes] = useState<Scene[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const openId = params.get('cena')
+  const [view, setView] = useState<'lista' | 'mapa'>('lista')
 
   const load = useCallback(() => {
     listScenes(campaign.id).then(setScenes).catch((e: unknown) => setError(e instanceof Error ? e.message : 'Não foi possível carregar as cenas.'))
@@ -33,7 +36,7 @@ export function ScenesPanel({ campaign }: { campaign: CampaignWithRole }) {
   }
 
   const patch = (id: string, change: Partial<Scene>) => setScenes((list) => list?.map((s) => s.id === id ? { ...s, ...change } : s) ?? list)
-  const onSeeded = useCallback((id: string) => patch(id, { seeded: true }), [])
+  const onPatch = useCallback((id: string, change: Partial<Scene>) => setScenes((list) => list?.map((s) => s.id === id ? { ...s, ...change } : s) ?? list), [])
 
   async function add() {
     const title = await promptDialog({ title: 'Nova cena', label: 'Nome da cena', placeholder: 'O casamento sangrento', maxLength: 120, confirmLabel: 'Criar' })
@@ -73,7 +76,7 @@ export function ScenesPanel({ campaign }: { campaign: CampaignWithRole }) {
 
   const current = openId ? scenes.find((s) => s.id === openId) : undefined
   if (current) {
-    return <SceneWorkspace campaign={campaign} scene={current} scenes={scenes} onBack={() => open(null)} onOpen={open} onSeeded={onSeeded} />
+    return <SceneEditor key={current.id} campaign={campaign} scene={current} scenes={scenes} onBack={() => open(null)} onOpen={open} onPatch={onPatch} />
   }
 
   return (
@@ -83,15 +86,21 @@ export function ScenesPanel({ campaign }: { campaign: CampaignWithRole }) {
           <h3 className="scenes__title">Cenas</h3>
           <p className="scenes__sub">Monte cada cena com o elenco, o palco, os segredos e os caminhos possíveis. Só os mestres veem.</p>
         </div>
-        <button type="button" className="btn btn-primary" onClick={() => void add()}>Nova cena</button>
+        <div className="scenes__actions">
+          <div className="scene-tabs scene-tabs--mini" role="tablist" aria-label="Como ver as cenas">
+            <button type="button" role="tab" aria-selected={view === 'lista'} className={view === 'lista' ? 'is-on' : ''} onClick={() => setView('lista')}>Lista</button>
+            <button type="button" role="tab" aria-selected={view === 'mapa'} className={view === 'mapa' ? 'is-on' : ''} onClick={() => setView('mapa')}>Mapa</button>
+          </div>
+          <button type="button" className="btn btn-primary" onClick={() => void add()}>Nova cena</button>
+        </div>
       </header>
 
       {error && <p className="board-state board-state--error" role="alert">{error}</p>}
 
-      {scenes.length === 0 ? (
+      {view === 'mapa' ? <SceneMap scenes={scenes} onOpen={open} /> : scenes.length === 0 ? (
         <div className="scenes__empty">
           <p><strong>Nenhuma cena ainda.</strong></p>
-          <p>Crie a primeira, por exemplo "O casamento sangrento". Ela já nasce com os sete espaços: Palco, Elenco, Em jogo, Segredos e pistas, Caminhos, Consequências e Anotações livres.</p>
+          <p>Crie a primeira, por exemplo "O casamento sangrento". Ela é um documento com sete espaços: Palco, Elenco, Em jogo, Segredos e pistas, Caminhos, Consequências e Anotações. O site cruza tudo com a Wiki e a Cronos e avisa do que não bate.</p>
         </div>
       ) : (
         <ul className="scenes__grid">
@@ -100,6 +109,7 @@ export function ScenesPanel({ campaign }: { campaign: CampaignWithRole }) {
               <button type="button" className="scene-card__open" onClick={() => open(s.id)}>
                 <span className="scene-card__status">{statusLabel(s.status)}</span>
                 <strong className="scene-card__name">{s.title}</strong>
+                <span className="scene-card__meta">{s.content.cast.length} no elenco · {countPaths(s.content.paths)} caminho{countPaths(s.content.paths) === 1 ? '' : 's'}</span>
               </button>
               <div className="scene-card__tools">
                 <select value={s.status} onChange={(e) => setStatus(s, e.target.value as SceneStatus)} aria-label="Situação da cena">

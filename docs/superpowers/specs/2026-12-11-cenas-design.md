@@ -40,3 +40,13 @@ Sete itens `frame` criados ao abrir uma cena nova, em colunas, com `data.slot` (
 
 - `BoardPanel.tsx` tem quase 2000 linhas: mexer o mínimo (tipo do `board`, props de título, drop do painel).
 - Sem a migration o recurso não funciona (guardado, só o dono vê, avisa o que falta).
+
+## Revisão (11/12, mesmo dia): a cena vira documento
+
+O usuário não gostou da cena ser "só uma cópia do quadro" e pediu algo mais automatizado e detalhado. Decisões: os quatro automatismos (ficha viva do elenco, tensões e avisos, caminhos em árvore, consequências aplicadas) e preenchimento por formulário guiado por espaço.
+
+- `campaign_scenes.content` (jsonb, migration 20240257) guarda: palco (local, data, clima, entrada), elenco (o que quer/esconde/faz sob pressão), em jogo, segredos (quem sabe), caminhos em árvore (até 3 níveis, com efeitos e registro do que foi aplicado) e anotações. Modelo puro e testado em `scenesModel.ts`.
+- Ficha viva: `entryProfile` cruza Wiki (ligações por grupo, local) e Cronos (morte, eventos). Avisos: `sceneWarnings`.
+- Efeitos (`scenesApply.ts`): morte (evento de morte na Cronos), mudar relação, criar evento, revelar (publicar entrada/evento), avançar calendário. "Aconteceu" confirma e aplica; cada efeito guarda o que fez para "Desfazer".
+- A Tela livre (quadro com cartões da Wiki, Cronos e cenas) continua como uma aba do editor.
+- Fora: ficha de combate e bestiário (cada sistema guarda de um jeito), mostrar a cena aos jogadores.

@@ -54,6 +54,8 @@ export interface SceneBridge {
   title:      string
   subtitle?:  string
   onBack:     () => void
+  /** Texto do botão de voltar (padrão: "← Todas as cenas"). */
+  backLabel?: string
   adder:      MutableRefObject<CardAdder | null>
   /** O quadro preenche: os itens da cena agora (o painel lê as anotações das Consequências). */
   getItems:   MutableRefObject<(() => BoardItem[]) | null>
