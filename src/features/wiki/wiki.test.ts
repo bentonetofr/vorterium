@@ -123,3 +123,21 @@ describe('limpeza', () => {
     expect(timeAgo('2026-06-01T12:00:00Z', now)).toBe('há 9 dias')
   })
 })
+
+describe('relationInfo com o texto da relação', () => {
+  it('reconhece a relação pelo texto, sem diferenciar maiúsculas', async () => {
+    const { relationInfo } = await import('./wikiPure')
+    expect(relationInfo('pai-mae').group).toBe('familia')
+    expect(relationInfo('Pai/Mãe de').id).toBe('pai-mae')
+    expect(relationInfo(' cônjuge de ').id).toBe('conjuge')
+    expect(relationInfo('Aliado de').group).toBe('alianca')
+  })
+
+  it('texto que não é de nenhuma relação continua valendo igual nos dois lados', async () => {
+    const { relationInfo } = await import('./wikiPure')
+    const r = relationInfo('tio de criação')
+    expect(r.group).toBe('geral')
+    expect(r.label).toBe('tio de criação')
+    expect(r.inverse).toBe('tio de criação')
+  })
+})

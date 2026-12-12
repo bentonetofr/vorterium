@@ -120,10 +120,12 @@ export const RELATION_GROUP_LABEL: Record<RelationGroup, string> = {
 }
 
 const RELATION_BY_ID = new Map(WIKI_RELATIONS.map((r) => [r.id, r]))
+// Conexões gravadas com o texto no lugar do código ("Pai/Mãe de" em vez de "pai-mae") valem como a relação conhecida.
+const RELATION_BY_LABEL = new Map(WIKI_RELATIONS.map((r) => [r.label.trim().toLowerCase(), r]))
 
-/** Relação conhecida, ou uma escrita à mão (vale igual nos dois lados). */
+/** Relação conhecida (pelo código ou pelo texto), ou uma escrita à mão (vale igual nos dois lados). */
 export function relationInfo(relation: string): RelationInfo {
-  return RELATION_BY_ID.get(relation) ?? { id: relation, label: relation, inverse: relation, group: 'geral' }
+  return RELATION_BY_ID.get(relation) ?? RELATION_BY_LABEL.get(relation.trim().toLowerCase()) ?? { id: relation, label: relation, inverse: relation, group: 'geral' }
 }
 
 /** Como a conexão se lê a partir da entrada `viewerId`. */

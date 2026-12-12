@@ -57,7 +57,9 @@ export function WikiConnectionsDialog({ entry, entries, links, onLinkAdded, onLi
   }, [mine, byId, entry.id])
 
   const isCustom = relation === '__custom'
-  const relText = isCustom ? custom.trim() : relationInfo(relation).label
+  // Grava o código da relação ("pai-mae"), não o texto: é o código que a Genealogia e o Grafo entendem.
+  const relText = isCustom ? custom.trim() : relation
+  const relLabel = isCustom ? custom.trim() : relationInfo(relation).label
   const inverse = isCustom ? '' : relationInfo(relation).inverse
 
   // Quem já está ligado a esta entrada desse mesmo jeito (não dá pra repetir).
@@ -65,7 +67,7 @@ export function WikiConnectionsDialog({ entry, entries, links, onLinkAdded, onLi
     const rel = isCustom ? custom.trim().toLowerCase() : relation
     const set = new Set<string>()
     for (const l of mine) {
-      const same = isCustom ? l.relation.toLowerCase() === rel : l.relation === rel
+      const same = isCustom ? l.relation.toLowerCase() === rel : relationInfo(l.relation).id === rel
       if (same && rel) set.add(otherEnd(l, entry.id))
     }
     return set
@@ -96,12 +98,12 @@ export function WikiConnectionsDialog({ entry, entries, links, onLinkAdded, onLi
     setRelation(id)
     setMessage(null)
     // quem já estava escolhido e já tem essa ligação sai da seleção
-    setPicked((prev) => prev.filter((p) => !mine.some((l) => l.relation === id && otherEnd(l, entry.id) === p)))
+    setPicked((prev) => prev.filter((p) => !mine.some((l) => relationInfo(l.relation).id === id && otherEnd(l, entry.id) === p)))
   }
 
   async function connect() {
     if (busy || picked.length === 0) return
-    if (!relText) { setMessage({ tone: 'err', text: 'Escreva como as duas se ligam.' }); return }
+    if (!relLabel) { setMessage({ tone: 'err', text: 'Escreva como as duas se ligam.' }); return }
     setBusy(true); setMessage(null)
     const failed: string[] = []
     let ok = 0
@@ -211,7 +213,7 @@ export function WikiConnectionsDialog({ entry, entries, links, onLinkAdded, onLi
             <div className="wiki-cx__sentence" aria-live="polite">
               <WikiAvatar entry={entry} size={30} />
               <strong>{entry.title || 'Esta entrada'}</strong>
-              <em>{relText || '…'}</em>
+              <em>{relLabel || '…'}</em>
               {pickedEntries.length === 0 ? (
                 <span className="wiki-cx__ghost">escolha quem, abaixo</span>
               ) : (
@@ -221,7 +223,7 @@ export function WikiConnectionsDialog({ entry, entries, links, onLinkAdded, onLi
                 </span>
               )}
             </div>
-            {inverse && inverse !== relText && pickedEntries.length > 0 && (
+            {inverse && inverse !== relLabel && pickedEntries.length > 0 && (
               <p className="wiki-cx__inverse">Do outro lado se lê: <b>{inverse}</b> {entry.title}.</p>
             )}
 
@@ -287,7 +289,7 @@ export function WikiConnectionsDialog({ entry, entries, links, onLinkAdded, onLi
         <footer className="wiki-cx__foot">
           {message && <span className={message.tone === 'ok' ? 'wiki-cx__ok' : 'wiki-error'} role={message.tone === 'ok' ? 'status' : 'alert'}>{message.text}</span>}
           <button type="button" className="btn btn-ghost" onClick={onClose} disabled={busy}>Fechar</button>
-          <button type="button" className="btn btn-primary" onClick={() => void connect()} disabled={busy || picked.length === 0 || !relText}>
+          <button type="button" className="btn btn-primary" onClick={() => void connect()} disabled={busy || picked.length === 0 || !relLabel}>
             {busy ? 'Conectando…' : picked.length > 1 ? `Conectar ${picked.length}` : 'Conectar'}
           </button>
         </footer>

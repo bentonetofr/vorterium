@@ -166,3 +166,18 @@ describe('wrapName', () => {
     expect(wrapName('Supercalifragilisticoespialidoso')[0].length).toBeLessThanOrEqual(15)
   })
 })
+
+describe('conexões gravadas com o texto no lugar do código', () => {
+  // A janela de conexões chegou a gravar "Pai/Mãe de" em vez de "pai-mae": essas ligações têm que valer igual.
+  const byLabel = [
+    link('a', 'c', 'Pai/Mãe de'), link('b', 'c', 'pai/mãe de'), link('a', 'd', 'Pai/Mãe de'), link('b', 'd', 'Pai/Mãe de'),
+    link('a', 'b', 'Cônjuge de'), link('c', 'e', 'Cônjuge de'), link('c', 'f', 'Pai/Mãe de'), link('e', 'f', 'Pai/Mãe de'),
+  ]
+
+  it('monta a mesma árvore que com os códigos', () => {
+    const t = buildTree(entries, byLabel)
+    const ref = buildTree(entries, links)
+    expect(t.people.map((p) => [p.id, p.gen]).sort()).toEqual(ref.people.map((p) => [p.id, p.gen]).sort())
+    expect(t.marriages).toHaveLength(ref.marriages.length)
+  })
+})

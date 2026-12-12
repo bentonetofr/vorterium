@@ -202,7 +202,7 @@ export function buildTree(entries: WikiEntry[], links: WikiLink[], events: Timel
     if (relationInfo(l.relation).group !== 'familia') continue
     if (!byEntry.has(l.from_id) || !byEntry.has(l.to_id) || l.from_id === l.to_id) continue
     const a = l.from_id, b = l.to_id
-    switch (l.relation) {
+    switch (relationInfo(l.relation).id) {
       case 'pai-mae': push(parentsOf, b, a); break
       case 'irmao': push(siblings, a, b); push(siblings, b, a); sibDsu.union(a, b); break
       case 'conjuge': push(spouses, a, b); push(spouses, b, a); break
