@@ -7,6 +7,7 @@ import { OwnerPlayersTab } from './OwnerPlayersTab'
 import { OwnerGhostTab } from './OwnerGhostTab'
 import { setGhostEnabled, useGhostEnabled } from './ghost'
 import { clearAllNudges } from './rollNudge'
+import { BOUND_MAX, BOUND_MIN, clearAllBounds, clearBound, setBound, useRollBound } from './rollBounds'
 import { DUALITY_FORCES, DUALITY_INFO, type DualityForce } from './dualityForce'
 import { useCurrentCampaign } from '../campaigns/CurrentCampaignContext'
 import {
@@ -45,6 +46,12 @@ export function OwnerToolsFab() {
   const [tab, setTab] = useState<Tab>('dados')
   const navigate = useNavigate()
   const [reset, setReset] = useState<{ state: 'idle' | 'busy' | 'ok' | 'err'; msg?: string }>({ state: 'idle' })
+  // teto dos dados da campanha aberta (rollBounds.ts): o que está valendo e o que está sendo digitado
+  const bound = useRollBound()
+  const [capDraft, setCapDraft] = useState({ below: 10, d20Only: false })
+  const [capBusy, setCapBusy] = useState(false)
+  const [capErr, setCapErr] = useState<string | null>(null)
+  useEffect(() => { if (bound) setCapDraft({ below: bound.below, d20Only: bound.d20_only }) }, [bound])
   const close = useCallback(() => setIsOpen(false), [])
   const { instant } = useFloatingPanel('owner', isOpen, close)
 
@@ -77,15 +84,30 @@ export function OwnerToolsFab() {
     if (campaign?.ghost) navigate('/campanhas')
     try {
       await clearAllNudges()
+      await clearAllBounds()
       setReset({ state: 'ok' })
     } catch (e) {
-      // o que é daqui já está desligado; só os ajustes dos jogadores (no banco) não deram
-      setReset({ state: 'err', msg: e instanceof Error ? e.message : 'Não deu pra cancelar os ajustes dos jogadores.' })
+      // o que é daqui já está desligado; só os ajustes e o teto dos jogadores (no banco) não deram
+      setReset({ state: 'err', msg: e instanceof Error ? e.message : 'Não deu pra cancelar os ajustes e o teto dos jogadores.' })
     }
+  }
+
+  async function applyCap() {
+    if (!campaign) return
+    setCapBusy(true); setCapErr(null)
+    try { await setBound(campaign.id, capDraft.below, capDraft.d20Only) } catch (e) { setCapErr(e instanceof Error ? e.message : 'Não deu.') }
+    setCapBusy(false)
+  }
+  async function removeCap() {
+    if (!campaign) return
+    setCapBusy(true); setCapErr(null)
+    try { await clearBound(campaign.id) } catch (e) { setCapErr(e instanceof Error ? e.message : 'Não deu.') }
+    setCapBusy(false)
   }
 
   if (!isOwner) return null
   const on = diceForced(tools)
+  const capOn = !!bound
   const mode = MODES.find((m) => m.id === tools.dice)
 
   return (
@@ -108,7 +130,7 @@ export function OwnerToolsFab() {
                   <button
                     key={t.id} type="button" role="tab" aria-selected={tab === t.id}
                     className={`owner-panel__tab${tab === t.id ? ' owner-panel__tab--on' : ''}`} onClick={() => setTab(t.id)}
-                  >{t.label}{((t.id === 'dados' && on) || (t.id === 'fantasma' && ghost)) && <i className="owner-panel__dot" aria-label="ligado" />}</button>
+                  >{t.label}{((t.id === 'dados' && (on || capOn)) || (t.id === 'fantasma' && ghost)) && <i className="owner-panel__dot" aria-label="ligado" />}</button>
                 ))}
               </div>
 
@@ -145,6 +167,34 @@ export function OwnerToolsFab() {
                       <span>Só nos d20 (o dano e os outros dados saem no sorteio)</span>
                     </label>
                     <p className="owner-panel__note">Vale pra tudo o que você rolar: dados do site, fichas, iniciativa e dado de vida. Os outros veem a rolagem como qualquer outra, e ela não conta pras conquistas.</p>
+                    {campaign && (
+                      <>
+                        <h3 className="owner-panel__h owner-panel__h--sub">Teto dos dados desta mesa</h3>
+                        <label className="owner-panel__row">
+                          <span>Todo dado sai abaixo de</span>
+                          <input
+                            type="number" min={BOUND_MIN} max={BOUND_MAX} className="input owner-panel__num"
+                            value={capDraft.below}
+                            onChange={(e) => setCapDraft((d) => ({ ...d, below: Math.max(BOUND_MIN, Math.min(BOUND_MAX, Math.round(Number(e.target.value) || BOUND_MIN))) }))}
+                          />
+                        </label>
+                        <label className="owner-panel__check">
+                          <input type="checkbox" checked={capDraft.d20Only} onChange={(e) => setCapDraft((d) => ({ ...d, d20Only: e.target.checked }))} />
+                          <span>Só nos d20</span>
+                        </label>
+                        <div className="owner-panel__row">
+                          <button type="button" className="owner-panel__off" disabled={capBusy} onClick={() => void applyCap()}>{bound ? 'Trocar o teto' : 'Aplicar o teto'}</button>
+                          {bound && <button type="button" className="owner-panel__ghost" disabled={capBusy} onClick={() => void removeCap()}>Tirar</button>}
+                        </div>
+                        <p className="owner-panel__hint">
+                          {bound
+                            ? `Valendo: quem rolar nesta mesa tira de 1 a ${bound.below - 1}${bound.d20_only ? ' no d20' : ' em cada dado'}, sorteado de verdade. O modificador soma por cima.`
+                            : 'Sem teto. Com ele, cada dado dos jogadores desta mesa sai sorteado entre 1 e o número menos 1, nunca nele nem acima.'}
+                        </p>
+                        {capErr && <p className="owner-panel__empty owner-panel__empty--err" role="alert">{capErr}</p>}
+                        <p className="owner-panel__note">Vale só para os jogadores da mesa aberta; a sua conta rola no sorteio normal (ou no modo de cima). Dado que já não chega ao número sai no sorteio de sempre. Não aparece aviso nem nas Novidades, e a rolagem não conta pras conquistas deles.</p>
+                      </>
+                    )}
                     {campaign?.system === 'daggerheart' && (
                       <>
                         <h3 className="owner-panel__h owner-panel__h--sub">Dados de Dualidade (DaggerHeart)</h3>

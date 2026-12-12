@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { takeNudgedDie, takeNudgedDuality } from './rollNudge'
+import { boundedDie } from './rollBounds'
 import { isDualityForce, type DualityForce } from './dualityForce'
 
 // ────────────────────────────────────────────────────────
@@ -68,8 +69,11 @@ export function forcedDie(min: number, max: number, bonus = false): number | nul
   if (!s.armed || s.dice === 'off') {
     // sem modo próprio ligado: vale o ajuste que o dono deixou pro PRÓXIMO dado desta conta, se houver (rollNudge.ts)
     const n = takeNudgedDie(min, max, bonus)
-    if (n !== null) forceUsed = true
-    return n
+    if (n !== null) { forceUsed = true; return n }
+    // e o teto da campanha aberta (rollBounds.ts), que vale pros jogadores (a conta do dono rola no sorteio normal)
+    const b = s.armed ? null : boundedDie(min, max, bonus)
+    if (b !== null) forceUsed = true
+    return b
   }
   if (s.d20Only && max !== 20) return null
   forceUsed = true
