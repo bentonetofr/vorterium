@@ -1,81 +1,82 @@
-# Proposta de repaginação — Vorterium (versão 1, antes da revisão)
+# Proposta de repaginação — Vorterium (versão final)
 
-Agente 1 (pesquisa de design), fase 2. Data: 12/12/2026.
-Base: `docs/redesign/pesquisa.md` (fase 1) e `docs/redesign/analise.md` (analista).
-Esta é a proposta que o designer (3) vai seguir. O analista (2) responde em `proposta-revisao.md`.
-Depois disso eu fecho a versão final com a seção "O que mudou depois da revisão".
+Agente 1 (pesquisa de design). Data: 12/12/2026.
+Base: `docs/redesign/pesquisa.md` (fase 1), `docs/redesign/analise.md` (analista) e
+`docs/redesign/proposta-revisao.md` (revisão do analista). Esta é a versão que o designer (3) segue.
+O que mudou por causa da revisão está marcado com **[rev N]** no texto, e a seção 12 lista os 9 pontos um a um.
 
 ## 0. Decisão em uma frase
 
-**Direção A, "Noite e Ouro": evoluir a identidade, não trocar.** Fica o azul-noite com um dourado,
-Fraunces + Figtree, o cavaleiro, o losango com o fio dourado e o grão do fundo. O que muda é a execução:
-tokens recalibrados (sobretudo o tema claro), um sistema único de botão, aba, raio e tamanho de letra,
-e as features passando a obedecer aos tokens em vez de cravar cor.
+**Direção A, "Noite e Ouro": evoluir a identidade, não trocar.** Ficam o azul-noite com um dourado, Fraunces +
+Figtree, o cavaleiro, o losango com o fio dourado e o grão do fundo. Muda a execução: tokens recalibrados
+(sobretudo o tema claro e o alto contraste), um sistema único de botão, aba, raio e tamanho de letra, e as
+features passando a obedecer aos tokens em vez de cravar cor. **Nada de dado novo, rota nova ou consulta nova
+ao banco**: a repaginação só reorganiza o que cada tela já carrega.
 
-Confiança: **alta** na direção, **média para alta** nos valores. Testei a paleta injetando só os tokens
-novos nas telas reais (seção 2.4). A casca e as telas de preparação ficam certas só com isso.
-As fichas e os painéis com cor cravada não mudam com token nenhum, e por isso têm etapa própria (seção 9).
+Confiança: **alta** na direção (o analista aprovou sem ressalva), **média para alta** nos valores. A validação
+por injeção de tokens cobriu 1440 px e, depois da revisão, também 390, 820 e 844 (seção 2.4). Mas ela é um
+teste por cima: no `index.css` os tokens não terão a força de seletor extra da injeção, e cor cravada continua
+vencendo. Tem que ser conferido depois da etapa 1 **[rev 7]**.
 
 ---
 
 ## 1. Princípios (valem para toda tela)
 
-1. **Um dourado, e ele quer dizer algo.** O dourado marca ação principal, item ativo, foco e o nome da campanha.
-   Título de página, rótulo de papel ("MESTRE") e dica não são dourados.
-2. **No escuro, a elevação vem da luminosidade.** Superfície mais alta é mais clara. Sombra só em flutuante
-   (menu, modal, toast, janela). No claro, o que sobe fica mais claro e ganha sombra quente baixa.
-3. **No máximo 2 níveis de caixa.** Painel e, dentro dele, linhas, divisórias e espaço. Cartão dentro de cartão,
-   não.
+1. **Um dourado, e ele quer dizer algo:** ação principal, item ativo, foco e o nome da campanha.
+2. **No escuro, a elevação vem da luminosidade.** No claro, o que sobe fica mais claro e ganha sombra quente baixa.
+3. **No máximo 2 níveis de caixa.** Painel e, dentro dele, linhas, divisórias e espaço.
 4. **Estado nunca só por cor.** Sempre ícone ou palavra junto (WCAG 1.4.1).
-5. **Caixa alta só no rótulo de seção de painel** (12 px, 600, espaçamento 0,06em, cor `--text-muted`).
-   Aba, botão, selo, dica e papel ficam em caixa normal.
+5. **Caixa alta só no rótulo de seção de painel** (12 px, 600, espaçamento 0,06em, `--text-muted`).
 6. **Sem vidro, sem brilho, sem pílula em botão ou selo, sem degradê em botão.** Regras do dono.
-7. **Feature não crava cor.** Cada feature declara seus tokens locais a partir dos globais (seção 6).
-   Assim o tema claro sai de graça.
+7. **Feature não crava cor.** Cada uma declara tokens locais derivados dos globais (seção 6).
+8. **Texto sobre imagem** (capa da campanha, arte da Wiki, arte da escolha de sistema): sempre sobre um véu
+   escuro fixo (`rgba(7,12,24,.72)` na faixa do texto) e em cor clara fixa (`#f3eee2`), **nos dois temas**.
+   Uma foto não muda com o tema. A validação a 390 px no claro mostrou o nome da campanha em dourado escuro
+   sobre a capa, ilegível.
+9. **Movimento da feature é da feature.** Ao migrar estilos, `transform`, `animation` e `transition` das
+   classes de jogo (`DndMotion.css`, `TdaMotion.css`, `AltheriumMotion.css`, `CritWolf.css`, dados) ficam como
+   estão. Só cor, borda, raio, letra e espaçamento mudam **[rev 4]**.
+10. **Mudança só de apresentação.** Reordenar JSX e trocar classe pode. Mudar consulta, estado ou rota não pode.
+    Ao reordenar, nenhum componente com estado vivo pode desmontar: mover os irmãos, sem trocar `key`
+    (ex.: `ScreenPanel` com transmissão ativa) **[rev 2]**.
 
 ---
 
 ## 2. Tokens finais
 
 Os nomes são os de `src/index.css` e `refine.css`. Tokens novos estão marcados com **(novo)**.
-Os valores substituem os atuais em `:root` e `[data-theme="light"]`.
 
 ### 2.1 Cor — tema escuro (`:root`)
 
 | Token | Valor | Uso |
 |---|---|---|
-| `--bg-void` | `#070c18` | poço: campo de texto, palco, fundo atrás de tudo |
+| `--bg-void` | `#070c18` | poço: campo, palco, fundo atrás de tudo |
 | `--bg-base` | `#0b1222` | página |
 | `--bg-surface` | `#111a2e` | painel, cartão, barra lateral |
 | `--bg-elevated` | `#17223a` | cabeçalho de painel, linha selecionada, hover de cartão, aba ativa |
-| `--bg-overlay` | `#1e2b46` | menu, popover, modal, janela flutuante |
+| `--bg-overlay` | `#1e2b46` | menu, popover, modal, janela flutuante, HUD do Vortable |
 | `--bg-bright` | `#283754` | botão pressionado, trilho de barra (PV), chip ligado |
 | `--border-dim` | `rgba(196,208,240,0.08)` | divisória interna |
 | `--border-base` | `rgba(196,208,240,0.16)` | borda de painel e cartão |
 | `--border-bright` | `rgba(196,208,240,0.50)` | borda de campo e de componente (3:1 ou mais) |
-| `--text-primary` | `#e7eaf3` | texto e títulos, **e corpo de texto longo** (Wiki, Lore) |
+| `--text-primary` | `#e7eaf3` | texto, títulos e corpo de texto longo |
 | `--text-secondary` | `#b5bdd0` | apoio |
 | `--text-muted` | `#97a1b8` | rótulo, metadado (texto curto) |
-| `--text-inverse` | `#231503` | texto sobre dourado (botão primário, chip ligado) |
-| `--accent` | `#e8b04a` | dourado cheio: botão pressionado, chip ligado, barra de foco do item |
-| `--accent-bright` | `#f5cd7e` | **dourado como texto** (link, número em destaque, aba ativa) **e fundo do botão primário** |
-| `--accent-dim` | `#b98a32` | filete, ornamento, losango (não é texto) |
-| `--accent-glow` | `rgba(245,205,126,0.12)` | tinta de fundo do item ativo (sem brilho) |
-| `--accent-hover` **(novo)** | `#f8d896` | hover do botão primário |
-| `--accent-2` **(novo)** | `#5bbfae` "verdete" | "sua vez", jogador online, marca do jogador |
-| `--accent-3` **(novo)** | `#e9846a` "lacre" | marca do mestre: segredo, nota privada, "só você vê" |
-| `--gilded` | `rgba(232,176,74,0.40)` | borda dourada fina |
-| `--gilded-bright` | `rgba(232,176,74,1)` | borda dourada cheia |
+| `--text-inverse` | `#231503` | texto sobre dourado |
+| `--accent` | `#e8b04a` | dourado cheio: pressionado, chip ligado, barra do item ativo |
+| `--accent-bright` | `#f5cd7e` | dourado como texto **e** fundo do botão primário |
+| `--accent-dim` | `#b98a32` | filete, ornamento (não é texto) |
+| `--accent-glow` | `rgba(245,205,126,0.12)` | tinta de item ativo (sem brilho) |
+| `--accent-hover` **(novo)** | `#f8d896` | hover do primário |
+| `--accent-2` **(novo)** | `#5bbfae` verdete | "sua vez", jogador online |
+| `--accent-3` **(novo)** | `#e9846a` lacre | marca do mestre (segredo, "só você vê"), Medo na DH |
+| `--gilded` / `--gilded-bright` | `rgba(232,176,74,0.40)` / `rgba(232,176,74,1)` | borda dourada |
 | `--success` | `#84c98f` | |
-| `--warning` | `#f0a35a` | **laranja, longe do dourado** (o atual `#f0c84f` confunde com o acento) |
-| `--danger` | `#f4867e` | |
-| `--danger-bright` | `#f79a92` | hover de perigo |
+| `--warning` | `#f0a35a` | laranja, longe do dourado |
+| `--danger` / `--danger-bright` | `#f4867e` / `#f79a92` | |
 | `--info` **(novo)** | `#86b6f2` | |
 
 ### 2.2 Cor — tema claro (`[data-theme="light"]`)
-
-Papel de livro, menos amarelo que o atual. **O que sobe fica mais claro.**
-No claro, `--accent-bright` é o dourado **mais escuro**, porque ele é usado como texto em 399 lugares.
 
 | Token | Valor | Token | Valor |
 |---|---|---|---|
@@ -87,19 +88,15 @@ No claro, `--accent-bright` é o dourado **mais escuro**, porque ele é usado co
 | `--bg-bright` | `#e9e2d1` | `--accent-bright` | `#7a4f00` |
 | `--border-dim` | `rgba(74,58,30,0.12)` | `--accent-dim` | `#9c6f22` |
 | `--border-base` | `rgba(74,58,30,0.22)` | `--accent-glow` | `rgba(132,86,0,0.10)` |
-| `--border-bright` | `rgba(74,58,30,0.62)` | `--accent-hover` (novo) | `#6a4400` |
-| `--gilded` | `rgba(132,86,0,0.32)` | `--accent-2` (novo) | `#1d6e64` |
-| `--gilded-bright` | `rgba(132,86,0,0.80)` | `--accent-3` (novo) | `#a8432a` |
+| `--border-bright` | `rgba(74,58,30,0.62)` | `--accent-hover` | `#6a4400` |
+| `--gilded` | `rgba(132,86,0,0.32)` | `--accent-2` | `#1d6e64` |
+| `--gilded-bright` | `rgba(132,86,0,0.80)` | `--accent-3` | `#a8432a` |
 | `--success` | `#2e6b39` | `--warning` | `#94500a` |
-| `--danger` | `#b02a22` | `--danger-bright` | `#8f1f19` |
-| `--info` (novo) | `#22569f` | | |
+| `--danger` / `--danger-bright` | `#b02a22` / `#8f1f19` | `--info` | `#22569f` |
 
-**Pares obrigatórios (resposta ao pedido "a" do analista):**
-- *Acento como texto* = `--accent-bright` nos dois temas (escuro 10,5–13,0:1; claro 5,4–7,1:1).
-- *Texto sobre acento* = `--text-inverse` sobre `--accent-bright`, `--accent` ou `--accent-hover`
-  (escuro 9,1–12,9:1; claro 6,1–8,3:1).
-- Regra: **quem pinta fundo de `--accent`/`--accent-bright` escreve em `--text-inverse`**. Nunca com cor cravada.
-  O segmentado "Adversários" da DH reprova hoje no claro justamente por cravar o texto.
+**Pares obrigatórios:** dourado como texto = `--accent-bright` (escuro 10,5–13,0:1; claro 5,4–7,1:1).
+Texto sobre dourado = `--text-inverse` (escuro 9,1–12,9:1; claro 6,1–8,3:1).
+**Quem pinta fundo de `--accent`/`--accent-bright` escreve em `--text-inverse`**, nunca em cor cravada.
 
 ### 2.3 Acabamento (`refine.css`)
 
@@ -109,39 +106,35 @@ No claro, `--accent-bright` é o dourado **mais escuro**, porque ele é usado co
 | `--tint-hover` | `rgba(196,208,240,0.06)` | `rgba(74,58,30,0.06)` |
 | `--glass-bg` | `var(--bg-surface)` (sólido) | `var(--bg-surface)` |
 | `--glass-blur` | `none` | `none` |
-| `--surface-sheen` | manter | manter |
-| `--shadow-card` | `0 1px 2px rgba(0,0,0,.28)` (só o fio; sem sombra longa no escuro) | `0 1px 2px rgba(60,40,5,.08), 0 8px 24px -14px rgba(60,40,5,.25)` |
+| `--shadow-card` | `0 1px 2px rgba(0,0,0,.28)` | `0 1px 2px rgba(60,40,5,.08), 0 8px 24px -14px rgba(60,40,5,.25)` |
 | `--shadow-float` | `0 16px 40px -12px rgba(0,0,0,.65), 0 2px 6px rgba(0,0,0,.3)` | `0 16px 36px -14px rgba(60,40,5,.35), 0 2px 6px rgba(60,40,5,.1)` |
-| `--shadow-glow` | `none` (o nome continua, para não quebrar quem usa) | `none` |
-| `--hairline-gold` | manter (é identidade) | manter |
-
-Com `--glass-blur: none` e `--glass-bg` sólido, o vidro some de barra lateral, topo e doca sem mexer em seletor.
-Os `backdrop-filter` literais (modal, etc.) saem na etapa 7.
+| `--shadow-glow` | `none` (o nome fica) | `none` |
+| `--surface-sheen`, `--hairline-gold` | manter | manter |
 
 ### 2.4 Validação nas telas reais
 
-Injetei só os tokens das seções 2.1 a 2.3 (mais os raios da seção 4) por cima das prévias reais, sem mexer no código.
-Capturas em `/tmp/claude-0/s/397039100202/scratchpad/redesign/pesquisa/validacao/`. O script é
-`.../pesquisa/valida.cjs` e os tokens estão em `.../pesquisa/tokens-A.css`.
+Injetei só os tokens (2.1 a 2.3 e os raios de 4.1) por cima das prévias reais, sem tocar no código.
+Capturas em `/tmp/claude-0/s/397039100202/scratchpad/redesign/pesquisa/validacao/`. Scripts: `valida.cjs`
+(1440) e `valida2.cjs` (390, 820 e 844), com os tokens em `tokens-A.css`, todos na mesma pasta.
 
-| Tela | Resultado só com tokens |
+| Tela | Só com tokens |
 |---|---|
-| `casca-campanhas` claro | Botão "Criar campanha" legível (dourado escuro com creme), título e "MESTRE" legíveis, cartões mais claros que o fundo. **Continua ruim:** verde "ATIVA" cravado. |
-| `casca-campanha` escuro | Quase igual ao atual, de propósito. Os degraus de fundo ficam mais nítidos e somem o vidro e o brilho. |
-| `wiki` claro | A casca da Wiki fica certa. **Continua ruim:** cartões sem capa com letra pastel sobre pastel, porque as cores da categoria estão cravadas em TS. |
-| `cenas` claro | Ficou certo, salvo o verde "PRONTA" cravado. |
-| `sessao-abas` (Fichas DH) claro | Painel claro, "Nova ficha de NPC" certo. **Continua ruim:** "Pedir teste" amarelo cravado, botões dos adversários em pílula azul-marinho, selo "VISÍVEL" invisível, segmentado com texto escuro sobre dourado escuro. |
-| `ficha-viva` (D&D) escuro/claro | Não muda (paleta própria `--dsb-*`). Isso é bom: preserva a identidade até o dono decidir. |
-| `dh-mestre` claro | Igual à linha `sessao-abas`. |
+| `casca-campanhas` claro 1440/820/390 | primário legível, título e "MESTRE" legíveis, cartões acima do fundo. Continua ruim: o verde "ATIVA" cravado e o cabeçalho que quebra a 820 (é layout, etapa 3) |
+| `casca-campanha` claro 390 | **pior que antes** no nome da campanha sobre a capa (dourado escuro sobre a foto). Resolve com o princípio 8, já na etapa 1 |
+| `casca-campanha`/`-campanhas` escuro 1440/844 | quase igual ao atual, de propósito; somem o vidro e o brilho |
+| `wiki` claro 1440/390 | a casca fica certa. Os cartões sem capa continuam pastel sobre pastel até a etapa 6 (cores em TS) |
+| `cenas` claro 1440 | certo, salvo o verde "PRONTA" cravado |
+| `sessao-abas` claro 1440/390, escuro 820 | painel certo. Continuam ruins o "Pedir teste" amarelo, as pílulas azul-marinho e o segmentado; **o selo "VISÍVEL" regrediu** (pílula verde sem texto) → corrigido na etapa 1 (seção 9) **[rev 7]** |
+| `ficha-viva` (D&D) escuro/claro 1440, claro 844 | não muda (paleta própria `--dsb-*`), o que preserva a identidade até o dono decidir |
+| `landing` claro 390/1440, `login` claro 1440 | certos: "Entrar" em dourado escuro com creme (antes 3,2:1) |
 
-Conclusão: **os tokens resolvem a casca, as telas de preparação e o contraste do tema claro nos 399 usos de
-`--accent-bright`**. O resto é a etapa 5 (fichas e rolagem) e a etapa 6 (cores cravadas).
+Não cobri: ficha DH em janela no claro, Mesa, Vortable, 820 no claro das fichas. Por isso a etapa 1 termina com
+o `captura.cjs depois` **completo** (254 capturas), e não com uma lista curta **[rev 7]**.
 
 ### 2.5 Cores das categorias da Wiki (sai a paleta Tailwind 400)
 
-Mesma claridade percebida, matizes espaçados (OKLCH). Todas passam de 4,5:1 sobre `--bg-surface` nos dois temas,
-então servem para ponto, borda **e** texto. Cada categoria já tem glifo próprio em `wikiPure.ts`
-(♞ ⚑ ♜ …), o que atende o critério de não depender só de cor.
+Aprovadas pelo analista. Todas passam de 4,5:1 sobre `--bg-surface`; o glifo de cada categoria cumpre o
+"não só por cor".
 
 | Categoria | Nome | Escuro (triplo) | Contraste | Claro (triplo) | Contraste |
 |---|---|---|---|---|---|
@@ -156,73 +149,142 @@ então servem para ponto, borda **e** texto. Cada categoria já tem glifo própr
 | criatura | oliva | `193, 195, 122` | 9,38 | `95, 95, 6` | 6,22 |
 | conceito | ardósia | `182, 190, 203` | 9,26 | `84, 91, 102` | 6,34 |
 
-**Como aplicar sem mudar lógica.** Hoje `color` em `WIKI_KINDS` é um triplo `"r, g, b"`, usado como
-`rgba(var(--kind), a)` em 23 regras de CSS.
-- Criar em `index.css` os tokens **(novos)** `--cat-personagem` … `--cat-conceito` com o triplo de cada tema.
-- Em `wikiPure.ts`, trocar o valor por `'var(--cat-personagem)'` etc. O `style={{ '--kind': k.color }}` continua igual
-  e o CSS resolve o tema sozinho.
-- **Exceção:** `CastSection.tsx:107` usa `fill={\`rgb(${color})\`}` num atributo SVG, onde `var()` não funciona.
-  Lá, trocar para `style={{ fill: \`rgb(${color})\` }}`. É mudança de apresentação.
-- O mesmo vale para as categorias da Genealogia (`categoryInfo`, linha tracejada roxa fora da paleta) e para o
-  `genealogyPure.ts`. Conferir o teste `genealogy.test.ts`, que pode comparar os valores.
-- Cartão da Wiki sem capa: no claro, a letra grande usa `rgb(var(--kind))` cheio (já passa 5,9:1 ou mais) sobre
-  `--bg-elevated`, e não o pastel com transparência.
+**Aplicação:**
+- Tokens **(novos)** `--cat-<id>` com o triplo, em `:root`, `[data-theme="light"]` e no alto contraste (2.8).
+- Em `wikiPure.ts`, `color: 'var(--cat-personagem)'` etc. O `--kind` vale em 20 lugares (Wiki, Grafo, editor,
+  Cenas, Genealogia, **Quadro** `BoardItemView.tsx:163`) e `rgba(var(--kind), a)` continua funcionando.
+- Exceção: `CastSection.tsx:107` (`fill` em atributo SVG) vira `style={{ fill: … }}`.
+- Genealogia (`genealogyPure.ts`, `categoryInfo`): mesmo tratamento; conferir `genealogy.test.ts`.
+- Cartão sem capa: letra em `rgb(var(--kind))` cheio sobre `--bg-elevated`.
 
 ### 2.6 Tipografia
 
-- **Famílias:** `--font-display` Fraunces e `--font-body`/`--font-label` Figtree. Ficam como estão, com
-  `'Vt Emoji Mono'` na frente (regra do site). `--font-mono` continua Figtree, sem fonte nova; números usam
-  `font-variant-numeric: tabular-nums` (classe utilitária **(nova)** `.num`).
-- Fraunces nos títulos grandes: `font-variation-settings: "SOFT" 30` (ar de livro) e `"WONK" 0` na interface.
-- **Escala** (nomes atuais; um token novo):
+- Famílias: Fraunces (`--font-display`) e Figtree (`--font-body`/`--font-label`), com `'Vt Emoji Mono'` na frente.
+  `--font-mono` continua Figtree; números com a classe **(nova)** `.num` (`tabular-nums`).
+- Escala (nomes atuais + um token novo), **sempre em `rem`**:
 
-| Token | Tamanho | Uso |
-|---|---|---|
-| `--text-xs` | 12 px (0,75rem) | **piso**: rótulo de seção (caixa alta), metadado, legenda |
-| `--text-ui` **(novo)** | 13 px (0,8125rem) | controle denso: aba de nível 2, chip, botão pequeno, item de lista compacta |
-| `--text-sm` | 14 px | texto de interface denso, **piso para valores de ficha**, aba de nível 1 |
-| `--text-md` | 16 px | corpo |
-| `--text-lg` | 18 px | corpo editorial (Wiki, Lore, recaps), nome em cartão |
-| `--text-xl` | 20 px | título de painel |
-| `--text-2xl` | 24 px | título de seção; título de página no celular |
-| `--text-3xl` | 30 px | título de página |
-| `--text-4xl` | 36 px | nome da campanha, número grande de ficha |
-| `--text-5xl` | 48 px | landing, número herói (CA, Evasão) |
+| Token | 100% | 130% | Uso |
+|---|---|---|---|
+| `--text-xs` | 12 px | 15,6 px | piso: rótulo de seção, metadado, legenda |
+| `--text-ui` **(novo)** | 13 px | 16,9 px | controle denso: aba nível 2, chip, botão pequeno |
+| `--text-sm` | 14 px | 18,2 px | interface densa, aba nível 1, piso de valor de ficha |
+| `--text-md` | 16 px | 20,8 px | corpo |
+| `--text-lg` | 18 px | 23,4 px | corpo editorial, nome em cartão |
+| `--text-xl` | 20 px | 26 px | título de painel |
+| `--text-2xl` | 24 px | 31,2 px | título de seção; título de página no celular |
+| `--text-3xl` | 30 px | 39 px | título de página |
+| `--text-4xl` | 36 px | 46,8 px | nome da campanha, número grande de ficha |
+| `--text-5xl` | 48 px | 62,4 px | landing, número herói |
 
-- **Piso: nada abaixo de 12 px.** Exceções, todas justificadas:
-  1. selo numérico de contador (o "3" do botão de ferramentas), até 3 caracteres, peso 700: mínimo 11 px;
-  2. denominador em número de ficha ("4**/6**"): 12 px ao lado de um número de 24 px ou mais. Já cumpre o piso,
-     fica só registrado;
-  3. rótulos dentro do mapa do Vortable que acompanham o zoom e texto pintado nas texturas dos dados 3D:
-     fora da regra (são arte, não interface).
-- **Mapa de conversão dos 1.133 tamanhos cravados** (o designer aplica arquivo por arquivo):
-  `< 12,5 px → --text-xs` · `12,5–13,5 → --text-ui` · `13,5–15 → --text-sm` · `15–17 → --text-md` ·
-  `17–19 → --text-lg` · `19–22 → --text-xl` · `22–27 → --text-2xl` · `27–33 → --text-3xl` · `33–42 → --text-4xl` ·
-  `> 42 → --text-5xl`. Os 409 casos abaixo de 12 px sobem para 12. Onde isso estourar o espaço (atributos da DH),
-  quem cede é o texto auxiliar: "Correr · Saltar · Manobrar" vira dica de foco/hover ou vai para a linha de baixo.
-- **Ritmo:** altura de linha 1,5 na interface, 1,65 no editorial, 1,2 nos títulos. Texto editorial com `max-width: 68ch`.
-- **Títulos de página (um padrão só, item 12 do analista):** Fraunces 600, `--text-3xl` (24 px no celular),
-  cor `--text-primary`, com o losango + fio dourado embaixo (`.page__header::before/::after`, que já existe).
-  **O único título dourado é o nome da campanha** no cabeçalho da área da campanha.
+- **Escala do usuário [rev 5].** Configurações tem `TEXT_SCALES = [90, 100, 115, 130]` (`settingsStore.ts:20`),
+  que muda o `font-size` do `<html>`. Hoje os 1.133 tamanhos em px ignoram isso. Convertidos para tokens em `rem`,
+  passam a acompanhar, e isso é o certo para acessibilidade. Consequência: **todo critério de pronto que envolve
+  letra inclui uma captura a 130%**. No Playwright: `document.documentElement.style.fontSize = '20.8px'` depois do load.
+  Onde o espaço não comporta 130%, **o texto auxiliar cede, a letra não encolhe**: rótulo curto com o nome inteiro em
+  `title` + `aria-label`, ou ícone sem rótulo com `aria-label` e dica.
+- **Piso: nada abaixo de 12 px (a 100%).** Exceções fechadas:
+  1. **Selo numérico de contador** (o "3" do ☰), até 3 caracteres, peso 700: mínimo 11 px.
+  2. **Desenho que acompanha o zoom** (fora da regra): mapa do Vortable, rótulos da Genealogia, do Cronos, do Grafo e
+     do Quadro. São desenho em tela que escala; o piso vale para a interface em volta deles **[rev 5]**.
+  3. **Conteúdo formatado pelo usuário** (fora da regra): tamanhos que a pessoa escolhe no Caderno (`NoteFormatBar.tsx`),
+     papéis dos Documentos (`paperStyles.ts`), notas e textos do Quadro **[rev 5]**.
+  4. **Arte** (fora da regra): texturas dos dados 3D, Livro e Torre (pixel art).
+  5. **Faixa de 7 números da ficha D&D com o celular deitado** (≤ 900 px de largura): a letra fica em 12 px, mas os
+     rótulos longos viram curtos ("Perc. passiva", "Desloc.", "Proficiência" → "Profic.") com o nome inteiro em
+     `title`/`aria-label`. Se ainda quebrar a 130%, a faixa passa a 4 + 3 colunas **[rev 5]**.
+  6. **Barra ao vivo do Vortable** (`.live-tool`, que já vaza a 820 e 844): letra de 12 px mantida; abaixo de 900 px
+     os botões ficam só com ícone (`aria-label` + dica) e o que não couber vai para um "⋯" da barra **[rev 5]**.
+  7. **Doca do celular a 115–130%:** os rótulos somem e ficam os ícones com `aria-label`.
+  8. **Cartões de rolagem dos outros** (`DhWatch`, `DndRolls`), pequenos de propósito: ficam em 12 px e mostram menos
+     (nome + total; o detalhe abre ao tocar), em vez de encolher a letra.
+- **Mapa de conversão** dos tamanhos cravados: `< 12,5 px → --text-xs` · `12,5–13,5 → --text-ui` ·
+  `13,5–15 → --text-sm` · `15–17 → --text-md` · `17–19 → --text-lg` · `19–22 → --text-xl` · `22–27 → --text-2xl` ·
+  `27–33 → --text-3xl` · `33–42 → --text-4xl` · `> 42 → --text-5xl`. Não se aplica às exceções 2 a 4.
+- Ritmo: altura de linha 1,5 na interface, 1,65 no editorial, 1,2 nos títulos; editorial com `max-width: 68ch`.
+- **Título de página:** Fraunces 600, `--text-3xl` (`--text-2xl` no celular), `--text-primary`, com o losango + fio
+  dourado. **O único título dourado é o nome da campanha.**
 
 ### 2.7 Espaço, alvo, camada e movimento
 
-- `--space-*`: manter. Entre blocos de um painel, 16 px; entre painéis, 24 px; entre seções, 40–48 px.
-- Alvos **(novos)**: `--hit-min: 32px` (ponteiro fino) e `--hit-touch: 44px` (`pointer: coarse`, em `touch.css`).
-- Camadas **(novas)**: `--z-sticky 10`, `--z-dock 40`, `--z-fab 50`, `--z-popover 60`, `--z-window 65`, `--z-modal 70`,
-  `--z-toast 80`. O Vortable em tela cheia fica de fora. Os 54 z-index literais migram na etapa 7.
-- Movimento (`motion.css`): `--motion-fast 120ms`, `--motion-base 200ms`, `--motion-slow 320ms`
-  (hoje 440, longo demais). `--ease-spring` só em dado e conquista. Com movimento reduzido, trocar deslocamento
-  por um fade de 120 ms em vez de zerar tudo.
+- `--space-*`: manter. 16 px entre blocos de um painel, 24 px entre painéis, 40–48 px entre seções.
+- **(novos)** `--hit-min: 32px` e `--hit-touch: 44px` (`pointer: coarse`, em `touch.css`, que já garante 40 px; sobe para 44).
+- **(novos)** `--z-sticky 10`, `--z-dock 40`, `--z-fab 50`, `--z-popover 60`, `--z-window 65`, `--z-modal 70`, `--z-toast 80`.
+- **Movimento [rev 7]:** `--motion-fast 120ms`, `--motion-base 200ms`, `--motion-slow 320ms`.
+  Regra amarrada ao JSX: **a animação de saída nunca é mais longa que o `exitMs`** do `<Presence>` que a controla
+  (padrão 200; `dialogs.tsx` 220; `Select.tsx` 150; `Collapse` `COLLAPSE_EXIT_MS`). Se ficar mais longa, a saída é
+  cortada. Se ficar bem mais curta, sobra um instante parado; então a saída usa `--motion-base` (200) onde o `exitMs`
+  é 200 ou mais, e `--motion-fast` (120) no `Select`. `--motion-slow` só em entrada.
+- **Dois "reduzir movimento" [rev 7]:**
+  - `prefers-reduced-motion` do sistema (blocos do `motion.css`): passa de "zera tudo" para fade curto de 120 ms,
+    sem deslocamento nem escala.
+  - Opção própria `data-reduce-motion="on"` das Configurações (`a11y.css:7-16`, com `!important`): **não muda**,
+    continua zerando tudo. A pessoa pediu isso explicitamente.
+  - Nos dois casos os dados continuam aparecendo (decisão do patch 2.46).
+
+### 2.8 Alto contraste (`a11y.css`) **[rev 6]**
+
+O modo alto contraste (`:root[data-high-contrast="on"]`, `a11y.css:22-40`) redefine texto, borda e dourado.
+Os tokens novos precisam de valor ali, ou o modo fica pela metade. Meta e resultado: 7:1 (AAA) ou mais no pior fundo, em todos os tokens.
+Fundos iguais aos do tema. A tabela traz o valor final de cada token no modo (texto e borda iguais aos de hoje; dourado do claro escurece para `#5a3a00`):
+
+**Alto contraste — tema escuro** (meta: 7:1, AAA, no pior fundo)
+
+| Token | Valor | Pior razão | Melhor razão |
+|---|---|---|---|
+| `--text-primary` | `#ffffff` | 11.90 | 19.54 |
+| `--text-secondary` | `#f4ead9` | 9.98 | 16.39 |
+| `--text-muted` | `#d9cbb6` | 7.46 | 12.25 |
+| `--accent-bright` | `#ffd48a` | 8.52 | 13.99 |
+| `--accent` | `#f2bf5e` | 7.02 | 11.53 |
+| `--accent-hover` | `#ffe2ad` | 9.48 | 15.57 |
+| `--accent-2` | `#86e3d2` | 7.89 | 12.96 |
+| `--accent-3` | `#ffbaa6` | 7.27 | 11.93 |
+| `--success` | `#a8e6b0` | 8.28 | 13.59 |
+| `--warning` | `#ffc28a` | 7.56 | 12.41 |
+| `--danger` | `#ffb6b0` | 7.12 | 11.70 |
+| `--info` | `#b0d2ff` | 7.65 | 12.57 |
+
+**Alto contraste — tema claro** (meta: 7:1, AAA, no pior fundo)
+
+| Token | Valor | Pior razão | Melhor razão |
+|---|---|---|---|
+| `--text-primary` | `#000000` | 15.96 | 21.00 |
+| `--text-secondary` | `#1c1204` | 14.03 | 18.46 |
+| `--text-muted` | `#3a2c14` | 10.30 | 13.55 |
+| `--accent-bright` | `#5a3a00` | 7.82 | 10.29 |
+| `--accent` | `#5e3d00` | 7.45 | 9.80 |
+| `--accent-hover` | `#4a2f00` | 9.40 | 12.37 |
+| `--accent-2` | `#0c4a42` | 7.70 | 10.13 |
+| `--accent-3` | `#7a2a14` | 7.36 | 9.68 |
+| `--success` | `#1b4a24` | 7.78 | 10.24 |
+| `--warning` | `#5e3200` | 8.26 | 10.87 |
+| `--danger` | `#7e1a14` | 7.80 | 10.27 |
+| `--info` | `#143a70` | 8.54 | 11.24 |
+
+Texto do botão HC escuro #231503 s/ #ffd48a: 12.74 · HC claro #ffffff s/ #5a3a00: 10.29
+
+`--cat-*` no alto contraste (pior caso 7,1:1):
+- escuro: personagem `242, 206, 153` · evento `255, 193, 181` · divindade `254, 191, 220` ·
+  organizacao `220, 201, 255` · local `173, 217, 255` · povo `149, 226, 245` · item `152, 230, 214` ·
+  sessao `185, 226, 176` · criatura `215, 217, 156` · conceito `205, 213, 226`;
+- claro: personagem `92, 59, 0` · evento `106, 45, 36` · divindade `100, 44, 73` · organizacao `74, 54, 107` ·
+  local `21, 68, 112` · povo `0, 77, 96` · item `0, 81, 68` · sessao `37, 78, 28` · criatura `70, 70, 0` ·
+  conceito `60, 67, 77`.
+
+As outras opções das Configurações continuam e precisam ser conferidas por etapa:
+- **Texto espaçado** (`data-roomy-text`): a etapa 3 confere se a doca e as abas não cortam.
+- **Foco forte** (`data-strong-focus`, contorno amarelo `#ffd54a` + sombra): fica como está; vence o anel normal (4.2).
+- **Sem efeitos** (`data-no-effects`): fica.
+
+Script dos valores: `.../pesquisa/hc.js` e `hccat.js`.
 
 ---
 
-## 3. Contraste final (Direção A, medido por script)
+## 3. Contraste final (tema escuro e claro, Direção A)
 
 Razão WCAG 2.x; em subscrito, o Lc do APCA (só referência). Mínimo: 4,5 para texto, acento e estado; 3 para
-`accent-dim` (não é texto) e `border-bright`. `border-base` é divisória decorativa, sem mínimo.
-**Nenhum par fica abaixo do mínimo em nenhum fundo, nos dois temas.**
-Script: `/tmp/claude-0/s/397039100202/scratchpad/redesign/pesquisa/contraste.js` (`node contraste.js A`).
+`accent-dim` e `border-bright`. **Nenhum par fica abaixo do mínimo em nenhum fundo.**
+Script: `/tmp/claude-0/s/397039100202/scratchpad/redesign/pesquisa/contraste.js` (`node contraste.js A`) e `extras.js`.
 
 **Fundos × texto — tema escuro**
 
@@ -297,388 +359,443 @@ pares de texto/acento/status abaixo do mínimo (fundos todos): 0
 | texto de aba ativa (accent-bright) s/ elevated | `#7a4f00` / `#fffdf8` | 7.01 | 4.5 |
 | texto de aba inativa (secondary) s/ surface | `#463d2f` / `#f9f6ee` | 9.88 | 4.5 |
 
-Observação APCA: no escuro, `--text-secondary` fica em Lc ~65 e `--text-muted` em Lc ~50. Por isso o corpo de
-texto longo usa `--text-primary` (Lc 90 ou mais), e o muted fica para texto curto (rótulo, metadado).
+Observação APCA: no escuro, `--text-secondary` fica em Lc ~65 e `--text-muted` em Lc ~50. Corpo de texto longo usa
+`--text-primary`; o muted fica para texto curto.
 
 ---
 
 ## 4. Regras de componente
 
-### 4.1 Raios (de 62 valores para 5)
+### 4.1 Raios (de 62 valores para 5; aprovado)
 
 | Token | Valor | Onde |
 |---|---|---|
-| `--radius-sm` | 3 px | chip, selo, campo pequeno, barra de progresso, tooltip |
-| `--radius-md` | 6 px | **botão (teto)**, campo, aba, item de menu |
+| `--radius-sm` | 3 px | chip, selo, campo pequeno, barra de progresso, dica, caixa de trilha |
+| `--radius-md` | 6 px | **botão (teto)**, campo, aba, item de menu, botão de HUD |
 | `--radius-lg` | 10 px | cartão, painel, trilho de abas, toast |
 | `--radius-xl` | 14 px | modal, folha de baixo, janela flutuante |
-| `--radius-round` **(novo)** | 50% | só avatar, botão-ícone redondo (FAB), ponto de status |
+| `--radius-round` **(novo)** | 50% | avatar, FAB, ponto de status |
 
-Conversão: `0 → 0` · `1–4 px → sm` · `5–8 → md` · `9–12 → lg` · `13–24 → xl` · `50% → round`.
-**`999px` (94 casos):** em botão ou selo vira `md`/`sm`; em avatar vira `round`. Só fica pílula o trilho do
-interruptor (switch), a alça de rolagem e o polegar do slider. Pela regra do dono, botão nunca passa de 6 px.
+Conversão: `0 → 0` · `1–4 px → sm` · `5–8 → md` · `9–12 → lg` · `13–24 → xl` · `50% → round` · `999px` → `md`/`sm`
+em botão e selo, `round` em avatar. Continuam pílula só o trilho do interruptor, a alça de rolagem e o polegar do slider.
 
-### 4.2 Botões (de 96 famílias para 4 variantes, 3 tamanhos e 1 forma)
+### 4.2 Botões **[rev 4]**
 
-**Variantes**
+**A. Botões de interface: 4 variantes, 3 tamanhos, 1 forma**
 
 | Classe | Aparência | Quando |
 |---|---|---|
-| `.btn-primary` | fundo `--accent-bright`, texto `--text-inverse`, sem borda | **uma** ação principal por área visível |
-| `.btn-ghost` (= secundário; o nome fica por causa dos 578 usos) | fundo transparente, borda `--border-base`, texto `--text-primary`; hover `--tint-hover` + borda `--border-bright` | ações comuns |
-| `.btn-quiet` **(nova)** | sem borda e sem fundo, texto `--text-secondary`; hover `--tint-hover` e texto `--text-primary` | barra de ferramentas, ações de linha ("Renomear"), "Cancelar" |
-| `.btn-danger` | borda `color-mix(--danger 45%, transparent)`, texto `--danger`; hover com fundo `color-mix(--danger 10%)` | apagar, sair da campanha |
-| `.btn-danger.btn--solid` **(modificador novo)** | fundo `--danger`, texto `--text-inverse` | **só** no botão de confirmar do diálogo destrutivo |
+| `.btn-primary` | fundo `--accent-bright`, texto `--text-inverse` | uma ação principal por área visível |
+| `.btn-ghost` (= secundário; o nome fica pelos 578 usos) | transparente, borda `--border-base`, texto `--text-primary` | ações comuns |
+| `.btn-quiet` **(nova)** | sem borda e sem fundo, texto `--text-secondary` | barra de ferramentas, ação de linha, "Cancelar" |
+| `.btn-danger` (+ `.btn--solid` **(novo)** só no diálogo destrutivo) | borda e texto `--danger`; o sólido: fundo `--danger`, texto `--text-inverse` | apagar, sair |
 
-Os aliases `.primary-button`, `.secondary-button` e `.danger-button` continuam apontando para as mesmas regras.
+Aliases `.primary-button`, `.secondary-button` e `.danger-button` continuam.
+Tamanhos: `.btn-sm` 32 px / `--text-ui` · padrão 40 px / `--text-sm` · `.btn-lg` **(novo)** 48 px / `--text-md`.
+Com `pointer: coarse`, todos ficam com no mínimo 44 px.
+Forma: `.btn-icon` **(nova)**, quadrado, raio `md` (`round` só nos FABs), `aria-label` obrigatório.
 
-**Tamanhos** (altura; com `pointer: coarse`, o mínimo sobe para 44 px em todos):
+**B. Categorias de jogo (não viram `.btn-ghost`)**
 
-| Classe | Altura | Letra | Padding horizontal |
-|---|---|---|---|
-| `.btn-sm` | 32 px | `--text-ui` | 12 px |
-| (padrão) | 40 px | `--text-sm` | 16 px |
-| `.btn-lg` **(novo)** | 48 px | `--text-md` | 24 px |
+| Categoria | Famílias | Regra |
+|---|---|---|
+| **Dado** | `.die-btn` (`index.css`), `.quick-roll-btn`, `.dice-roll-btn` (`DiceRollerPanel.css`, `DndDiceWindow.css`), botões 1d2…1d100 do cartão de dados | mantêm a classe. Forma: raio `md`, `.num`, ícone do dado + número, alvo de 44 px no toque. Cor: fundo `--bg-elevated`, borda `--border-base`; escolhido = `--tint-active` + borda `--gilded-bright`. |
+| **Rolagem pela ficha** | `.dsh-rollbtn` (`DndBook.css`, `DndMotion.css`), botões de atributo e perícia das fichas | mantêm a classe, os estados `is-crit`/`is-fail` e **toda a animação**. A cor vem de `--sheet-accent` (repouso), `--roll-crit` (`--success`) e `--roll-fail` (`--danger`). Sai o degradê de `.dsh-rollbtn.is-crit` (único em botão no site) e entra cor chapada + a palavra "Crítico!". |
+| **HUD do Vortable** (controle sobre o mapa) | `.vt-btn` (`EngineMobile.css`), `.mode-btn` (`ModeButton.css`), `.scene-btn` (`SceneBar.css`), `.char-btn` (`CharacterStudio.css`), `.editor-bar__btn`, `.live-tool` | variante **(nova)** `.btn-hud`: **opaca** (`--bg-overlay` + borda `--border-bright` + `--shadow-float`), raio `md`, 44 px no toque, ligado = `aria-pressed` com borda `--accent` e texto `--accent-bright`. Botão transparente some sobre o mapa. |
+| **Alternar** | `.live-btn` (`SessionLiveBadge.css`, abrir/fechar sessão), olho de visibilidade (`.npc-card__eye`, Esconder/Mostrar da DH) | `aria-pressed`. Ligado: fundo `--bg-bright` + texto `--text-primary` + ícone que muda (olho aberto/fechado). Pode ser `.btn-ghost` ou `.btn-icon`, mas sempre com `aria-pressed`. |
+| **Contador e trilha** | `.tda-stepper__btn`, `.td-stepper__btn` (+/−), `.tda-track__box`, caixas de PV/Fadiga/Esperança da DH, espaços de magia, `.alth-badge--btn` | contador: `.btn-icon .btn-sm` (44 px no toque, como o `touch.css` já garante). Caixa de trilha: componente **(novo)** `.track-box`, quadrado de 20 px (alvo de 32/44 px com área invisível), raio `sm`, borda `--border-bright`, marcada = cheia na cor do recurso + traço diagonal (não só cor). |
+| **Segmentado** | `.cfg-seg__btn` (`role="radio"`), Lista/Mapa, Grade/Lista, Adversários/Ambientes | `.seg` (4.4), não `.btn`. |
+| **Fora do sistema** | `.lb-btn`, `.lb-btn--gold`, botões da Torre | **Livro e Torre ficam como estão** (pixel art). A versão 1 mandava `.lb-btn--gold` virar primário; isso caiu. |
 
-**Forma:** `.btn-icon` **(nova)**, quadrado na altura do tamanho, raio `md` (ou `round` só nos FABs),
-`aria-label` obrigatório.
+**Estados (todas as categorias):** padrão · hover · pressionado (primário → `--accent`; os outros → `--bg-bright`;
+sem `translateY`) · foco (anel de 2 px `--accent-bright`, afastamento de 2 px, mais `box-shadow: 0 0 0 2px var(--bg-base)`;
+com "foco forte" vale o amarelo do `a11y.css`) · desabilitado (`opacity .45`, `not-allowed`) · carregando (`aria-busy`,
+spinner, largura mantida) · ligado (`aria-pressed`).
 
-**Estados** (todas as variantes): padrão · hover · pressionado (`:active`: primário vai para `--accent`, os outros
-para `--bg-bright`; sem `translateY`) · foco (`:focus-visible`: anel de 2 px `--accent-bright` com afastamento de 2 px,
-mais `box-shadow: 0 0 0 2px var(--bg-base)` por dentro, para passar 3:1 também sobre o dourado) · desabilitado
-(`opacity .45`, `cursor: not-allowed`, sem hover) · carregando (`aria-busy="true"`: spinner no lugar do ícone,
-largura mantida, clique bloqueado) · ligado (`aria-pressed="true"`, só em botão de alternar: fundo `--bg-bright`,
-texto `--text-primary`).
+**Implementação:** `.btn` lê `--btn-bg`, `--btn-fg`, `--btn-bd` e `--btn-h`; cada variante só redefine esses tokens.
+Família que precisa de cor própria redefine `--btn-bg` na raiz dela, não a regra inteira.
 
-Ícone + texto: ícone de 16 px, `gap: 8px`. Texto em caixa normal, peso 600, `letter-spacing: 0`.
-Implementação: `.btn` lê `--btn-bg`, `--btn-fg`, `--btn-bd` e `--btn-h`, e cada variante só redefine esses tokens.
-Família de feature que precisar de cor própria (ficha) redefine `--btn-bg` dentro da raiz dela, e não a regra inteira.
-
-**Componentes que não são botão** (cada um ganha uma regra global própria, em `refine.css`):
-- **Segmentado** `.seg` **(novo)** para Lista/Mapa, Grade/Lista e Adversários/Ambientes: trilho `--bg-void`,
-  item ligado `--bg-elevated` + texto `--text-primary` + traço inferior de 2 px `--accent`. Sem fundo dourado
-  cheio (evita o problema do texto cravado).
-- **Chip de filtro** `.chip` **(novo)**: raio `sm`, borda `--border-base`, `--text-ui`; ligado: borda `--gilded-bright`
-  + fundo `--tint-active`. Usado nos filtros da Wiki e da Atividade (hoje em pílula).
-- **Selo** `.badge`: raio `sm`, `--text-xs`, caixa normal, fundo `--bg-elevated`. Selo de estado = ícone + palavra.
-
-**Como mapear as famílias existentes** (o designer aplica feature por feature, na etapa 5; não precisa
-renomear nada que JS usa):
+**Mapa das famílias de interface** (as de jogo estão no quadro B):
 
 | Hoje | Vira |
 |---|---|
-| `*--primary`, `*--gold`, `*--main`, `*--accent` em botão (`.dsh-chip--primary`, `.alth-act--primary`, `.tda-btn--primary`, `.editor-bar__btn--primary`, `.dimp__go--primary`, `.dsp-btn--primary`, `.lb-btn--gold`, `.dh-gold`, `.dhq-btn--primary`, `.ace-btn--primary`, `.lore-btn--primary`, `.td-btn--primary`, `.dip-btn--primary`, `.dfp-btn--primary`, `btn--primary`/`btn--gold` em JSX) | `.btn .btn-primary` |
+| `*--primary`, `*--gold`, `*--main`, `*--accent` em botão de interface (`.dsh-chip--primary`, `.alth-act--primary`, `.tda-btn--primary`, `.editor-bar__btn--primary` fora do mapa, `.dimp__go--primary`, `.dsp-btn--primary`, `.dh-gold`, `.dhq-btn--primary`, `.ace-btn--primary`, `.lore-btn--primary`, `.td-btn--primary`, `.dip-btn--primary`, `.dfp-btn--primary`, `btn--primary`/`btn--gold` em JSX) | `.btn .btn-primary` |
 | "Pedir teste" (pintado com cor de aviso) | `.btn .btn-primary` |
-| "Transmitir tela" azul (`.tl-*`) | `.btn .btn-primary .btn-lg` para o mestre |
-| "Automatizar" vermelho da ficha D&D | `.btn .btn-primary` com `--btn-bg: var(--sheet-accent)` (identidade da ficha, seção 7) |
+| "Transmitir tela" (`.tl-*`) | `.btn .btn-primary .btn-lg` |
+| "Automatizar" da D&D | `.btn .btn-primary` com `--btn-bg: var(--sheet-accent)` |
 | `*--danger`, `.is-danger`, `.wiki-delete`, `*-remove`, `.dlg--danger`, `.world__menu-danger` | `.btn .btn-danger` (no diálogo: `+ .btn--solid`) |
-| família-base sem modificador (`.ace-btn`, `.lore-btn`, `.dip-btn`, `.lb-btn`, `.vt-btn`, `.scene-btn`, `.mesa-btn`, `.td-btn`, `.tda-btn`, `.dsp-btn`, `.dhq-btn`…) | `.btn .btn-ghost` |
-| ações em texto dentro de cartão ("Renomear", "Apagar" de Cenas, links de nota) | `.btn .btn-quiet .btn-sm` (o "Apagar" em `.btn-danger .btn-sm`) |
-| botões em pílula da DH (Duplicar/Esconder/Apagar), Notebook, Documents, Genealogia | `.btn-ghost .btn-sm` / `.btn-danger .btn-sm`, raio `md` |
-| `.btn-sm` atual | continua |
+| família de interface sem modificador (`.ace-btn`, `.lore-btn`, `.dip-btn`, `.mesa-btn`, `.td-btn`, `.tda-btn`, `.dsp-btn`, `.dhq-btn`…) | `.btn .btn-ghost` |
+| ações em texto dentro de cartão ("Renomear", "Apagar" de Cenas) | `.btn .btn-quiet .btn-sm` / `.btn .btn-danger .btn-sm` |
+| pílulas da DH (Duplicar/Apagar), Notebook, Documents, Genealogia | `.btn-ghost .btn-sm` / `.btn-danger .btn-sm`, raio `md` |
 
-Como migrar: pôr as classes globais no JSX (mudança de apresentação) e apagar do CSS da feature as declarações
-de pintura (fundo, cor, borda, raio, tamanho, padding). O que for só de layout (margem, `flex`) fica.
+Migrar = pôr as classes globais no JSX e apagar do CSS da feature **só** fundo, cor, borda, raio, letra e padding.
+`transform`, `animation`, `transition` de movimento e layout ficam (princípio 9).
 
-### 4.3 Abas (uma regra só, num lugar só)
+### 4.3 Abas: pintura no `refine.css`, mecânica no `motion.css` **[rev 3]**
 
-**Onde mora:** `src/shared/theme/refine.css`, seção "Abas", é a **única** fonte da aparência de
-`.campaign-tabs`/`.campaign-tab`. O motivo é que ela carrega por último, então vence qualquer empate.
-- Em `CampaignPages.css:443`, a regra `.campaign-tab` fica só com layout (`display`, `gap`, `flex-shrink`).
-  Saem `font-size`, `letter-spacing`, `text-transform`, `color`, `background`, `padding` e `border-radius`.
-- Em `SessionTablePanel.css:19-50` saem todos os `.session-table__subtabs.campaign-tabs .campaign-tab`
-  (tamanho, espaçamento, 10 px, grade de 2 linhas). Fica só `align-self`/`max-width` do trilho.
-- Fichas TD/TDA/Altherium/D&D (`AltheriumSheet.css:1673`, `DndSheet.css:1301` e as outras 4 variações):
-  saem as grades de `span 2/3` no celular e as fontes próprias da aba.
-- **Guarda (sugestão para o designer):** um teste em vitest que lê os `.css` e falha se algum arquivo além de
-  `refine.css` declarar `font-size`, `letter-spacing`, `text-transform` ou `color` num seletor que contém
-  `.campaign-tab`. Assim a cascata não volta.
+**Divisão de responsabilidade:**
 
-**A regra:**
+| Onde | O quê | Quem pode mexer |
+|---|---|---|
+| `refine.css`, seção "Abas" | **pintura**: fundo do trilho, borda, raio, letra, cor, padding, altura, aba ativa **com e sem** indicador, o fio dourado | só aqui |
+| `motion.css` | **mecânica**: `.campaign-tabs { position: relative }` (193), `[data-scrolls] { margin: 0 var(--tabs-arrow-slot) }` (197), `.tabs-more` (posição, transição), `[data-dragging]` (215-217), `> .campaign-tab { position: relative; z-index: 1 }` (221), `:has(> .tab-indicator) > .campaign-tab--active { background: transparent }` (222), `.tab-indicator` (posição absoluta) e `--ready` (transições) | só aqui |
+| `TabIndicator.tsx` | escreve inline `transform`, `width`, `height` e `opacity` do `.tab-indicator`; posiciona as setas com `ARROW_SLOT = 34` | não mudar a lógica |
+| CSS de feature (`CampaignPages.css`, `SessionTablePanel.css`, fichas) | **só layout do contêiner** (`align-self`, `max-width`, margem externa) | — |
 
-| | Nível 1 (`.campaign-tabs`): sub-abas da Sessão, abas da Cena aberta, abas das fichas | Nível 2 (`.campaign-tabs--compact`, **novo** modificador): abas dentro de painel ou janela (ex.: abas da ficha DH numa janela) |
+**Regras duras:**
+1. **Nenhum CSS** põe `transform`, `width`, `height` ou `opacity` em `.tab-indicator`. Pintura dele (fundo, raio,
+   sombra) vai para o `refine.css`.
+2. O fio dourado (`.tab-indicator::after`, hoje um `linear-gradient` em `motion.css:238`) passa a ser **cor chapada**
+   `--accent` e vai para o `refine.css`.
+3. **Aba ativa sem `TabIndicator`** (as ~30 barras que migram e não montam o destaque, como Cenas, Configurações e DH):
+   `refine.css` pinta `.campaign-tab--active` com fundo `--bg-elevated` + traço inferior de 2 px `--accent` + texto
+   `--accent-bright`. A regra do `motion.css:222` zera esse fundo só onde há indicador.
+4. **Setas amarradas ao TS:** novo token `--tabs-arrow-slot: 34px` no `motion.css`, usado na margem de
+   `[data-scrolls]`; `ARROW_SLOT` passa a ser `export` em `TabIndicator.tsx`, com comentário nos dois lados.
+   Um teste em vitest lê o `motion.css` e falha se `--tabs-arrow-slot` for diferente de `ARROW_SLOT`.
+   Largura da seta (30 px) e respiro (4 px) somam o slot.
+5. **Vazamento de 4 px a 390 px** (`sessao-abas`, `ficha-viva`, `medicao-antes.txt`): a seta da direita é posta em
+   `offsetLeft + offsetWidth + 4` e, com 30 px de largura, termina exatamente na borda da vaga. O vazamento vem do pai,
+   que não recorta o que passa da borda. Correção: `overflow-x: clip` no contêiner das abas (`.session-table`, a raiz
+   de cada ficha), que **não** cria contexto de rolagem e não corta as setas, porque elas ficam dentro da vaga.
+   Se o `medir.cjs` ainda acusar vazamento, a alternativa é trocar o `+ 4` por `+ (ARROW_SLOT - 30)` no TS.
+   Critério: `medir.cjs` sem vazamento a 390 nas duas telas.
+
+**A aparência:**
+
+| | Nível 1 `.campaign-tabs` (sub-abas da Sessão, abas da Cena, abas das fichas) | Nível 2 `.campaign-tabs--compact` **(novo)** (abas dentro de painel ou janela) |
 |---|---|---|
 | Trilho | `--bg-void` a 70%, borda `--border-dim`, raio `lg`, padding 4 px | igual, padding 3 px |
-| Aba | Figtree 600, `--text-sm` (14 px), caixa normal, `letter-spacing: 0`, altura 40 px (44 no toque), padding 0 16 px | `--text-ui` (13 px), altura 32 px (44 no toque), padding 0 12 px |
-| Inativa | texto `--text-secondary`; hover `--tint-hover` | igual |
-| Ativa | `.tab-indicator` em `--bg-elevated` com fio `--surface-edge` + texto `--accent-bright` + peso 600 | igual |
-| Foco | anel padrão (4.2) | igual |
+| Aba | Figtree 600, `--text-sm`, caixa normal, `letter-spacing: 0`, altura 40 px (44 no toque), padding 0 16 px | `--text-ui`, 32 px (44 no toque), padding 0 12 px |
+| Inativa | `--text-secondary`; hover `--tint-hover` | igual |
+| Ativa | indicador (ou fundo, se não houver indicador) `--bg-elevated` + fio de 2 px `--accent` + texto `--accent-bright` | igual |
 
-- **Celular: sempre uma linha.** Rolagem horizontal com `scroll-snap-type: x proximity`, a seta `.tabs-more` que já
-  existe e a aba ativa trazida à vista (`TabVisible.tsx` já faz). Nada de grade de 2 linhas e nada de 10 px.
-- `TabIndicator.tsx` e `TabVisible.tsx` leem medidas: não mudar nomes de classe, só os valores de pintura.
-- As outras 30 classes de `role="tablist"` (`scene-tabs`, `dh-seg`, `alth-segmented`, `live__segmented`,
-  `wiki-seg`, `cfg__tabs`…) migram para `.campaign-tabs` (se forem abas) ou `.seg` (se forem segmentado) na
-  etapa de cada feature.
+**Celular: sempre uma linha que rola**, com `scroll-snap-type: x proximity`, setas e aba ativa à vista
+(`TabVisible.tsx`). Somem a grade de 2 linhas e os 10 px.
+
+**Teste de guarda** (entra **no fim da etapa 2**, depois que as regras de aba das fichas saírem, ver seção 9):
+lê todos os `.css` e falha se um arquivo que não seja `refine.css` declarar `font-size`, `letter-spacing`,
+`text-transform`, `color` ou `background` num seletor com `.campaign-tab`. O `motion.css` fica liberado só para as
+propriedades mecânicas: `position`, `z-index`, `margin`, `cursor`, `pointer-events`, `user-select` e `transition`,
+mais o `background: transparent` da linha 222.
 
 ### 4.4 Outros componentes
 
-- **Campo:** fundo `--bg-void`, borda `--border-bright` (3:1), raio `md`, altura 40 px (44 no toque), letra 16 px
-  no celular (regra do iPhone que já existe). Foco: borda `--accent-bright` + anel de 2 px `--accent-glow`.
-  Erro: borda `--danger` + mensagem com ícone embaixo. Rótulo em cima, `--text-sm` 600, caixa normal.
-  **Fim do rótulo em versalete dentro da caixa** (exceto na ficha D&D, se o dono mantiver a identidade).
-- **Select:** sempre `shared/components/Select`; os 47 nativos crus (Cenas, Genealogia, Calendário) migram.
-- **Cartão:** `--bg-surface`, borda `--border-base`, raio `lg`, padding 16 px. Clicável inteiro = um `<a>`/`<button>`
-  só, hover `--bg-elevated` + `--border-bright`. Ações secundárias num menu "⋯". **Sem rodapé-botão de largura total.**
-- **Painel:** cabeçalho (título Fraunces `--text-xl`, linha de contexto opcional `--text-sm` muted, até 2 ações + "⋯")
-  separado do corpo por `--border-dim`. O corpo tem linhas, divisórias e espaço, sem cartão com borda dentro.
-  Quando precisar agrupar, usar subtítulo com rótulo de seção (caixa alta 12 px) e filete.
-- **Modal:** `--bg-overlay`, raio `xl`, `--shadow-float`, véu `rgba(4,7,16,.66)` sem desfoque (no claro
-  `rgba(40,30,15,.35)`). Título Fraunces `--text-xl`, ações à direita (primário por último). Os 6 `confirm()/alert()`
-  viram `shared/components/dialogs`.
-- **Lista:** linha de 48 px (40 no modo compacto da Mesa), divisória `--border-dim`, hover `--tint-hover`,
-  selecionada `--tint-active` + barra de 3 px `--accent` à esquerda.
-- **Tabela** (iniciativa, perícias, histórico de dados): cabeçalho com rótulo de seção, números `.num` alinhados à
-  direita, linha zebrada **não** (só divisória).
-- **Selo / estado:** "◉ Ao vivo", "● Ativa", "◌ Rascunho": ponto + palavra, `--text-xs` 600, caixa normal, cor do estado
-  (os verdes cravados de "ATIVA", "Ao vivo" e "PRONTA" passam a `--success`).
-- **Toast / aviso:** um molde só (`FabToasts`): `--bg-overlay`, raio `lg`, borda esquerda de 3 px na cor do tipo, ícone
-  + título + 1 linha + até 2 ações. Os 67 avisos com moldura própria migram aos poucos (etapa 7).
-- **Menu:** `--bg-overlay`, raio `lg`, item de 36 px (44 no toque), `--text-sm`, ícone de 16 px, separador
-  `--border-dim`, item perigoso em `--danger`.
-- **Vazio:** ícone de linha (32 px, `--accent-dim`) + frase concreta + uma ação. Sem moldura tracejada dentro de painel.
-  Ex.: Iniciativa → "Nenhum combate agora. Quando alguém rolar iniciativa, a ordem aparece aqui." + "Iniciar combate".
-- **Carregando:** o cavaleiro (`Loader`) só em carga de página; dentro de painel, esqueleto com a forma do conteúdo.
-- **Erro / sem permissão:** mesmo molde do vazio, com ícone de aviso e "Tentar de novo" / "Peça ao mestre".
+- **Campo:** fundo `--bg-void`, borda `--border-bright` (3:1), raio `md`, 40 px (44 no toque), 16 px de letra no
+  celular. Foco: borda `--accent-bright` + anel `--accent-glow`. Erro: borda `--danger` + mensagem com ícone.
+  Rótulo em cima, `--text-sm` 600, caixa normal.
+- **Select:** sempre `shared/components/Select`; os 47 nativos migram.
+- **Cartão:** `--bg-surface`, borda `--border-base`, raio `lg`, padding 16 px; clicável inteiro; ações secundárias
+  no "⋯". Sem rodapé-botão de largura total.
+- **Painel:** cabeçalho (título Fraunces `--text-xl`, contexto opcional, até 2 ações + "⋯") separado por `--border-dim`.
+  Corpo sem cartão com borda dentro.
+- **Menu "⋯"** (entra na etapa 2 **[rev 7]**): componente global único (o primeiro a existir é o do Quadro e o
+  `world__menu`; padronizar num `shared/components/Menu` com a classe `.menu`). `--bg-overlay`, raio `lg`, item de
+  36 px (44 no toque), `--text-sm`, ícone de 16 px, item perigoso em `--danger`, setas e Esc pelo teclado
+  (`role="menu"`). **Selo herdado:** se um item do menu tiver novidade (chat privado, documento novo), o selo
+  aparece também no botão que abre o menu.
+- **Segmentado** `.seg` **(novo)**: trilho `--bg-void`, item ligado `--bg-elevated` + texto `--text-primary` + traço de
+  2 px `--accent`. Sem fundo dourado cheio.
+- **Chip de filtro** `.chip` **(novo)**: raio `sm`, borda `--border-base`, `--text-ui`, **com a contagem** ("Locais 2");
+  ligado: borda `--gilded-bright` + `--tint-active`.
+- **Selo** `.badge`: raio `sm`, `--text-xs`, caixa normal; estado = ícone + palavra (os verdes cravados "ATIVA",
+  "Ao vivo" e "PRONTA" passam a `--success`).
+- **Modal:** `--bg-overlay`, raio `xl`, `--shadow-float`, véu sem desfoque (`rgba(4,7,16,.66)`; no claro
+  `rgba(40,30,15,.35)`). Os 6 `confirm()/alert()` viram `dialogs`.
+- **Lista:** linha de 48 px (40 no compacto), divisória `--border-dim`, selecionada = `--tint-active` + barra de 3 px `--accent`.
+- **Tabela:** rótulo de seção no cabeçalho, números `.num` à direita, sem zebra.
+- **Toast/aviso:** um molde (`FabToasts`): `--bg-overlay`, raio `lg`, borda esquerda de 3 px na cor do tipo.
+- **Vazio / erro / sem permissão:** ícone de linha + frase concreta + uma ação; sem moldura tracejada dentro de painel.
+- **Carregando:** cavaleiro só em carga de página; esqueleto dentro de painel.
+- **Janela flutuante** (`shared/components/floating`, `Floating.css` com 37 hex) **[rev 6]**: `--bg-overlay`, raio `xl`,
+  `--shadow-float`, barra de título 36 px com `.btn-icon .btn-sm`, tokens locais `--fw-*`.
+  A doca de janelas `.fwdock` ("Cascata / Lado a lado / Fechar todas", `FloatingProvider.tsx:88`) fica embaixo, ao
+  centro, `--bg-overlay` + `.btn-quiet .btn-sm`.
 
 ### 4.5 Fundo e textura
 
-Manter o grão atual (`feTurbulence` a 2,8%). Acrescentar, só na camada do `body`, uma grade de pontos de 24 px a
-3% (lembra a grade do mapa) e, no cabeçalho da área da campanha, um arco fino de astrolábio em `--accent-dim` a 10%.
-Os dois em SVG inline. Nunca dentro de painel nem atrás de texto longo. No claro, as opacidades caem pela metade.
+Manter o grão atual. Acrescentar só na camada do `body` uma grade de pontos de 24 px a 3% e, no cabeçalho da área da
+campanha, um arco fino de astrolábio em `--accent-dim` a 10%. Ambos em SVG inline. No claro, opacidade pela metade.
 
 ---
 
 ## 5. Estrutura nova das telas principais
 
-### 5.1 Lista de campanhas (`/campanhas`)
+### 5.1 Lista de campanhas
 
-1. Cabeçalho: "Suas campanhas" (título padrão) + subtítulo; à direita, "Criar campanha" (primário) e "Arquivadas (2)" (quiet).
-2. Se houver: "Continuar de onde parou", um cartão largo da última campanha com a seção lembrada
-   (`rememberCampaign`) e o estado da sessão.
-3. "Como mestre" e "Como jogador": cartões em grade (2 colunas no computador, 1 no celular). Cada um com capa,
-   nome (Fraunces `--text-lg`), meta em texto ("D&D 5e · 5 jogadores"), estado com ícone ("◉ Sessão aberta" /
-   "Próxima: sáb 20h") e menu "⋯" com Convidar e Arquivar. **O botão solto "✉" sai de fora do cartão.**
-   Sem capa = brasão do sistema em `--accent-dim` sobre `--bg-elevated`, e não o degradê.
-4. Vazio: molde de 4.4.
+1. Cabeçalho padrão + "Criar campanha" (primário) e "Arquivadas (2)" (quiet).
+2. "Continuar de onde parou" (já existe: `rememberCampaign`/`CampaignsResume.tsx`), cartão largo.
+3. "Como mestre" / "Como jogador": cartões com capa, nome, meta em texto, estado com ícone e "⋯" (Convidar, Arquivar).
+   Sai o "✉" solto. Sem capa = brasão do sistema em `--accent-dim`.
+4. **Cabeçalho entre 601 e 900 px:** empilha em ≤ 900 px num lugar só (`CampaignPages.css`):
+   `.page__header { flex-direction: column; align-items: stretch }` e ações com `flex-wrap: wrap`. Sai a regra ≤900 do
+   `refine.css` (`width: 100%` + `nowrap`). Critério: sem vazamento a 820 e 844 (`medir.cjs`).
 
-**Cabeçalho entre 601 e 900 px (alta 3):** o empilhamento passa a acontecer em **≤ 900 px** num lugar só
-(`CampaignPages.css`): `.page__header { flex-direction: column; align-items: stretch }` e
-`.campaigns-header-actions { display: flex; flex-wrap: wrap; gap: var(--space-2) }`, com os botões em `flex: 1 1 auto`.
-Sai do `refine.css` a regra `≤900` com `width: 100%` + `nowrap`. Critério de pronto: `scrollWidth == clientWidth`
-a 820 e 844 (`medir.cjs`).
+### 5.2 Visão geral da campanha **[rev 2]**
 
-### 5.2 Visão geral da campanha
+**Regra: só os dados que o `CampaignOverviewPanel.tsx` já carrega**, que são: membros e quantos estão online, total
+de episódios, **próxima sessão**, as fichas (inclusive a minha), a iniciativa, e o estado ao vivo da Mesa e da
+transmissão. Nada além disso.
 
-Cabeçalho da área (`CampaignAreaLayout.tsx`): capa à esquerda, nome em `--accent-bright` (`--text-4xl`;
-`--text-2xl` no celular), uma linha de meta em texto, sem selos: "Altherium · Você é o mestre · ● Ativa".
-A etiqueta de papel com `style` inline vira classe. Sessão ao vivo = "◉ Ao vivo" em `--success`. Medo DH continua como contador.
+Cabeçalho (`CampaignAreaLayout.tsx`): capa + nome em `--accent-bright` sobre `--bg-base` (no celular, o nome sobre a
+capa segue o princípio 8), uma linha de meta em texto ("Altherium · Você é o mestre · ● Ativa"). A etiqueta de papel com
+`style` inline vira classe.
 
-Corpo, em grade 8/4 no computador e 1 coluna no celular:
-1. **Painel herói, largura toda: estado da sessão.** Ao vivo: "Sessão aberta há 40 min · 3 de 5 na mesa" +
-   "Entrar na Mesa" (primário lg). Fechada: "Próxima sessão: sáb 14/12, 20h" + "Abrir sessão" (mestre) ou
-   "Ver ficha" (jogador).
-2. Coluna 8: **Pendências** (mestre: convites, fichas esperando, pedidos de teste) ou **Minha ficha** (jogador: PV, recursos,
-   "Abrir ficha"); depois **Último episódio** (título, data, 2 linhas de resumo, "Ler").
-3. Coluna 4: **Descrição** (texto, sem caixa extra), **Membros** (avatares + "2 convites pendentes"), **Atividade recente** (5 linhas).
-4. Sem os três cartões de contador com "resumo da seção". Cada número aparece com contexto e leva a uma ação.
+Corpo (8/4 no computador, 1 coluna no celular):
+1. **Painel principal, largura toda: estado da sessão.** Ao vivo: "◉ Sessão aberta · 3 de 5 na mesa" (online/total, que
+   já existem) + "Entrar na Mesa" (primário lg, navegação simples para a Sessão). Fechada: "Próxima sessão: sáb 14/12,
+   20h" (próxima sessão, que já existe) ou "Nenhuma sessão marcada". **Abrir e fechar a sessão reaproveita o
+   `SessionLiveBadge`** (mesmo componente, com a classe `.live-btn` de alternar), sem lógica nova. Se houver combate,
+   uma linha "Combate em andamento · vez de Fulano" (iniciativa, que já existe).
+2. Coluna 8: **Minha ficha** (jogador: nome, PV, "Abrir ficha") ou **Fichas da mesa** (mestre: lista curta das fichas
+   com PV); depois **Episódios** ("22 episódios" + "Ver episódios").
+3. Coluna 4: **Descrição** (texto sem caixa extra) e **Membros** (avatares, "3 online agora", "Ver membros").
+4. Saem os três cartões de contador com "resumo da seção".
+
+**Depois, se o dono quiser** (pede consulta nova, fora desta rodada): "aberta há 40 min", pendências (convites, fichas
+esperando, pedidos de teste), resumo do último episódio, atividade recente.
 
 ### 5.3 Sessão
 
-**Sub-abas:** a ordem continua (Mesa · Ficha(s) · Atividade · Iniciativa · Bestiário · Lores · Livro), com a regra
-de 4.3. Sem título de página (a aba é o título). No celular, uma linha que rola, 14 px, altura 44 px.
+**Sub-abas:** a ordem continua; regra de 4.3; no celular uma linha que rola, 14 px, 44 px de altura.
 
-**Mesa (alta 6), nova ordem em `VortableMesa.tsx`:**
-1. **Vortable primeiro**, numa barra compacta (não mais um bloco no fim): título "Vortable" + estado ("Bloqueado até o
-   mestre iniciar" / "Liberado") + "Entrar no Vortable" (primário lg). Jogador ao vivo: é a primeira coisa da tela.
-2. **Transmissão:**
-   - Mestre: "Transmitir tela" (primário) + palco 16:9 com `max-height: 56vh`. O texto sobre áudio vira um
-     `<details>` "Como mandar o som junto".
-   - Jogador: se não houver transmissão, uma linha "O mestre não está transmitindo agora" no lugar do palco preto
-     de 600 px; com transmissão, o palco.
-3. **Artes recentes** por último.
+**Mesa (`VortableMesa.tsx`), nova ordem [rev 2]:**
+1. **Barra do Vortable** (compacta, no topo): "Vortable" + estado + "Entrar no Vortable" (primário lg).
+2. **Palco da transmissão logo abaixo, sem nada entre os dois**, quando há transmissão ao vivo. Mestre: "Transmitir
+   tela" (primário) + palco 16:9 com `max-height: 56vh` + `<details>` "Como mandar o som junto".
+3. **Sem transmissão e com o Vortable bloqueado:** **uma linha de estado só** no lugar dos dois vazios ("O mestre ainda
+   não abriu o Vortable nem está transmitindo"). Sem transmissão e com o Vortable liberado: a barra + uma linha
+   "Sem transmissão agora".
+4. **Artes recentes** por último.
+- **Reordenar sem desmontar:** mover os irmãos em volta do `ScreenPanel` sem trocar a `key` nem o pai dele. Se uma
+  transmissão estiver ativa, ela não pode cair na troca. Critério: transmitir, trocar de sub-aba e voltar, e a
+  transmissão continua.
+- `Transmissao.css`: `--tl-*` derivados dos globais (`--tl-accent: var(--accent-bright)`, `--tl-font: var(--font-body)`);
+  o palco do vídeo pode ficar `#05070d`. Saem o `#0a66f0` e a pilha `-apple-system…Roboto`.
 
-`Transmissao.css` sai do mini-sistema próprio: `--tl-*` passam a derivar dos globais (`--tl-accent: var(--accent-bright)`,
-`--tl-ink: var(--text-primary)`, `--tl-font: var(--font-body)`). O palco do vídeo pode ficar quase preto
-(`--tl-stage: #05070d`), porque é moldura de vídeo, mas o que está em volta segue o tema. Sai o azul `#0a66f0`
-e a pilha `-apple-system…Roboto`.
+**Ficha(s) do mestre DH [rev 2]:** um painel, sem cartão dentro de cartão:
+- ações: Pedir teste (primário), Novo adversário e Nova ficha de NPC (ghost);
+- "Jogadores": lista de linhas (inicial, nome, classe · nível, PV/Fadiga/Esperança em `.num`); clicar abre a janela;
+- "Adversários e ambientes": `.seg` + linhas com **o olho de Esconder/Mostrar visível na linha** (`.btn-icon`,
+  `aria-pressed`, "Visível aos jogadores"/"Escondido"). **Duplicar e Apagar** vão para o "⋯";
+- "NPCs": mesma lista, com o olho visível;
+- a dica em caixa alta vira texto normal `--text-sm` muted, uma vez.
 
-**Ficha(s) do mestre DH:** um painel, sem cartão dentro de cartão:
-- linha de ações (Pedir teste = primário; Novo adversário, Nova ficha de NPC = ghost);
-- "Jogadores", lista de linhas (inicial, nome, classe · nível, PV/Fadiga/Esperança em `.num`); clicar abre a janela;
-- "Adversários e ambientes" com `.seg` e linhas com menu "⋯" (Duplicar, Esconder/Mostrar, Apagar), no lugar dos 3 botões
-  em pílula;
-- "NPCs", mesma lista;
-- a dica em caixa alta vira texto normal `--text-sm` muted, uma vez, abaixo de "Jogadores".
-
-**Atividade:** título padrão de painel, filtros em `.chip`, vazio com orientação. **Iniciativa:** vazio de 4.4; em combate,
-tabela (ordem, nome, PV `.num` + barra fina, CA, condições em texto); a vez com barra de 3 px `--accent-2` + rótulo
-"Vez de". **Livro:** um "Ampliar" só, na barra do leitor; sai o do cabeçalho.
+**Atividade:** `.chip` com contagem nos filtros e vazio com orientação. **Iniciativa:** vazio de 4.4; em combate,
+tabela com a vez marcada por barra `--accent-2` + "Vez de". **Livro:** um "Ampliar" só (sai o do cabeçalho; os dois
+chamam `setExpanded(true)`, `RulebookPanel.tsx:100/109`).
 
 ### 5.4 Ficha
 
-Regra comum a todas as fichas (seção 7): cabeçalho da ficha (retrato, nome, classe · nível, ações: Descanso como ghost,
-uma ação primária no máximo) → faixa de números (CA, Iniciativa…, rótulo `--text-xs` e valor `.num` grande) → PV →
-abas nível 1 (4.3) → painéis de 2 níveis no máximo. No celular, abas em uma linha que rola; painéis em 1 coluna.
+Cabeçalho (retrato, nome, classe · nível, no máximo um primário) → faixa de números (`.num`; rótulos curtos ≤ 900 px,
+exceção 5 de 2.6) → PV → abas nível 1 → painéis de no máximo 2 níveis. No celular, abas numa linha; painéis em 1 coluna.
 
 ### 5.5 Wiki, Lore e preparação
 
-- **Wiki:** cabeçalho padrão + ações → barra (busca, Tags, Ordem, Grade/Lista em `.seg`) → filtros de categoria em `.chip`
-  (computador: quebram linha; **celular: uma linha que rola**, com "Todos" fixo à esquerda) → grade de cartões.
-  No celular os cartões começam na primeira tela.
-- **Página da Wiki e Lore:** escala editorial (corpo `--text-lg` em `--text-primary`, 68ch, títulos Fraunces com `opsz` alto),
-  painel lateral de fatos/conexões no computador e abaixo do texto no celular. Editor do Lore no mesmo fundo do
-  painel (sem a caixa escura dentro do painel).
-- **Cenas:** lista em grade de colunas fixas (`repeat(auto-fill, minmax(280px, 1fr))`, sem o vão enorme), estado como selo
-  com ícone, `Select` no lugar do nativo, ações no "⋯". **Cena aberta no celular (alta 4):** `.scene-editor__side`
-  vai para baixo do conteúdo em ≤ 900 px. Critério de pronto: sem vazamento a 390 px.
-- **Membros (média 16):** Jogadores → Mestre → (botão "Convidar" no cabeçalho, que abre o convite por link e o
-  "Adicionar jogador" num painel). Ordem do JSX em `CampaignMembersPanel.tsx`.
-- **Calendário:** o ano não fica sob a seta (padding do cabeçalho do mês). **Genealogia:** linha tracejada em `--accent-dim`.
+- **Wiki:** cabeçalho → barra (busca, Tags, Ordem, `.seg` Grade/Lista) → `.chip` **com contagem** (no celular, uma linha
+  que rola, com "Todos" fixo) → grade.
+- **Página da Wiki e Lore:** escala editorial (`--text-lg`, `--text-primary`, 68ch), lateral de fatos embaixo no celular.
+- **Cenas:** `repeat(auto-fill, minmax(280px, 1fr))`, selo de estado com ícone, `Select`, "⋯". Cena aberta:
+  `.scene-editor__side` embaixo em ≤ 900 px; critério: sem vazamento a 390.
+- **Membros [rev 2]:** **Presença (quem está online) continua no alto**, sozinha na faixa de cima. Depois Jogadores e
+  Mestre. "Convidar" no cabeçalho, abrindo o convite por link e o "Adicionar jogador" num painel. Ordem do JSX em
+  `CampaignMembersPanel.tsx` (`members-top-grid` fica só com a presença).
+- **Calendário:** o ano não fica sob a seta. **Genealogia:** linha em `--accent-dim`.
 
 ---
 
 ## 6. Tema claro sem duplicar CSS: tokens locais por feature
 
-Hoje só 20 dos 136 arquivos têm regra de tema claro, e o resto quebra onde há cor cravada. A solução é cada
-feature pintar só com tokens locais derivados dos globais. O tema claro passa a vir de graça, e o bloco de claro
-da feature, quando existir, só redefine tokens.
+Hoje 20 de 136 arquivos têm regra de claro. Cada feature passa a pintar só com tokens locais derivados dos globais.
+O bloco de claro da feature, se existir, só redefine tokens.
 
-**Molde (no topo do CSS da feature):**
 ```css
 /* Ficha DaggerHeart — tokens locais. Toda cor do arquivo usa só estes. */
-.dh-sheet, .dhq, .dhd {
-  --dh-ink:    var(--text-primary);
-  --dh-ink-2:  var(--text-secondary);
-  --dh-label:  var(--text-muted);
-  --dh-paper:  var(--bg-surface);
-  --dh-panel:  var(--bg-elevated);
-  --dh-field:  var(--bg-void);
-  --dh-line:   var(--border-base);
-  --dh-line-2: var(--border-bright);
-  --dh-gold:   var(--accent-bright);
-  --dh-on-gold: var(--text-inverse);
-  --dh-hope:   var(--accent);                                   /* Esperança */
-  --dh-fear:   var(--accent-3);                                 /* Medo */
-  --dh-hp:     var(--danger);
-  --dh-stress: var(--warning);
+.dh-sheet, .dhq, .dhd, .dh-gm {
+  --dh-ink: var(--text-primary);   --dh-ink-2: var(--text-secondary); --dh-label: var(--text-muted);
+  --dh-paper: var(--bg-surface);   --dh-panel: var(--bg-elevated);    --dh-field: var(--bg-void);
+  --dh-line: var(--border-base);   --dh-line-2: var(--border-bright);
+  --dh-gold: var(--accent-bright); --dh-on-gold: var(--text-inverse);
+  --dh-hope: var(--accent);        --dh-fear: var(--accent-3);
+  --dh-hp: var(--danger);          --dh-stress: var(--warning);       --dh-ok: var(--success);
   --dh-shield: color-mix(in oklab, var(--bg-elevated) 82%, var(--accent) 18%);
-  --dh-tint:   color-mix(in srgb, var(--accent) 12%, transparent);
+  --dh-tint: color-mix(in srgb, var(--accent) 12%, transparent);
 }
-/* Só se a ficha quiser algo diferente do padrão no claro: muda o token, não a regra. */
-[data-theme="light"] :is(.dh-sheet, .dhq, .dhd) { --dh-shield: color-mix(in oklab, var(--bg-elevated) 88%, var(--accent) 12%); }
+[data-theme="light"] :is(.dh-sheet, .dhq, .dhd, .dh-gm) { --dh-shield: color-mix(in oklab, var(--bg-elevated) 88%, var(--accent) 12%); }
 ```
 
 Regras:
-1. Dentro do arquivo, **zero hex e zero `rgba` de cor**. A exceção é `rgba(0,0,0,…)` de sombra, que vira `--shadow-*`.
-2. Tinta e transparência sempre com `color-mix(in srgb, var(--token) N%, transparent)`. Isso substitui os 144
-   `rgba(255,193,116,…)`/`rgba(212,175,55,…)` repetidos.
-3. **No máximo um** bloco `[data-theme="light"]` por arquivo, e só com redefinição de token local.
-4. Prefixo do token = prefixo da feature (`--dh-*`, `--dsb-*`, `--alth-*`, `--tda-*`, `--tl-*`, `--roll-*`). Vários já
-   existem (`--dhq-*`, `--tl-*`, `--dsb-*`, `--tda-*`). Muda só o valor, que passa a apontar para o global.
-5. Cartões de rolagem (DndRolls, DhWatch, DhCheck, DhDiceCard, AltheriumDiceCard) ganham um conjunto comum **(novo)**
-   `--roll-bg`, `--roll-ink`, `--roll-crit` (`--success`), `--roll-fail` (`--danger`) e `--roll-hope`/`--roll-fear`,
-   definidos uma vez em `refine.css`. Crítico e falha levam sempre a palavra ("Crítico!", "Falha"), não só a cor.
-6. Critério de pronto por feature: captura `_claro_1440` e `_claro_390` sem texto invisível; o script de contraste
-   (ou o axe, no QA) sem par de texto abaixo de 4,5.
-
-Ordem de varredura (do pior para o melhor): `DaggerheartSheet.css` (141 hex, 207 tamanhos) → `DhDiceCard.css`,
-`DhWatch.css`, `DhCheck.css` → `DndRolls.css` → `Transmissao.css` → `MesaPanel.css` → `AltheriumSheet.css` +
-`AltheriumPlay.css` → `TerraDevastadaAdaptadaSheet.css` → `Scenes.css` → `OwnerToolsFab.css` → `LibraryPage.css`
-→ `DndSheet.css`/`DndBook.css` (depois da decisão do dono).
+1. Dentro do arquivo, zero hex e zero `rgba` de cor (sombra → `--shadow-*`).
+2. Tinta com `color-mix(in srgb, var(--token) N%, transparent)`, no lugar dos 144 `rgba(255,193,116,…)`.
+3. No máximo **um** bloco `[data-theme="light"]` por arquivo, só com tokens locais.
+4. O prefixo do token é o prefixo da feature. Os que já existem (`--dhq-*`, `--tl-*`, `--dsb-*`, `--tda-*`) só passam
+   a apontar para os globais.
+5. Os cartões de rolagem (DndRolls, DhWatch, DhCheck, DhDiceCard, AltheriumDiceCard) usam um conjunto comum
+   **(novo)** em `refine.css`: `--roll-bg`, `--roll-ink`, `--roll-crit`, `--roll-fail`, `--roll-hope`, `--roll-fear`.
+   Crítico e falha sempre com a palavra.
+6. **Critério de pronto por feature:** `_claro_` e `_escuro_` a 390, 844 e 1440, **e a 130%**, sem texto invisível;
+   contraste de texto ≥ 4,5 (axe no QA).
 
 ---
 
-## 7. Fichas com identidade própria: o que alinhar e o que preservar
+## 7. Fichas com identidade própria
 
-Toda ficha ganha os tokens comuns **(novos)**: `--sheet-accent` (acento da ficha), `--sheet-font-title`,
-`--sheet-font-label` e `--sheet-frame` (moldura). O padrão é o do site: `--accent-bright`, Fraunces, Figtree e `--border-base`.
+Tokens comuns **(novos)**: `--sheet-accent`, `--sheet-font-title`, `--sheet-font-label` e `--sheet-frame`.
+O padrão é o do site.
 
-**Alinhar em todas (não negociável):**
-- piso de 12 px para rótulo e 14 px para valor; versalete nunca abaixo de 12 px;
-- abas pela regra 4.3 (fonte do site nas abas, para a navegação ser igual em todo lugar);
-- botões pelas variantes de 4.2 (forma e estados); a cor pode vir de `--sheet-accent`;
-- no máximo 2 níveis de caixa; tema claro por tokens locais (seção 6); contraste AA nos dois temas;
-- números com `.num`; estado com palavra.
-
-**Preservar:**
+**Alinhar em todas:** piso de 12/14 px (com 130%); abas pela regra 4.3; botões de interface por 4.2-A; rolagem por
+4.2-B (com o movimento intacto); 2 níveis de caixa; claro por tokens locais; AA nos dois temas; `.num`; estado com palavra.
 
 | Ficha | Preservar | Mudar |
 |---|---|---|
-| **D&D** (decidir com o dono; commit 0994c3b3 fala em "fonte da ficha") | proposta: Cinzel nos títulos de painel e no nome, vermelho como `--sheet-accent`, a moldura dupla creme como `--sheet-frame`, o escudo da CA | EB Garamond em versalete de ~9 px nos rótulos → Figtree `--text-xs` caixa normal; abas em versalete → regra 4.3; "Automatizar" vermelho cheio continua primário, mas é o único primário do cabeçalho. Se o dono preferir alinhar tudo, basta apontar `--sheet-*` para os globais. |
-| **DaggerHeart** | os escudos de Evasão e Armadura e as caixas de PV/Fadiga (são a "cara" do jogo); as cores de Esperança e Medo | a paleta escura cravada → tokens locais (a ficha inteira volta a funcionar no claro); os 4 níveis de caixa viram 2 (janela > painel, com células sem borda); atributos com o nome em `--text-xs` e as perícias ("Correr · Saltar · Manobrar") em `--text-xs` numa segunda linha, ou como dica; "CONHECIMENTO" sem corte (letra 12 px, `hyphens: auto` ou "Conhecim." com `title`) |
-| **Altherium** | já usa as fontes do site (`--font-rune`, `--font-quill`); manter os painéis e o quadro | os 53 `color: var(--accent-bright)` passam a funcionar no claro com os tokens novos, sem edição; migrar só as cores cravadas (44 hex) e os tamanhos abaixo de 12 |
-| **Terra Devastada / TDA** | a caligrafia (`Reenie Beanie`) **só** nas anotações manuscritas, como detalhe (decidir com o dono) | `Barlow Condensed` da notificação TDA → Figtree; resto como as outras |
-| **Livro/Torre** (pixel art, `Pixelify Sans`) | tudo: é um jogo dentro do site, com estética própria | só o piso de 12 px nos controles fora da arte |
-| **Cartão de dados** (`janela-dados`) | — | rótulos em EB Garamond versalete → Figtree; botões 1d2…1d100 em Figtree `.num`; exemplos em 12 px `--text-muted`, e não amarelo 11 px |
+| **D&D** (o dono decide) | proposta: Cinzel nos títulos e no nome, vermelho como `--sheet-accent`, moldura dupla creme, escudo da CA, animações de `DndMotion.css` | EB Garamond em versalete de ~9 px → Figtree `--text-xs`; abas em versalete → 4.3; faixa de números com rótulos curtos ≤ 900 px; "Automatizar" é o único primário do cabeçalho |
+| **DaggerHeart** | escudos de Evasão/Armadura, caixas de PV/Fadiga (`.track-box`), cores de Esperança e Medo | paleta cravada → `--dh-*` (volta a funcionar no claro); 4 níveis de caixa → 2; perícias dos atributos numa segunda linha em `--text-xs` ou como dica; "CONHECIMENTO" sem corte |
+| **Altherium** | fontes do site (`--font-rune`, `--font-quill`), painéis, quadro, `AltheriumMotion.css` | 44 hex e tamanhos < 12; os 53 `color: var(--accent-bright)` já passam com os tokens |
+| **Terra Devastada / TDA** | caligrafia (`Reenie Beanie`) só nas anotações manuscritas (o dono decide), `TdaMotion.css` | `Barlow Condensed` → Figtree; steppers e trilha por 4.2-B |
+| **Genérica** **[rev 6]** (`SheetPanel.css`) | nada específico | é a base das outras e tem 13 `!important` (o máximo do site): tirar os `!important`, vencendo pela ordem e pelo seletor; tokens locais `--sheet-*` |
+| **Vampiro** **[rev 6]** (`VampiroSheet.css`, 367 linhas, 28 hex) | as bolinhas de atributo (trilha) | hex → tokens locais `--vamp-*`; bolinhas por `.track-box` redonda (exceção de raio: `round`); abas por 4.3 |
+| **Livro/Torre** | tudo (pixel art) | nada nesta rodada |
+| **Cartão de dados** | — | EB Garamond → Figtree; 1d2…1d100 como "Dado" (4.2-B); exemplos em 12 px `--text-muted` |
 
 ---
 
-## 8. Casca e celular
+## 8. Casca, celular e flutuantes
 
-- **Barra lateral (computador):** a campanha aberta mostra as seções em 4 grupos recolhíveis.
-  **Jogar:** Visão geral, Sessão, Episódios, Membros. **Mundo:** Wiki, Cenas*, Grafo, Genealogia, Calendário, Cronos.
-  **Mesa do mestre:** Notas, Quadro, Anotações dos jogadores*. **Configurações** por último (*só o mestre).
-  A ordem de `campaignSections.ts` muda para refletir os grupos. É só ordem de apresentação: a rota e a lógica
-  continuam. As *feature flags* continuam escondendo o que estiver desligado.
-- **Doca do celular** (analista: "Campanhas + Sessão + Ficha valem mais que Perfil"):
-  - fora de campanha: Campanhas · Fichas · Atividade · Mais (Perfil vai para "Mais");
-  - dentro de uma campanha: Campanhas · **Sessão** · **Ficha** · Wiki · Mais.
-  - "Mais" abre uma folha de baixo com os grupos da barra lateral.
-  - Rótulos em caixa normal, 12 px, ativo com ícone e rótulo em `--accent-bright` + fundo `--tint-active` (sem o traço solto).
-- **Celular deitado (844×390):** mesmo estilo da doca em pé (fim do estilo próprio em caixa alta). Altura 48 px.
-  O topo some ao rolar para baixo e volta ao subir. `env(safe-area-inset-left/right)` nas laterais.
-- **Topo do celular:** logo, busca e configurações. **"Sair" sai do topo** e vai para Mais/Perfil.
-- **Botões flutuantes (média 11):**
-  - **Computador, no máximo 3:** Dados · Chat · "Mesa ⋯" (menu com Caderno, Documentos, Controle ao vivo, Mestre Altherium e
-    ferramentas do dono, conforme quem é). `NotificationBell` sai dos flutuantes e vai para a barra lateral, ao lado do
-    cartão da conta (e para o topo no celular). `VortableFab` só aparece quando o Vortable está ao vivo **e** a pessoa
-    não está na aba Mesa. A doca de janelas (`GameDockSlot`) fica embaixo, ao centro.
-  - **Celular:** continua o botão único (☰ com selo). Ele **não pode cobrir conteúdo**: token **(novo)**
-    `--fab-clearance: 72px`, aplicado como `padding-bottom` no conteúdo da área logada e como `scroll-padding-bottom`
-    (o foco não some atrás dele, WCAG 2.4.11). Continua encolhendo ao rolar (`site-tools--tucked`).
-  - Isso é agrupamento em `PrivateLayout.tsx` (JSX de apresentação). Os FABs continuam sendo os mesmos componentes.
-- **Paleta de comandos (Ctrl K):** já existe. Manter e mostrar o atalho no campo de busca da barra lateral.
+### 8.1 Barra lateral **[rev 2]**
+
+Seções da campanha em 4 grupos **que começam abertos** e lembram o estado (`localStorage`, por pessoa):
+- **Jogar:** Visão geral, Sessão, Membros.
+- **Mundo:** Wiki, Cenas*, Grafo, Genealogia, Calendário, Cronos.
+- **Registro:** Episódios, Notas, Quadro, Anotações dos jogadores*. Notas e Quadro são de todos; o "Escudo do mestre"
+  do Quadro continua só do mestre por dentro.
+- **Configurações** por último.
+
+(*só o mestre; as *feature flags* continuam escondendo o que está desligado.)
+Mudar a ordem de `CAMPAIGN_SECTIONS` muda também a ordem na busca (`searchIndex.ts`) e no "Continuar de onde
+parou" (`CampaignsResume.tsx`). Não quebra nada, mas é preciso conferir.
+
+### 8.2 Doca do celular **[rev 1, rev 2]**
+
+- **Dentro de uma campanha:** Campanhas · Sessão · Wiki · **Ferramentas** (o ☰ com selo, que entra na doca) · Mais.
+  Sem Wiki (flag desligada), esse item vira Episódios. Campanhas e Mais ficam sempre na mesma posição.
+  Sessão já abre na Ficha, então não há botão "Ficha" duplicado.
+- **Fora de campanha:** Campanhas · Fichas · Atividade · Ferramentas · Mais (Perfil vai para "Mais").
+- "Mais" abre uma folha de baixo com os grupos da barra lateral. "Ferramentas" abre a folha das ferramentas
+  (Dados, Chat, Vortable, Documentos, painel do mestre, Caderno, notificações), com os selos.
+- Rótulos em caixa normal, 12 px (somem a 115–130%), ativo com ícone e rótulo `--accent-bright` + `--tint-active`.
+- **Celular deitado:** mesmo estilo (fim da caixa alta e do traço solto), 48 px, topo que some ao rolar, `safe-area`.
+- **Topo do celular:** logo, busca e configurações. "Sair" vai para Mais/Perfil.
+- Fora da área logada (sem doca), o ☰ continua flutuante, com `--fab-clearance: 72px` **(novo)** como
+  `padding-bottom` e `scroll-padding-bottom`.
+
+### 8.3 Botões flutuantes no computador: regra por papel **[rev 1]**
+
+A versão 1 tinha um teto de 3, e ele escondia ferramentas do mestre no meio da sessão. A regra agora é por papel:
+
+| Flutuante | Quem vê | Site (computador) | Dentro do Vortable (`VortableTools.tsx`) |
+|---|---|---|---|
+| `DiceFab` | todos | sempre visível | sempre visível |
+| `ChatFab` (selo) | todos | sempre visível | sempre visível |
+| `VortableFab` | mestre; jogador quando liberado | visível, **menos na aba Mesa** | **modo "sair" sempre visível** |
+| **Mesa do mestre** **(novo agrupador)**: `DocumentsFab` + o painel do sistema (`AltheriumMasterFab` hoje) | só o mestre | **visível, a um clique** (fora do "⋯"); se só houver um item, é o próprio botão | Documentos visível para o mestre |
+| `SheetFab` | quem tem ficha | — | **sempre visível** |
+| `NotificationBell` | todos | vai para a **barra lateral**, ao lado do cartão da conta | **continua flutuante** (não há barra lateral lá) |
+| `NotebookFab`, `GameDockSlot` (ícones dos joguinhos Livro/Torre), `ControlFab`, `OwnerToolsFab` | quem tem | no "⋯" (com selo herdado) | o Caderno no "⋯" |
+
+Na prática: jogador com até 3 visíveis (Dados, Chat, Vortable quando liberado) + "⋯" se tiver Caderno ou joguinho;
+mestre com Dados, Chat, Mesa do mestre e Vortable + "⋯"; o dono com o "⋯" dele.
+**Correção da versão 1:** o `GameDockSlot` são os ícones dos joguinhos (`features/livro/GameDock.tsx`), e não a doca de
+janelas. A doca de janelas é o `.fwdock` (4.4), que fica embaixo, ao centro, e não entra no agrupamento.
+Implementação: agrupar em `PrivateLayout.tsx` e conferir `VortableTools.tsx`, sem mudar o que cada FAB faz.
+Coluna de FABs do Vortable: mesmo molde (`.btn-icon` redondo 48 px, `--bg-overlay`, `--shadow-float`, selo `--danger`).
 
 ---
 
-## 9. Plano de implementação (ordem por impacto × risco)
+## 9. Plano de implementação (ordem final: 1 → 2 → 3 → 4 → 6 → 5 → 7)
 
-Cada etapa termina com: `captura.cjs depois` das páginas listadas, comparação com `antes/`, `npx tsc --noEmit -p .`,
-`npx vitest run` e `npx vite build`. O designer registra em `implementacao.md`. **Não renomear as classes da seção 7
-da análise** (`.modal-overlay`, `.tabs-more`, `.mesa-stage`, `data-state`…).
+Em toda etapa: `node captura.cjs depois <páginas>` (de dentro de `/home/user/vorterium`), comparação com `antes/`,
+`medir.cjs` nas telas citadas, `npx tsc --noEmit -p .`, `npx vitest run` e `npx vite build`. Registro em
+`implementacao.md`. Não renomear as classes da seção 7 da análise. "A 130%" = `fontSize: 20.8px` no `<html>`.
 
-| # | Etapa | Arquivos | Impacto | Risco | Pronto quando |
-|---|---|---|---|---|---|
-| 1 | **Tokens** (2.1–2.3, 2.7, raios de 4.1, `--text-ui`, `--cat-*`, `--accent-hover`, `--info`, `--accent-2/3`, `--z-*`, `--hit-*`, `--fab-clearance`, `.num`) | `index.css`, `refine.css` (tokens), `motion.css` (durações) | **muito alto**: conserta o contraste do claro nos 399 usos de dourado, tira vidro e brilho, iguala os degraus | baixo (só valores) | capturas de `casca-*`, `wiki`, `cenas`, `landing`, `login` nos dois temas iguais às de `pesquisa/validacao/`; script de contraste sem ✗ |
-| 2 | **Componentes globais:** `.btn` (4.2), campo, foco, `.badge`, `.chip` e `.seg` novos, **abas (4.3) com a limpeza das 3 camadas**, título de página, regra de caixa alta nas classes globais | `index.css`, `refine.css`, `CampaignPages.css`, `SessionTablePanel.css` | alto | baixo/médio (cascata das abas) | sub-abas da Sessão e abas das fichas iguais em `sessao-sub-*` e `ficha-viva`; teste de guarda das abas passando |
-| 3 | **Casca quebrada:** cabeçalho de Campanhas 601–900, doca deitada, "Sair", FABs (agrupar + `--fab-clearance`), sub-abas em uma linha no celular, grupos da barra lateral, doca da campanha | `CampaignPages.css`, `refine.css`, `touch.css`, `PrivateLayout.tsx`, `campaignSections.ts` (ordem), `navigation.ts` | alto | médio (JSX da casca) | `medir.cjs`: sem vazamento a 820/844/390; ☰ não cobre nada em `casca-primeiros_390`, `casca-campanhas_390`, `casca-campanha_390` |
-| 4 | **Ordem dos painéis:** Mesa (`VortableMesa.tsx`) + `Transmissao.css` em tokens, Visão geral (herói + grade), Membros, Livro sem "Ampliar" duplicado, Wiki com filtros em uma linha no celular, Cena aberta sem vazar, Cenas em grade, selects nativos → `Select` | `VortableMesa.tsx`, `Transmissao.css`, `ScreenPanel*`, `CampaignOverview*`, `CampaignMembersPanel.tsx`, `Livro*`, `Wiki.css`, `Scenes.css` | alto | médio | `sessao-sub-mesa_*`: "Entrar no Vortable" visível na primeira tela a 1440 e 390; `cenas-aberta_escuro_390` sem vazamento |
-| 5 | **Fichas e rolagem, arquivo por arquivo**, com tokens locais (seção 6) e mapeamento de botões, tamanhos e raios: DH → cartões de rolagem → Altherium → TD/TDA → D&D (após o dono) | ver a ordem da seção 6 | **alto** (tema claro das fichas, letra de 8–9 px) | **alto** (arquivos de 1–2,6 mil linhas, JS que lê medidas: `SheetFab.tsx`, `motion.ts`) | `dh-ficha-janela_claro_*` com nome e classe visíveis; nenhum `font-size` abaixo de 12 nos arquivos tocados; animações de dado intactas |
-| 6 | **Cores cravadas fora das fichas:** categorias da Wiki (`wikiPure.ts` → `var(--cat-*)`, `CastSection.tsx` fill), Genealogia, verdes "ATIVA/Ao vivo/PRONTA", azul da escolha de sistema, título "D&D" sobre a arte (véu `--bg-void` 60% atrás do texto) | `wikiPure.ts`, `genealogyPure.ts`, `CastSection.tsx`, `SystemPickerModal.css`, CSS dos selos | médio | baixo/médio (conferir `genealogy.test.ts`) | `wiki_claro_*` com letras legíveis; `sistemas_claro_1440` sem azul |
-| 7 | **Limpeza e piso geral:** os tamanhos abaixo de 12 restantes (mapa de 2.6), os raios restantes (mapa de 4.1), `backdrop-filter` literais, `transition: all`, z-index → `--z-*`, `outline: none` sem substituto, avisos com moldura própria → molde de toast, landing (CTA no deitado, texto dos sistemas) | todos | médio | baixo por arquivo, longo no total | contagens do analista (4.2) caindo: alvo 0 abaixo de 12 px, ≤ 6 valores de raio, 0 `backdrop-filter` |
+| # | Etapa | Arquivos | Impacto / risco | Pronto quando |
+|---|---|---|---|---|
+| **1** | **Tokens:** 2.1–2.3, 2.5 (`--cat-*` só os tokens), 2.6 (`--text-ui`, `.num`), 2.7, **2.8 alto contraste**, raios 4.1, `--accent-hover/2/3`, `--info`, `--fab-clearance`, `--tabs-arrow-slot`. Mais 2 correções pontuais para não regredir: **selo "VISÍVEL" da DH** (`DaggerheartSheet.css:450`: `.dh-gm__badge` com `color: var(--success)`, fundo `color-mix(in srgb, var(--success) 16%, transparent)`, `--text-xs`, raio `sm`, caixa normal) e **texto sobre capa** (princípio 8, no cabeçalho da campanha no celular) | `index.css`, `refine.css` (tokens), `motion.css` (durações + `--tabs-arrow-slot`), `a11y.css`, `DaggerheartSheet.css` (só a linha 450), `CampaignPages.css` (só o título sobre a capa) | muito alto / baixo | `captura.cjs depois` **completo**; nenhuma tela pior que em `antes/` (as melhorias esperadas estão em 2.4); `contraste.js A` e `hc.js` sem ✗; selo "Visível" legível em `sessao-abas_claro_*` e `dh-mestre_claro_1440`; nome da campanha legível em `casca-campanha_claro_390` |
+| **2** | **Componentes globais:** `.btn` (4.2 A e B: `.btn-quiet`, `.btn--solid`, `.btn-lg`, `.btn-icon`, `.btn-hud`, `.track-box`, `aria-pressed`), campo, foco, `.badge`, `.chip`, `.seg`, **Menu "⋯"** (`shared/components/Menu`), título de página, caixa alta nas classes globais. **Abas (4.3) por inteiro:** pintura no `refine.css`, mecânica no `motion.css`, `ARROW_SLOT` exportado + teste, `overflow-x: clip` contra o vazamento, uma linha no celular, e **tirar só as regras de aba** dos arquivos de ficha (`AltheriumSheet.css:555/1673`, `DndSheet.css:1301`, `TerraDevastadaSheet.css:238/593`, `TerraDevastadaAdaptadaSheet.css:304/787`, `SessionTablePanel.css:19-50`, `CampaignPages.css:443`). **O teste de guarda entra no fim desta etapa** | `index.css`, `refine.css`, `motion.css`, `TabIndicator.tsx` (só `export`), `shared/components/Menu.tsx` (novo), os CSS de aba acima, teste novo `src/shared/theme/tabs.test.ts` | alto / médio | abas iguais em `sessao-sub-*`, `ficha-viva`, `ficha-abas`, `dh-ficha-janela`; `medir.cjs` sem vazamento a 390 em `sessao-abas` e `ficha-viva`; `TabIndicator.test.ts` e `tabScroll.test.ts` passando; teste de guarda passando; capturas também a 130% |
+| **3** | **Casca:** cabeçalho de Campanhas ≤ 900, barra lateral em grupos (8.1), doca nova com Ferramentas dentro (8.2), deitado, "Sair", **flutuantes por papel (8.3)**, sino na barra lateral | `CampaignPages.css`, `refine.css`, `touch.css`, `PrivateLayout.tsx`, `VortableTools.tsx` (conferir), `campaignSections.ts` (ordem), `navigation.ts` | alto / médio | `medir.cjs` sem vazamento a 820, 844 e 390 em `casca-*`; nada coberto pelo ☰ em `casca-primeiros_390`, `casca-campanhas_390` e `casca-campanha_390`; mestre com Documentos a um clique; dentro do Vortable, o `SheetFab`, o sino e o "sair" visíveis (`vortable-interface_*`); doca a 130% e com texto espaçado sem corte |
+| **4** | **Ordem dos painéis:** Mesa (5.3, sem desmontar o `ScreenPanel`) + `Transmissao.css`, Visão geral (5.2, só dados já carregados, `SessionLiveBadge`), Fichas do mestre DH (olho visível), Membros (presença no alto), Livro, Wiki (chips com contagem, linha no celular), Cenas e Cena aberta, `Select` | `VortableMesa.tsx`, `Transmissao.css`, `ScreenPanel*`, `CampaignOverviewPanel.tsx`, `CampaignAreaLayout.tsx`, `DhGmSection.tsx`, `CampaignMembersPanel.tsx`, `RulebookPanel.tsx`, `Wiki.css`, `Scenes.css` | alto / médio | "Entrar no Vortable" na primeira tela de `sessao-sub-mesa_*` a 1440 e 390; transmissão sobrevive à troca de sub-aba; `CampaignOverviewPanel` sem import nem chamada nova de serviço (conferir no diff); `cenas-aberta_escuro_390` sem vazamento |
+| **6** | **Cores cravadas fora das fichas** (vem antes da 5): `wikiPure.ts` → `var(--cat-*)`, `CastSection.tsx` (`fill` em `style`), Genealogia, verdes "ATIVA/Ao vivo/PRONTA", azul da escolha de sistema, título sobre arte (princípio 8) | `wikiPure.ts`, `genealogyPure.ts`, `CastSection.tsx`, `SystemPickerModal.css`, CSS dos selos | médio / baixo | `wiki_claro_*` com letras legíveis; `sistemas_claro_1440` sem azul; `genealogy.test.ts` passando; alto contraste ligado com as categorias certas |
+| **5** | **Fichas e rolagem, arquivo por arquivo** (seções 6 e 7): DH → cartões de rolagem → **Genérica** (`SheetPanel.css`, os `!important`) → Altherium → TD/TDA → **Vampiro** → D&D (depois do dono) | `DaggerheartSheet.css`, `DhDiceCard.css`, `DhWatch.css`, `DhCheck.css`, `DndRolls.css`, `SheetPanel.css`, `AltheriumSheet.css`, `AltheriumPlay.css`, `TerraDevastada*Sheet.css`, `VampiroSheet.css`, `DndSheet.css`, `DndBook.css` | alto / **alto** | por ficha: claro e escuro a 390, 844 e 1440 **e a 130%**, sem texto invisível; nenhum `font-size` < 12 nos arquivos tocados (fora das exceções de 2.6); animações de dado e de crítico intactas (`DndMotion`, `TdaMotion`, `AltheriumMotion`, `CritWolf`) |
+| **7** | **Limpeza e cobertura** (seção 10): tamanhos e raios restantes, `backdrop-filter` literais, `transition: all`, z-index → `--z-*`, `outline: none` sem substituto, avisos → molde de toast, landing (CTA no deitado, texto dos sistemas), telas de 10.1 | todos | médio / baixo por arquivo | contagens do analista (4.2) caindo: 0 abaixo de 12 px fora das exceções, ≤ 6 valores de raio, 0 `backdrop-filter`, 0 hex fora dos arquivos de arte |
 
-Fora deste plano, de propósito: `src/vendor/`, texturas e cores em TS dos dados 3D, pixel art do Livro/Torre, e trocar ou
-remover as fontes extras do `index.html` (fica para depois da decisão do dono sobre a ficha D&D).
+Por que 6 antes de 5: a etapa 6 é rápida, de baixo risco e muito visível. A 5 é a de maior risco e vai por último
+antes da limpeza. Por que as regras de aba das fichas saem já na etapa 2: são poucas linhas e bem localizadas,
+e sem isso o teste de guarda não passa.
 
 ---
 
-## 10. Pedidos para outros agentes
+## 10. Escopo: o que segue os tokens e o que fica de fora **[rev 6]**
 
-- **Analista (2):** revisar principalmente (a) a nova ordem da Mesa e da Visão geral contra o uso real de mestre e jogador;
-  (b) os grupos da barra lateral e a doca da campanha; (c) se o piso de 12 px cabe na ficha DH sem quebrar o layout;
-  (d) se o agrupamento dos FABs esconde algo que o jogador usa toda hora.
-- **Designer (3):** seguir a seção 9 na ordem. Na etapa 1, comparar com as capturas de `pesquisa/validacao/`.
-  Os valores estão prontos em `.../pesquisa/tokens-A.css` (lá com seletores reforçados só para a injeção de teste;
-  no `index.css` vão em `:root` e `[data-theme="light"]`).
-- **QA (4):** usar `pesquisa/contraste.js` para os tokens e o axe para as telas; conferir foco visível nos 76
-  `outline: none`.
-- **Agente principal / dono:** decidir (1) se a ficha D&D mantém Cinzel + vermelho (seção 7) e (2) se a caligrafia da TDA fica.
+### 10.1 Seguem tokens e componentes, sem mudar a estrutura (etapa 7, ou junto da etapa da feature)
+- **Configurações** (`SettingsPanel.tsx`, `Settings.css`): `.seg` no lugar de `.cfg-seg__btn`, interruptor e campos por 4.4.
+- **Quadro** (`Board.css`, `BoardPanel.tsx`): barra, menus de contexto (viram o Menu de 4.4) e zoom. Os rótulos que
+  escalam com o zoom seguem a exceção 2 de 2.6. **As cores de nota escolhidas pelo usuário ficam fora desta rodada**:
+  são dado salvo, e trocar a paleta (`boardGeometry.ts`/`boardService.ts`) deixaria notas antigas e novas com cores
+  diferentes. Fica para o dono decidir.
+- **Chat** (`CampaignChatPanel.css`), `NotificationPopup`, `ChatMessagePopup`, busca Ctrl K (`Search.css`).
+- **Vortable fora do mapa:** `VortableTools` (coluna de FABs, 8.3), `SheetFab`, `VortablePip`, `CharacterStudio`,
+  `WorldsPanel`, `DoorPrompt`, `EngineMobile`/`TouchControls` (HUD por 4.2-B). `src/vendor/` não se toca.
+- **Janelas flutuantes** (`Floating.css`) e a doca `.fwdock` (4.4).
+- **Páginas fora da campanha:** Minhas fichas, Perfil (`AvatarCropEditor`, `--ace-*`), Atividade global, Biblioteca
+  (`LibraryPage.css`, sai o degradê de botão), Galeria, Meu bestiário, Novidades, Ajuda, Feedback, Mais, **Nova campanha**
+  (`NewCampaign.css`), Convite, Sobre, Termos, Privacidade.
+- **Momentos especiais** (Patch/BetaGift, `UnlockCard`, `LockedSkins`, `CritWolf`, QTE, conquista, `SessionEndPrompt`,
+  `SessionOpenNotice`, `MesaLiveNotice`): **preservar a encenação** (animação, ilustração, ordem dos passos). Só cor,
+  letra mínima e botões seguem o sistema. Mudar a encenação fica para o dono.
+- **Modo observador / dono fantasma** (`ObserverGuard`): nada a fazer; ele só esconde peças, e as peças seguem os tokens.
+
+### 10.2 Fora desta rodada
+- Painel `/dev`; `src/vendor/`; texturas e cores em TS dos dados 3D; Livro e Torre; paleta das notas do Quadro;
+  as fontes extras do `index.html` (depende da decisão sobre a ficha D&D); os dados novos da Visão geral (5.2, "depois").
+- Prévia `testes/daggerheart.tsx` quebrada (falta `AuthProvider`): é com o agente principal. Até lá, a ficha DH se vê por
+  `dh-ficha-janela_*`.
+
+---
+
+## 11. Pedidos para outros agentes
+
+- **Designer (3):** seguir a seção 9 na ordem 1 → 2 → 3 → 4 → 6 → 5 → 7. Os valores da etapa 1 estão em
+  `/tmp/claude-0/s/397039100202/scratchpad/redesign/pesquisa/tokens-A.css` (com seletores reforçados só para a injeção;
+  no `index.css` vão em `:root` e `[data-theme="light"]`). Depois da etapa 1, comparar com `pesquisa/validacao/` e
+  com o `antes/` completo.
+- **QA (4):** `pesquisa/contraste.js`, `hc.js` e o axe; capturas a 130%; alto contraste ligado; foco visível nos 76
+  `outline: none`; transmissão que sobrevive à troca de sub-aba.
+- **Agente principal / dono:** decidir (1) a ficha D&D (Cinzel + vermelho), (2) a caligrafia da TDA, (3) a paleta das notas
+  do Quadro, (4) os dados novos da Visão geral; e consertar a prévia `daggerheart.tsx`.
+
+---
+
+## 12. O que mudou depois da revisão
+
+| # | Ponto do analista | Decisão | Onde e por quê |
+|---|---|---|---|
+| 1 | Flutuantes por papel; ☰ dentro da doca; `GameDockSlot` ≠ `.fwdock`; sino, ficha e "sair" do Vortable preservados | **Aceito** | 8.2 e 8.3. O teto de 3 escondia Documentos e o painel do mestre Altherium, que são usados no meio da sessão. O `--fab-clearance` só resolvia o fim da página. O ☰ na doca nunca cobre conteúdo. A confusão entre `GameDockSlot` (joguinhos) e `.fwdock` (janelas) estava errada na versão 1. |
+| 2 | Ordem dos painéis: palco logo abaixo do Vortable; Visão geral só com dados já carregados; Esconder/Mostrar fora do "⋯"; presença no alto de Membros; grupo "Mesa do mestre" errado; Sessão/Ficha duplicados na doca | **Aceito** | 5.2, 5.3, 5.5, 8.1 e 8.2. A Visão geral virou regra explícita (só dados do `CampaignOverviewPanel`, o resto marcado como "depois"), porque mudar dados viola as regras de ouro. "Mesa do mestre" virou **Registro** (Episódios, Notas, Quadro), como o analista sugeriu, já que Notas e Quadro são de todos. Os grupos começam abertos e lembram o estado. Na Mesa, quando não há transmissão e o Vortable está bloqueado, aparece uma linha de estado só. |
+| 3 | Abas: pintura no `refine.css`, mecânica no `motion.css`; `ARROW_SLOT`; nada de `transform`/`width`/`opacity` no indicador; aba ativa sem indicador; fio sem degradê; vazamento de 4 px | **Aceito, com ajuste** | 4.3. **Ajuste:** em vez de só "manter iguais", criei `--tabs-arrow-slot` no CSS e um teste que compara com o `ARROW_SLOT` exportado, para a amarra ser verificada e não só comentada. Para o vazamento, a primeira opção é `overflow-x: clip` no contêiner (não mexe no TS); a alternativa no TS só se o `medir.cjs` ainda acusar. |
+| 4 | Botões: categorias dado/rolagem (crítico/falha), HUD, contador/trilha/alternar; Livro fora; `transform`/`animation` ficam | **Aceito** | 4.2-B e princípio 9. Criei `.btn-hud` e `.track-box` como componentes novos (eram as duas lacunas reais). O Livro e a Torre saíram do mapa, e a contradição com a seção 7 foi resolvida a favor da preservação. |
+| 5 | Piso de 12 px com a escala de 130%; exceções (faixa D&D deitada, barra ao vivo do Vortable, zoom, conteúdo do usuário) | **Aceito, com ajuste** | 2.6. **Ajuste:** a escala passa a ser critério de pronto em toda etapa que mexe com letra, e a regra geral é "o auxiliar cede, a letra não encolhe". A barra ao vivo do Vortable **não** ganhou letra menor: virou exceção de rótulo (só ícone ≤ 900 px), porque encolher letra numa barra usada em sessão longa vai contra o objetivo. Acrescentei a doca a 115–130% e os cartões de rolagem dos outros. |
+| 6 | Cobertura: alto contraste, Genérica, Vampiro, Quadro, Chat, páginas de ferramentas, coluna do Vortable | **Aceito** | 2.8 (valores do alto contraste calculados, incluindo `--cat-*`), 7 (Genérica e Vampiro), 8.3 (coluna do Vortable), 10.1 e 10.2 (o resto, cada item com "segue os tokens" ou "fora desta rodada"). A paleta das notas do Quadro ficou fora porque é dado salvo pelo usuário. |
+| 7 | Plano: etapa 2 depende da 5; validação só a 1440; selo "VISÍVEL" regrediu | **Aceito** | 9. A ordem virou 1 → 2 → 3 → 4 → 6 → 5 → 7. As regras de aba das fichas saem na etapa 2, junto com o teste de guarda, o Menu e o alternar. As sub-abas não aparecem mais duplicadas na etapa 3. Genérica e Vampiro entraram na etapa 5. A etapa 1 termina com `captura.cjs` completo e corrige o selo "VISÍVEL" e o texto sobre a capa. Também ampliei a validação para 390, 820 e 844 (2.4), e ela achou mais uma regressão (nome sobre a capa no claro a 390), já tratada no princípio 8. |
+| 8 | Nomes e detalhes: "Registro", grupos abertos, doca sem duplicata, olho fora do "⋯", presença no alto, palco abaixo do Vortable | **Aceito** | Coberto nos itens 1 e 2 acima (8.1, 8.2, 5.3, 5.5). |
+| 9 | Escopo das telas não citadas | **Aceito** | 10.1 e 10.2, uma linha por grupo de telas. |
+| — | Movimento: conferir `exitMs`; dizer qual "reduzir" muda | **Aceito** | 2.7. A saída nunca é mais longa que o `exitMs`. Muda só o `prefers-reduced-motion` do sistema (fade de 120 ms). A opção própria das Configurações continua zerando tudo, porque foi pedida explicitamente. |
+| — | Tokens venceram por força de seletor na injeção | **Aceito** | 0 e 11. A conferência depois da etapa 1 é obrigatória. Não muda a proposta, só o critério. |
+
+**Recusado:** nada. Onde ajustei em vez de aceitar ao pé da letra (itens 3 e 5), o motivo está na tabela.
 
 ## Resumo
 
-Entreguei a proposta: direção A com tokens finais nos dois temas, já validados nas telas reais por injeção; contraste
-final sem nenhum par abaixo de AA; regras de botão (4 variantes, 3 tamanhos, 1 forma), aba (uma regra em `refine.css`),
-raio (5 valores), tipografia (10 tamanhos, piso de 12 px); tema claro por tokens locais; cores novas da Wiki; ordem nova da
-Mesa, da Visão geral, da Sessão, da Wiki e da casca; e um plano em 7 etapas. Em aberto: as decisões do dono sobre as fichas
-D&D e TDA, e a revisão do analista.
+Esta é a versão final. Direção A, com tokens nos dois temas e no alto contraste, validada a 390/820/844/1440; contraste
+sem nenhum par abaixo de AA. Botões com 4 variantes de interface e 5 categorias de jogo; abas com pintura e mecânica
+separadas e amarradas ao TS; 5 raios; 10 tamanhos com piso de 12 px valendo também a 130%; claro por tokens locais;
+flutuantes por papel e ☰ na doca; Visão geral só com dados existentes; plano 1 → 2 → 3 → 4 → 6 → 5 → 7 com arquivos e
+critério de pronto. Em aberto com o dono: ficha D&D, caligrafia da TDA, notas do Quadro e dados novos da Visão geral.
