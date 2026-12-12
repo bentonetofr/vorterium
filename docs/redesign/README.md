@@ -48,6 +48,8 @@ Uso real: noites de sessão, muitas vezes no celular deitado, tela compartilhada
 ## Como ver o site sem login
 
 Não há credenciais do Supabase neste ambiente: as páginas reais atrás do login não abrem.
+O `.env.local` (fora do git) tem valores **falsos** de `VITE_SUPABASE_*` só para o cliente iniciar;
+sem ele, prévias como `sessao.html`, `ficha-abas.html`, `ficha-viva.html` e `wiki.html` abrem em branco.
 Use as **páginas de prévia** em `testes/*.html`, que montam os componentes reais com dados falsos:
 
 - Servidor de dev já rodando em `http://127.0.0.1:5173` (não derrube; se cair, suba com
