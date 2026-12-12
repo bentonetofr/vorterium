@@ -31,7 +31,7 @@ export const ROLL_LEAD_S = 0.25
  * dado deles para, então basta uma pequena vantagem para quem rolou (a gravação no banco e o cálculo da física dele) e os dois dados
  * rolam juntos. Esperar o tempo inteiro aqui deixava os outros uns 7 segundos atrasados.
  */
-export const PANEL_DELAY_MS = 500
+export const PANEL_DELAY_MS = 300
 
 /** A velocidade de uma gravação de física com `steps` quadros: normal, ou mais rápida se não coubesse em MAX_ROLL_S. */
 export function rollSpeed(steps: number, stepHz: number): number {

@@ -48,11 +48,9 @@ export function DndDiceCard({ campaignId, currentUserId, onClose, system = 'dnd5
   const [spin, setSpin] = useState<number | null>(null)
   const rollSkin = useRollSkin()
   const stageRef = useRef<HTMLDivElement>(null)
-  const { stage, simple } = useDiceStage(stageRef, 'wide')
-  const stageNow = useRef(stage)
-  stageNow.current = stage
-  const simpleNow = useRef(simple)
-  simpleNow.current = simple
+  const { stage, simple, waitStage } = useDiceStage(stageRef, 'wide')
+  /** Uma rolagem por vez (trocar de aba e voltar remontava o rolador, que deixava rolar de novo por cima). */
+  const rollingNow = useRef(false)
   const closeRef = useRef(onClose)
   closeRef.current = onClose
 
@@ -81,6 +79,8 @@ export function DndDiceCard({ campaignId, currentUserId, onClose, system = 'dnd5
   }
 
   const roll = useCallback(async (formula: string, isPrivate: boolean) => {
+    if (rollingNow.current) return
+    rollingNow.current = true
     setPhase('rolling')
     setDone(null)
     const release = markRollBusy()   // os testes dos outros esperam esta rolagem terminar
@@ -94,8 +94,7 @@ export function DndDiceCard({ campaignId, currentUserId, onClose, system = 'dnd5
       const reading = readFree(saved.roll_breakdown ?? [], saved.result)
       const dice = stageDiceFor(saved.roll_breakdown ?? [], skin)
       // o 3D baixa na primeira vez: se a pessoa rolou antes de ele ficar pronto, espera um pouco
-      let st = stageNow.current
-      for (let i = 0; i < 60 && !st && !simpleNow.current; i++) { await new Promise((r) => setTimeout(r, 75)); st = stageNow.current }
+      const st = await waitStage()
       if (st) await st.roll(dice, { skin })
       else await new Promise<void>((resolve) => {
         const end = performance.now() + 900
@@ -108,9 +107,10 @@ export function DndDiceCard({ campaignId, currentUserId, onClose, system = 'dnd5
       setPhase(done ? 'done' : 'idle')
       throw err
     } finally {
+      rollingNow.current = false
       release()
     }
-  }, [campaignId, rollSkin, system, done])
+  }, [campaignId, rollSkin, system, done, waitStage])
 
   const reading = done?.reading
   return (
@@ -155,7 +155,7 @@ export function DndDiceCard({ campaignId, currentUserId, onClose, system = 'dnd5
         <div className={`ddw${tab === 'skins' ? ' ddw--skins' : ''}`}>
           <div className="ddw__tabs" role="tablist" aria-label="Seções do cartão de dados">
             {([['free', 'Rolagem'], ['skins', 'Meus dados']] as const).map(([id, label]) => (
-              <button key={id} type="button" role="tab" aria-selected={tab === id} className={`ddw__tab${tab === id ? ' is-on' : ''}`} onClick={() => setTab(id)}>{label}</button>
+              <button key={id} type="button" role="tab" aria-selected={tab === id} className={`ddw__tab${tab === id ? ' is-on' : ''}`} disabled={phase === 'rolling'} onClick={() => setTab(id)}>{label}</button>
             ))}
           </div>
           {tab === 'free'

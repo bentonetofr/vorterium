@@ -17,8 +17,10 @@ $<HTMLInputElement>('mute').addEventListener('change', (e) => setDiceSoundMuted(
 
 if (!diceStageSupported()) out.textContent = 'Sem WebGL (ou "reduzir movimento" ligado): a ficha usaria o modo simples.'
 
-const tray = new DiceStage($('tray'), 'tray')
-const stage = new DiceStage($('stage'), 'stage')
+// ?plano=1: o palco desenhado em 2D, o que aparece nos aparelhos sem WebGL
+const flat = new URLSearchParams(window.location.search).has('plano')
+const tray = new DiceStage($('tray'), 'tray', { flat })
+const stage = new DiceStage($('stage'), 'stage', { flat })
 ;(window as unknown as { __dados: unknown }).__dados = { tray, stage }
 
 function roll(kind: DieKind): number {

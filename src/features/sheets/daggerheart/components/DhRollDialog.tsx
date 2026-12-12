@@ -7,6 +7,7 @@ import { revealDhCheckDc } from '../services/dhCheckService'
 import type { DhDamageType, DhSheetData } from '../model/types'
 import { rollDamage, rollDualityStaged, type DamageResult, type DhRollTarget } from '../services/dhRolls'
 import { useDiceStage } from '../../dnd/rolls/useDiceStage'
+import { markRollBusy } from '../../dnd/rolls/rollActivity'
 import { DH_HOPE_SKIN } from '../../../dice3d/skins'
 import type { StageDie } from '../../../dice3d/DiceStage'
 import { signed } from './DhUi'
@@ -54,12 +55,15 @@ export function DhRollDialog({ spec, data, update, target, onClose, onAnswered }
   const [hopeD20, setHopeD20] = useState(false)
   const [spin, setSpin] = useState<number | null>(null)
   const stageRef = useRef<HTMLDivElement>(null)
-  const { stage, simple } = useDiceStage(stageRef, 'stage')
+  const { stage, simple, waitStage } = useDiceStage(stageRef, 'stage')
+  useEffect(() => markRollBusy(), [])   // as rolagens dos outros esperam este diálogo fechar (não abrem por cima)
   useEffect(() => { if (stage && !busy && !result) void stage.idle('d12', DH_HOPE_SKIN) }, [stage, busy, result])
 
   /** Anima os dados no palco 3D (ou, sem WebGL, um número girando) e só então mostra o resultado. */
   async function play(dice: StageDie[], skin: string, last: number) {
-    if (stage) { await stage.roll(dice, { skin }); return }
+    // o palco de agora (pode ter ficado pronto durante a gravação), não o do clique
+    const st = await waitStage()
+    if (st) { await st.roll(dice, { skin }); return }
     await new Promise<void>((resolve) => {
       const end = performance.now() + 900
       const tick = () => { if (performance.now() < end) { setSpin(1 + Math.floor(Math.random() * 12)); requestAnimationFrame(tick) } else { setSpin(last); resolve() } }
@@ -77,6 +81,7 @@ export function DhRollDialog({ spec, data, update, target, onClose, onAnswered }
   }
 
   async function roll() {
+    if (busy) return
     setBusy(true)
     setError(null)
     setDamage(null)
@@ -146,7 +151,7 @@ export function DhRollDialog({ spec, data, update, target, onClose, onAnswered }
       <div className="dh-dialog dh-roll" role="dialog" aria-modal="true" aria-label={spec.title}>
         <header className="dh-dialog__head">
           <h3>{spec.title}</h3>
-          <button type="button" className="modal-close" onClick={onClose} aria-label="Fechar">×</button>
+          <button type="button" className="modal-close" onClick={onClose} disabled={busy} aria-label="Fechar">×</button>
         </header>
 
         <p className="dh-roll__sum">

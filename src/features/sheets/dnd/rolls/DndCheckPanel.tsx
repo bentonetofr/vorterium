@@ -48,7 +48,7 @@ const ADV_LABEL: Record<Advantage, string> = { normal: 'Normal', advantage: 'Van
 
 export function DndCheckPanel({ spec, character, sheetId, skin, perform, revealDc, inspiration, onResult, onClose }: Props) {
   const stageRef = useRef<HTMLDivElement>(null)
-  const { stage, simple } = useDiceStage(stageRef, 'stage')
+  const { stage, simple, waitStage } = useDiceStage(stageRef, 'stage')
   const [phase, setPhase] = useState<'ready' | 'rolling' | 'done'>('ready')
   const [advantage, setAdvantage] = useState<Advantage>(spec.advantage)
   const [picked, setPicked] = useState<Record<string, number>>({})
@@ -82,7 +82,9 @@ export function DndCheckPanel({ spec, character, sheetId, skin, perform, revealD
       const reading = readCheck(saved.roll_breakdown ?? [], saved.result)
       // todos os dados da rolagem rolam: os d20 (os dois, na vantagem) e os das reações (d4, d6...)
       const dice = stageDiceFor(saved.roll_breakdown ?? [], skin)
-      if (stage) await stage.roll(dice, { skin })
+      // o palco de agora (pode ter ficado pronto durante a gravação), não o do clique
+      const st = await waitStage()
+      if (st) await st.roll(dice, { skin })
       else await new Promise<void>((resolve) => {
         const end = performance.now() + 900
         const tick = () => { if (performance.now() < end) { setSpin(1 + Math.floor(Math.random() * 20)); requestAnimationFrame(tick) } else { setSpin(reading.natural); resolve() } }

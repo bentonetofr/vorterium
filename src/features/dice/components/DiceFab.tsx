@@ -177,6 +177,7 @@ export function DiceFab() {
   const [toastKey, setToastKey]         = useState(0)
   const cycleRef   = useRef<number | null>(null)
   const dismissRef = useRef<number | null>(null)
+  const settleRef  = useRef<number | null>(null)
 
   // ── Giro do ícone ao clicar ──
   const [spinKey, setSpinKey] = useState(0)
@@ -193,11 +194,14 @@ export function DiceFab() {
   useEffect(() => () => {
     if (cycleRef.current !== null)   window.clearInterval(cycleRef.current)
     if (dismissRef.current !== null) window.clearTimeout(dismissRef.current)
+    if (settleRef.current !== null)  window.clearTimeout(settleRef.current)
   }, [])
 
   function handleRoll(roll: DiceRoll) {
     if (cycleRef.current !== null)   window.clearInterval(cycleRef.current)
     if (dismissRef.current !== null) window.clearTimeout(dismissRef.current)
+    // duas rolagens seguidas: o assentar da primeira não pode cortar o giro nem o aviso da segunda
+    if (settleRef.current !== null)  window.clearTimeout(settleRef.current)
 
     playRollSound()
     setBouncingSides(collectDiceSides(roll))
@@ -205,7 +209,8 @@ export function DiceFab() {
       setDisplayRoll(1 + Math.floor(Math.random() * 20))
     }, 60)
 
-    window.setTimeout(() => {
+    settleRef.current = window.setTimeout(() => {
+      settleRef.current = null
       if (cycleRef.current !== null) window.clearInterval(cycleRef.current)
       cycleRef.current = null
       setDisplayRoll(null)

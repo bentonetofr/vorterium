@@ -5,6 +5,7 @@ import type { RollBreakdownItem } from '../../../shared/types'
 import { wolfKind, type FullRollKind } from '../utils/critical'
 import { isRollBusy, whenRollIdle } from '../../sheets/dnd/rolls/rollActivity'
 import { playCriticalSound, playFumbleSound } from '../utils/wolfSounds'
+import { rollTargetS, SETTLE_S } from '../../dice3d/timing'
 import './CritWolf.css'
 
 // ────────────────────────────────────────────────────────
@@ -23,8 +24,15 @@ const DELAY_MS = 600
 /** Quando a rolagem é da própria pessoa: depois que os dados 3D param, um respiro antes do lobo. */
 const AFTER_DICE_MS = 350
 
+/** Quantos dados a rolagem jogou (a animação dos outros dura conforme isso). */
+function diceCount(row: RollRow): number {
+  const n = (row.roll_breakdown ?? []).reduce((s, b) => s + ('results' in b && Array.isArray(b.results) ? b.results.length : 0), 0)
+  return Math.max(1, n || row.individual_results?.length || 1)
+}
+
 type RollRow = {
   id: string
+  user_id?: string
   campaign_id: string
   die_type: string | null
   result: number | null
@@ -42,6 +50,8 @@ export function CritWolf() {
 
   useEffect(() => {
     if (!campaignId) return
+    let me: string | null = null
+    void supabase.auth.getSession().then(({ data }) => { me = data.session?.user.id ?? null }).catch(() => {})
     const channel = supabase
       .channel(uniqueChannel(`crit-wolf:${campaignId}`))
       .on(
@@ -58,10 +68,14 @@ export function CritWolf() {
             const hide = window.setTimeout(() => setShown((cur) => (cur?.key === key ? null : cur)), SHOW_MS)
             timers.current.push(hide)
           }
-          // A rolagem é gravada antes de os dados 3D pararem: se é da própria pessoa, o lobo espera eles pararem.
+          // A rolagem é gravada antes de os dados 3D pararem: se é da própria pessoa, o lobo espera eles pararem. Se é de outro
+          // jogador, espera o dado dele parar na tela de quem vê (antes, o lobo entregava o resultado uns 3 s antes do dado).
+          const row = payload.new as RollRow
+          const others = !!me && !!row.user_id && row.user_id !== me
           const waited = isRollBusy()
           const cancel = whenRollIdle(() => {
-            const show = window.setTimeout(play, waited ? AFTER_DICE_MS : DELAY_MS)
+            const delay = others ? Math.round((rollTargetS(diceCount(row)) + SETTLE_S) * 1000) + AFTER_DICE_MS : waited ? AFTER_DICE_MS : DELAY_MS
+            const show = window.setTimeout(play, delay)
             timers.current.push(show)
           })
           idleCancels.current.push(cancel)

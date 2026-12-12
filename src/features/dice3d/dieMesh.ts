@@ -286,6 +286,14 @@ function atlasFor(kind: DieKind, skin: DiceSkin): Atlas {
   return a
 }
 
+/**
+ * Pinta antes as texturas de um conjunto (a pintura dos conjuntos detalhados leva de 50 a 300 ms). Usado quando a rolagem de outro
+ * jogador chega: a pintura acontece enquanto o painel ainda não abriu, e não com o dado já para sair.
+ */
+export function prepareDieAtlas(kind: DieKind, skin: DiceSkin): void {
+  atlasFor(kind, skin)
+}
+
 export function dieMaterial(kind: DieKind, skin: DiceSkin): THREE.MeshPhysicalMaterial {
   const a = atlasFor(kind, skin)
   if (LITE_DICE) return liteMaterial(a, skin)
@@ -428,8 +436,14 @@ export function disposeDieMesh(mesh: THREE.Mesh): void {
 }
 
 /** Espera a fonte dos números carregar (senão o canvas desenha com a fonte reserva). */
-export async function ensureDiceFont(): Promise<void> {
-  try { await document.fonts?.load('700 64px "EB Garamond"') } catch { /* fonte reserva */ }
+let fontReady: Promise<void> | null = null
+export function ensureDiceFont(): Promise<void> {
+  // uma vez só, e no máximo 1,5 s: numa rede lenta (ou com a fonte bloqueada) o dado sai com a fonte reserva em vez de não sair
+  if (!fontReady) {
+    const load = (async () => { try { await document.fonts?.load('700 64px "EB Garamond"') } catch { /* fonte reserva */ } })()
+    fontReady = Promise.race([load, new Promise<void>((ok) => setTimeout(ok, 1500))])
+  }
+  return fontReady
 }
 
 /** Limpa as texturas (usado ao trocar muito de conjunto). */

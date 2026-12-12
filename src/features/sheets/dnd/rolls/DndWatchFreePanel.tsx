@@ -5,6 +5,7 @@ import { groupsNote } from '../../../dice/utils/rollNotes'
 import { stageDiceFor } from './diceKinds'
 import { freeLabel, isFreeRoll, readFree, resultsText } from './freeRoll'
 import { useDiceStage } from './useDiceStage'
+import { markRollBusy } from './rollActivity'
 import { startAtFor } from '../../../dice/utils/rollClock'
 import '../components/DndSheet.css'
 import '../components/DndMotion.css'
@@ -51,6 +52,9 @@ export function DndWatchFreePanel({ roll, player, hurry, onDone, mine = false }:
   const formula = roll.formula ? freeLabel(roll.formula) : ''
   // a rolagem livre leva esse nome; dano, dado de vida e as outras levam o rótulo da ficha
   const title = isFreeRoll(roll) ? 'Rolagem livre' : roll.roll_label || 'Rolagem'
+
+  // a própria rolagem (dano, dado de vida): enquanto o dado rola, as dos outros esperam em vez de abrir por cima
+  useEffect(() => (mine && phase === 'rolling' ? markRollBusy() : undefined), [mine, phase])
 
   useEffect(() => {
     if (!mine) return

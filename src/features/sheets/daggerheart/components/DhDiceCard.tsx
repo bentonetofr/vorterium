@@ -70,11 +70,7 @@ export function DhDiceCard({ campaignId, currentUserId, onClose }: Props) {
   const [ownSkin, setOwnSkin] = useState(dualityOwnSkin)
 
   const stageRef = useRef<HTMLDivElement>(null)
-  const { stage, simple } = useDiceStage(stageRef, 'wide')
-  const stageNow = useRef(stage)
-  stageNow.current = stage
-  const simpleNow = useRef(simple)
-  simpleNow.current = simple
+  const { stage, simple, waitStage } = useDiceStage(stageRef, 'wide')
   const rollSkin = useRollSkin()
   const closeRef = useRef(onClose)
   closeRef.current = onClose
@@ -121,17 +117,20 @@ export function DhDiceCard({ campaignId, currentUserId, onClose }: Props) {
 
   const play = useCallback(async (dice: Parameters<NonNullable<typeof stage>['roll']>[0], skin: string, last: number) => {
     // o 3D baixa na primeira vez: se a pessoa rolou antes de ele ficar pronto, espera um pouco
-    let st = stageNow.current
-    for (let i = 0; i < 60 && !st && !simpleNow.current; i++) { await new Promise((r) => setTimeout(r, 75)); st = stageNow.current }
+    const st = await waitStage()
     if (st) { await st.roll(dice, { skin }); return }
     await new Promise<void>((resolve) => {
       const end = performance.now() + 900
       const tick = () => { if (performance.now() < end) { setSpin(1 + Math.floor(Math.random() * 12)); requestAnimationFrame(tick) } else { setSpin(last); resolve() } }
       tick()
     })
-  }, [])
+  }, [waitStage])
+
+  /** A Esperança da ficha ainda está sendo gravada: outra Dualidade espera (as duas gravações brigavam e uma se perdia). */
+  const savingSheet = useRef(false)
 
   async function rollDuality() {
+    if (phase === 'rolling' || savingSheet.current) return
     setError(null); setNote(null); setPhase('rolling'); setResult(null); setFree(null)
     const release = markRollBusy()
     try {
@@ -143,6 +142,10 @@ export function DhDiceCard({ campaignId, currentUserId, onClose }: Props) {
         modifier, advantage: adv, hopeSides: d20 ? 20 : 12, reaction, difficulty: d !== null && Number.isFinite(d) ? d : null,
       })
       await play(staged.dice, staged.skin, staged.result.hope)
+      // as Experiências usadas saem já (uma segunda rolagem não as reaproveita)
+      const spent = exps.length
+      setExps([])
+      savingSheet.current = !!sheet
       setResult(staged.result)
       setPhase('done')
       void reload(true)
@@ -152,17 +155,17 @@ export function DhDiceCard({ campaignId, currentUserId, onClose }: Props) {
         try {
           const fresh = (await getMyDhSheet(campaignId)) ?? sheet
           const dd = fresh.data
-          const next: DhSheetData = { ...dd, hope: Math.max(0, Math.min(hopeSlots(dd), dd.hope - exps.length + fx.hope)), stressMarked: Math.max(0, dd.stressMarked - fx.clearStress) }
+          const next: DhSheetData = { ...dd, hope: Math.max(0, Math.min(hopeSlots(dd), dd.hope - spent + fx.hope)), stressMarked: Math.max(0, dd.stressMarked - fx.clearStress) }
           if (next.hope !== dd.hope || next.stressMarked !== dd.stressMarked) setSheet(await saveDhSheet(fresh.id, next))
           const bits = [
-            exps.length ? `−${exps.length} Esperança (Experiências)` : '',
+            spent ? `−${spent} Esperança (Experiências)` : '',
             fx.hope ? '+1 Esperança' : '',
             fx.clearStress ? '−1 Fadiga (crítico)' : '',
             fx.gmFear ? 'O mestre ganha 1 Medo (já somado no contador)' : '',
           ].filter(Boolean)
           setNote(bits.length ? bits.join(' · ') : null)
         } catch { setNote('Não deu para atualizar a ficha: ajuste a Esperança à mão.') }
-        setExps([])
+        finally { savingSheet.current = false }
       } else if (!reaction) {
         const fx = dualityEffects(staged.result)
         setNote(fx.hope ? 'Você ganha 1 Ponto de Esperança.' : 'O mestre ganha 1 Ponto de Medo.')

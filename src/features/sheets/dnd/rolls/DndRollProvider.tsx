@@ -64,6 +64,7 @@ export function DndRollProvider({ ctx, children }: { ctx: SheetCtx; children: Re
   const campaignId = ctx.campaignId
   const sheetId = ctx.sheet.id
 
+  const rollingRef = useRef(false)
   const perform = useCallback(async (formula: string, build: (rolled: RollResult) => RollExtras) => {
     const rolled = rollParsedFormula(parseDiceFormula(formula), { floor: false })
     return recordRoll(campaignId, rolled, false, build(rolled))
@@ -73,7 +74,9 @@ export function DndRollProvider({ ctx, children }: { ctx: SheetCtx; children: Re
     canRoll,
     check: (spec, opts) => { if (canRoll) setOpen({ id: ++trayId.current, spec, onResult: opts?.onResult }) },
     roll: async (label, formula, context) => {
-      if (!canRoll) return null
+      // clique duplo em Dano não grava duas rolagens
+      if (!canRoll || rollingRef.current) return null
+      rollingRef.current = true
       try {
         const rolled = rollParsedFormula(parseDiceFormula(formula))
         const saved = await recordRoll(campaignId, rolled, false, {
@@ -84,6 +87,8 @@ export function DndRollProvider({ ctx, children }: { ctx: SheetCtx; children: Re
       } catch (err) {
         report(err instanceof Error ? err.message : 'Não foi possível rolar.')
         return null
+      } finally {
+        rollingRef.current = false
       }
     },
   }), [canRoll, campaignId, sheetId, character, skin, report])

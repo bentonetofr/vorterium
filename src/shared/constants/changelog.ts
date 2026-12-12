@@ -16,6 +16,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.46',
+    date:    '2026-12-12',
+    title:   'Dados mais leves: o dado aparece em qualquer computador',
+    items: [
+      'O dado agora aparece rolando em qualquer navegador. Em alguns computadores, em vez do d20 rolando, aparecia só um número na tela: quando o navegador não tem 3D (aceleração de hardware desligada, placa de vídeo bloqueada, driver antigo), os dados agora são desenhados de outro jeito, com a mesma física, as faces, os números e a sombra. E o "Efeitos de animação" desligado no Windows não apaga mais o dado.',
+      'Rolar ficou mais rápido e mais liso. O cálculo da física, que travava a página por até meio segundo antes de o dado sair da mão, agora roda em segundo plano. Antes de cada rolagem o site ia três vezes ao servidor; agora vai uma só. As texturas dos dados ficam prontas antes de eles saírem, sem aquele tranco no começo.',
+      'As rolagens dos outros chegam mais cedo na sua tela: o painel abre mais rápido, você vê mais do arremesso, e o dado de quem rolou e o seu continuam parando juntos. Quando a rolagem de alguém chega, o conjunto de dados dele já vai sendo preparado.',
+      'Correções em D&D, Altherium e DaggerHeart: uma segunda rolagem no cartão de dados do D&D podia travar para sempre as rolagens dos outros jogadores (até recarregar a página). Clique duplo em Dano não grava mais duas rolagens. O teste do D&D e o diálogo do DaggerHeart não rolam mais "no vazio" se o dado ainda estiver carregando. As rolagens dos outros não abrem mais por cima do seu diálogo do DaggerHeart nem do seu cartão de dano. O lobo do crítico do Altherium não entrega mais o resultado antes de o dado parar. Duas Dualidades seguidas não perdem mais a Esperança da ficha. E o aviso de resultado não some antes da hora quando duas rolagens saem seguidas.',
+    ],
+  },
+  {
     version: '2.45',
     date:    '2026-12-10',
     title:   'Vortable mais firme: a sala não cai quando o mestre recarrega',

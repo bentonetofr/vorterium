@@ -293,6 +293,17 @@ interface RawRollRow {
   profiles: { id: string; display_name: string } | null
 }
 
+/**
+ * Quem está rolando, lido da sessão guardada no aparelho. O getUser() ia ao servidor a cada rolagem (uma ida e volta inteira antes de o
+ * dado sair); o banco confere de novo quem é na gravação (RLS), então a sessão local basta aqui.
+ */
+async function currentUser(): Promise<{ id: string } | null> {
+  const { data: { session } } = await supabase.auth.getSession()
+  if (session?.user) return session.user
+  const { data: { user } } = await supabase.auth.getUser()
+  return user ?? null
+}
+
 // ────────────────────────────────────────────────────────
 // Dice Service
 // ────────────────────────────────────────────────────────
@@ -331,7 +342,7 @@ export async function recordRoll(
   isPrivate = false,
   extras?: RollExtras,
 ): Promise<DiceRoll> {
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await currentUser()
   if (!user) throw new Error('Usuário não autenticado.')
 
   const { data, error } = await supabase
@@ -426,7 +437,7 @@ export async function rollEvensTest(
   dice: number,
   { conviction = 0, isPrivate = false }: EvensTestOptions = {},
 ): Promise<DiceRoll> {
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await currentUser()
   if (!user) throw new Error('Usuário não autenticado.')
 
   const boost = Math.max(0, Math.min(10, Math.floor(conviction)))
@@ -534,6 +545,8 @@ export function subscribeToRolls(
       (payload) => {
         const row = payload.new as DiceRoll
         noteArrival(row.id)
+        // o painel dos outros abre daqui a um instante: as texturas do conjunto e a física já ficam prontas enquanto isso
+        if (opts.when === 'panel') void import('../../dice3d/warmRoll').then((m) => m.warmRoll(row)).catch(() => {})
         reveal.later(() => onInsert(row))
       },
     )

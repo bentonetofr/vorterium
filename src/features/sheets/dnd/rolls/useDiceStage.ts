@@ -1,20 +1,39 @@
-import { useEffect, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import type { DiceStage } from '../../../dice3d/DiceStage'
 import type { ThrowStyle } from '../../../dice3d/simulate'
 
 // ────────────────────────────────────────────────────────
 // Liga o palco 3D a um elemento da tela. O motor (Three.js + física) só é
-// baixado na primeira vez, num pedaço separado do site. Sem WebGL ou com
-// "reduzir movimento", `simple` fica true e a tela mostra o modo simples.
+// baixado na primeira vez, num pedaço separado do site. Sem WebGL, o palco
+// desenha os dados em 2D (dice3d/flatPainter.ts); `simple` (só o número) fica
+// para quando nem o código do palco consegue baixar.
 // Com `enabled` falso o palco não existe (cada palco é um contexto WebGL, e o
 // navegador só aguenta poucos): quem fica o tempo todo na tela só liga o
 // palco enquanto há o que rolar. Ao fechar, o palco não é destruído: fica
 // guardado para o próximo painel (dice3d/stagePool.ts).
 // ────────────────────────────────────────────────────────
 
-export function useDiceStage(host: RefObject<HTMLElement | null>, style: ThrowStyle, enabled = true): { stage: DiceStage | null; simple: boolean } {
+export interface DiceStageState {
+  stage:  DiceStage | null
+  simple: boolean
+  /**
+   * O palco na hora de rolar: espera ele ficar pronto (o motor baixa na primeira vez; até ~4,5 s) em vez de usar o que havia no
+   * clique. Devolve null só no modo simples (ou se o palco não chegou a tempo): aí a tela mostra o número girando.
+   */
+  waitStage: () => Promise<DiceStage | null>
+}
+
+export function useDiceStage(host: RefObject<HTMLElement | null>, style: ThrowStyle, enabled = true): DiceStageState {
   const [stage, setStage] = useState<DiceStage | null>(null)
   const [simple, setSimple] = useState(false)
+  const stageNow = useRef(stage)
+  stageNow.current = stage
+  const simpleNow = useRef(simple)
+  simpleNow.current = simple
+  const waitStage = useCallback(async () => {
+    for (let i = 0; i < 60 && !stageNow.current && !simpleNow.current; i++) await new Promise((r) => setTimeout(r, 75))
+    return stageNow.current
+  }, [])
 
   useEffect(() => {
     if (!enabled) { setStage(null); return }
@@ -26,9 +45,11 @@ export function useDiceStage(host: RefObject<HTMLElement | null>, style: ThrowSt
     // se faltou contexto na hora (o navegador só aguenta uns 16), tenta de novo depois de soltar os palcos guardados, e se o
     // navegador derrubar o contexto do palco em uso, troca por um novo em vez de deixar a mesa vazia.
     const acquire = (attempt: number) => {
-      void Promise.all([import('../../../dice3d/DiceStage'), import('../../../dice3d/stagePool')]).then(([m, pool]) => {
+      void Promise.all([import('../../../dice3d/DiceStage'), import('../../../dice3d/stagePool'), import('../../../dice3d/simulateAsync')]).then(([m, pool, sim]) => {
         if (!alive || !host.current) return
         if (!m.diceMotionAllowed()) { setSimple(true); return }
+        // o trabalhador da física já sobe agora, antes da primeira rolagem
+        sim.warmSimulation()
         try {
           const lease = pool.leaseStage(host.current, style)
           release = lease.release
@@ -59,5 +80,5 @@ export function useDiceStage(host: RefObject<HTMLElement | null>, style: ThrowSt
     return () => { alive = false; window.clearTimeout(timer); release?.() }
   }, [host, style, enabled])
 
-  return { stage, simple }
+  return { stage, simple, waitStage }
 }

@@ -11,7 +11,7 @@ import type { DiceShowcase } from '../../../dice3d/DiceShowcase'
 // Aba "Dados" da janela de dados: a vitrine. Um d20 de cada conjunto gira
 // devagar sobre o seu pedestal, com o nome embaixo; clicar escolhe o
 // conjunto (vale para todas as suas rolagens, em qualquer aparelho). Com o mouse em cima de um conjunto aparece como ele foi ganho. Sem
-// WebGL (ou com "reduzir movimento"), cada conjunto aparece como uma amostra
+// WebGL na placa de vídeo, cada conjunto aparece como uma amostra
 // de cor.
 // ────────────────────────────────────────────────────────
 

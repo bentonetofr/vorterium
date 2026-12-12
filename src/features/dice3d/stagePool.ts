@@ -1,4 +1,4 @@
-import { DiceStage } from './DiceStage'
+import { DiceStage, markWebglBroken, webglAvailable } from './DiceStage'
 import type { ThrowStyle } from './simulate'
 
 // ────────────────────────────────────────────────────────
@@ -31,10 +31,17 @@ export function leaseStage(host: HTMLElement, style: ThrowStyle): StageLease {
     if (hit.stage.usable) { stage = hit.stage; stage.attach(host) } else hit.stage.dispose()
   }
   if (!stage) {
-    try { stage = new DiceStage(host, style) } catch {
-      // sem contexto WebGL livre: solta os palcos guardados (que só estavam esperando) e tenta de novo
-      disposeParkedStages()
-      stage = new DiceStage(host, style)
+    if (!webglAvailable()) stage = new DiceStage(host, style, { flat: true })
+    else {
+      try { stage = new DiceStage(host, style) } catch {
+        // sem contexto WebGL livre: solta os palcos guardados (que só estavam esperando) e tenta de novo
+        disposeParkedStages()
+        try { stage = new DiceStage(host, style) } catch {
+          // o WebGL não funciona de verdade neste aparelho: os dados são desenhados em 2D (nunca só o número)
+          markWebglBroken()
+          stage = new DiceStage(host, style, { flat: true })
+        }
+      }
     }
   }
   const mine = stage
