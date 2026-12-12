@@ -131,10 +131,10 @@ const NUMBER_SIZE: Record<DieKind, number> = { d2: 0.5, d3: 0.5, d4: 0.2, d6: 0.
 interface Atlas { map: THREE.CanvasTexture; emissive: THREE.CanvasTexture | null; rm: THREE.CanvasTexture; bump: THREE.CanvasTexture | null; alpha: THREE.CanvasTexture | null }
 const atlases = new Map<string, Atlas>()
 
-function drawAtlas(kind: DieKind, skin: DiceSkin): Atlas {
+function drawAtlas(kind: DieKind, skin: DiceSkin, size?: number): Atlas {
   const p = polyhedron(kind)
   const lay = getLayout(kind)
-  const ATLAS = atlasSize(kind, skin)
+  const ATLAS = size ?? atlasSize(kind, skin)
   const cw = ATLAS / lay.cols, ch = ATLAS / lay.rows
   const make = () => { const c = document.createElement('canvas'); c.width = ATLAS; c.height = ATLAS; return c }
   // a tela do brilho só existe nos conjuntos que brilham (os outros não gastam essa memória: no celular ela faz diferença)
@@ -279,10 +279,10 @@ function drawAtlas(kind: DieKind, skin: DiceSkin): Atlas {
   return { map: tex(color, true), emissive: skin.glowPower > 0 ? tex(glow, true) : null, rm: tex(rm, false), bump: bumpTex, alpha: trans ? tex(trans, false) : null }
 }
 
-function atlasFor(kind: DieKind, skin: DiceSkin): Atlas {
-  const key = `${kind}:${skin.id}`
+function atlasFor(kind: DieKind, skin: DiceSkin, size?: number): Atlas {
+  const key = size ? `${kind}:${skin.id}:${size}` : `${kind}:${skin.id}`
   let a = atlases.get(key)
-  if (!a) { a = drawAtlas(kind, skin); atlases.set(key, a) }
+  if (!a) { a = drawAtlas(kind, skin, size); atlases.set(key, a) }
   return a
 }
 
@@ -290,12 +290,19 @@ function atlasFor(kind: DieKind, skin: DiceSkin): Atlas {
  * Pinta antes as texturas de um conjunto (a pintura dos conjuntos detalhados leva de 50 a 300 ms). Usado quando a rolagem de outro
  * jogador chega: a pintura acontece enquanto o painel ainda não abriu, e não com o dado já para sair.
  */
-export function prepareDieAtlas(kind: DieKind, skin: DiceSkin): void {
-  atlasFor(kind, skin)
+export function prepareDieAtlas(kind: DieKind, skin: DiceSkin, size?: number): void {
+  atlasFor(kind, skin, size)
 }
 
-export function dieMaterial(kind: DieKind, skin: DiceSkin): THREE.MeshPhysicalMaterial {
-  const a = atlasFor(kind, skin)
+/**
+ * Lado da textura dos dados pequenos das listas de conjuntos (Meus dados). O dado ali tem uns 40 a 130 px, e a textura da mesa
+ * (1024 a 2048 px, até cinco por conjunto) era pintada e mandada à placa de vídeo para todos os conjuntos de uma vez, o que travava a
+ * aba. Com 512 a pintura custa até um dezesseis avos, e nesse tamanho o dado sai igual.
+ */
+export const SHOWCASE_ATLAS = 512
+
+export function dieMaterial(kind: DieKind, skin: DiceSkin, atlasSide?: number): THREE.MeshPhysicalMaterial {
+  const a = atlasFor(kind, skin, atlasSide)
   if (LITE_DICE) return liteMaterial(a, skin)
   const m = new THREE.MeshPhysicalMaterial({
     map: a.map,
@@ -367,18 +374,18 @@ export function ballCells(face: number, label: number): { cellOf: number[]; labe
 
 /**
  * Um dado pronto para a cena: a geometria, o material do conjunto e, na resina, o brinquedo dentro.
- * `show` (só no bolão): a face que vai ficar de frente e o número que ela precisa mostrar.
+ * `show` (só no bolão): a face que vai ficar de frente e o número que ela precisa mostrar. `atlasSide`: textura menor (SHOWCASE_ATLAS).
  */
-export function makeDieMesh(kind: DieKind, skin: DiceSkin, show?: { face: number; label: number }): THREE.Mesh {
+export function makeDieMesh(kind: DieKind, skin: DiceSkin, show?: { face: number; label: number }, atlasSide?: number): THREE.Mesh {
   const ball = kind === 'd100' && show ? ballCells(show.face, show.label) : null
   const geometry = dieGeometry(kind, ball?.cellOf)
-  const mesh = new THREE.Mesh(geometry, dieMaterial(kind, skin))
+  const mesh = new THREE.Mesh(geometry, dieMaterial(kind, skin, atlasSide))
   if (ball) mesh.userData.faceLabels = ball.labels
   if (skin.glowAnim && skin.glowPower > 0) mesh.userData.glowAnim = skin.glowAnim
   if (skin.resin) {
     // o lado de dentro das faces de trás: dá a espessura do bloco de resina, mas apagado, para os números
     // de trás (espelhados) não brigarem com os da frente. Desenha antes da frente (renderOrder).
-    const back = dieMaterial(kind, skin)
+    const back = dieMaterial(kind, skin, atlasSide)
     back.side = THREE.BackSide
     back.opacity = 0.32
     const inside = new THREE.Mesh(geometry, back)

@@ -8,12 +8,16 @@ import { createRoot } from 'react-dom/client'
 import '../src/index.css'
 import { Presence } from '../src/shared/components/Presence'
 import { supabase } from '../src/shared/lib/supabase'
+import { AuthProvider } from '../src/features/auth/AuthProvider'
 import { CurrentCampaignProvider } from '../src/features/campaigns/CurrentCampaignContext'
 import { DndDiceCard } from '../src/features/sheets/dnd/rolls/DndDiceCard'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const sb = supabase as any
 sb.auth.getUser = async () => ({ data: { user: { id: 'u1' } } })
+// a aba Meus dados pede a conta (AuthProvider): uma sessao falsa, sem rede
+sb.auth.getSession = async () => ({ data: { session: { user: { id: 'u1' } } } })
+sb.auth.onAuthStateChange = () => ({ data: { subscription: { unsubscribe() {} } } })
 const rows: any[] = []
 let skin = 'madeira'
 sb.from = () => {
@@ -33,12 +37,12 @@ sb.from = () => {
 function Page() {
   const [open, setOpen] = useState(true)
   return (
-    <CurrentCampaignProvider>
+    <AuthProvider><CurrentCampaignProvider>
       <div style={{ padding: 24, color: '#eee' }}>
         <button onClick={() => setOpen(true)} style={{ padding: '8px 16px' }}>Abrir o cartão de dados</button>
         {open && <DndDiceCard campaignId="c1" currentUserId="u1" onClose={() => setOpen(false)} />}
       </div>
-    </CurrentCampaignProvider>
+    </CurrentCampaignProvider></AuthProvider>
   )
 }
 

@@ -10,6 +10,7 @@ import { DndDiceVitrine } from './DndDiceVitrine'
 import { freeContext, freeLabel, readFree, resultsText, type FreeGroup, type FreeReading } from './freeRoll'
 import { markRollBusy } from './rollActivity'
 import { useDiceStage } from './useDiceStage'
+import { useWarmSkinShowcase } from '../../../dice/useSkinShowcase'
 import '../components/DndSheet.css'
 import '../components/DndMotion.css'
 import './DndRolls.css'
@@ -41,6 +42,8 @@ const tileLabel = (g: FreeGroup) => (g.keep ? `${g.notation}: ${resultsText(g)} 
 
 export function DndDiceCard({ campaignId, currentUserId, onClose, system = 'dnd5e' }: Props) {
   const [tab, setTab] = useState<Tab>('free')
+  // a lista de Meus dados vai sendo montada em segundo plano: quando a pessoa abre a aba, os dados já estão prontos
+  useWarmSkinShowcase('vitrine', tab !== 'skins')
   const [skin, setSkin] = useState(DEFAULT_SKIN)
   const [skinError, setSkinError] = useState<string | null>(null)
   const [phase, setPhase] = useState<'idle' | 'rolling' | 'done'>('idle')

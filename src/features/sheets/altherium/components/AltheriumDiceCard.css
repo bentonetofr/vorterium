@@ -118,6 +118,9 @@
 .alth-dice__skin-row.is-on { border-color: var(--accent-bright); background: var(--bg-overlay); }
 /* O marcador onde o dado 3D gira (o canvas fica por cima da lista). */
 .alth-dice__skin-die { flex-shrink: 0; width: 58px; height: 58px; display: grid; place-items: center; }
+/* enquanto o d20 3D do conjunto não entra, o marcador fica no lugar, mais apagado; quando ele entra (data-die), some */
+.alth-dice__skin-wait { opacity: 0.45; transform: scale(0.82); transition: opacity 0.3s ease, transform 0.3s ease; }
+.alth-dice__skin-die[data-die] > .alth-dice__skin-wait { opacity: 0; transform: scale(0.5); }
 .alth-dice__skin-name { flex: 1; min-width: 0; font-size: var(--text-sm); font-weight: 600; color: var(--text-primary); }
 .alth-dice__skin-row.is-on .alth-dice__skin-name { color: var(--accent-bright); }
 .alth-dice__skin-state { font-family: var(--font-label); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }

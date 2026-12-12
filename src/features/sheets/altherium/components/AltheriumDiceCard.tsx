@@ -7,7 +7,7 @@ import { playSkinPreview } from '../../../dice3d/sound'
 import { useCollection } from '../../../collection/collectionService'
 import { CollectionProgress, LockedSkins } from '../../../collection/LockedSkins'
 import { SkinTip, useSkinTip } from '../../../collection/SkinTip'
-import type { DiceShowcase } from '../../../dice3d/DiceShowcase'
+import { useSkinShowcase, useWarmSkinShowcase } from '../../../dice/useSkinShowcase'
 import { useFeatureAccess } from '../../../control/siteFeatures'
 import { useRollSkin } from '../../../dice3d/useRollSkin'
 import { stageDiceFor } from '../../dnd/rolls/diceKinds'
@@ -47,6 +47,8 @@ interface Props {
 
 export function AltheriumDiceCard({ campaignId, currentUserId, onClose }: Props) {
   const [tab, setTab] = useState<Tab>('roll')
+  // a lista de Meus dados vai sendo montada em segundo plano: quando a pessoa abre a aba, os dados já estão prontos
+  useWarmSkinShowcase('lista-altherium', tab !== 'skins')
   const [sides, setSides] = useState<number>(20)
   const [how, setHow] = useState<How>('normal')
   const [text, setText] = useState('')
@@ -251,32 +253,12 @@ export function AltheriumDiceCard({ campaignId, currentUserId, onClose }: Props)
 function SkinList({ skin, error, onPick }: { skin: string; error: string | null; onPick: (id: string) => void }) {
   const hostRef = useRef<HTMLDivElement>(null)
   const pedestals = useRef(new Map<string, HTMLElement>())
-  const showcase = useRef<DiceShowcase | null>(null)
-  const [simple, setSimple] = useState(false)
   // os de todos e os exclusivos liberados para esta conta
   const { unlocked, info, loaded } = useCollection()
   const { bind, anchor } = useSkinTip()
   const skins = skinsFor(useFeatureAccess(), unlocked)
-  const skinKey = skins.map((k) => k.id).join(',')
-
-  // Os dados de verdade: um canvas só sobre a lista, com um d20 de cada conjunto girando no lugar do marcador.
-  useEffect(() => {
-    let alive = true
-    let made: DiceShowcase | null = null
-    void Promise.all([import('../../../dice3d/DiceStage'), import('../../../dice3d/DiceShowcase')]).then(([stageMod, showMod]) => {
-      if (!alive || !hostRef.current) return
-      if (!stageMod.diceStageSupported()) { setSimple(true); return }
-      try {
-        made = new showMod.DiceShowcase(hostRef.current)
-        showcase.current = made
-        const items = skinKey.split(',').flatMap((id) => { const el = pedestals.current.get(id); return el ? [{ id, el }] : [] })
-        void made.show(items)
-      } catch { setSimple(true) }
-    }).catch(() => { if (alive) setSimple(true) })
-    return () => { alive = false; showcase.current = null; made?.dispose() }
-  }, [skinKey])
-
-  const hover = (id: string | null) => showcase.current?.setHover(id)
+  // Os dados de verdade: um canvas só sobre a lista, com um d20 de cada conjunto girando no lugar do marcador (que fica até ele entrar).
+  const { simple, setHover: hover } = useSkinShowcase(hostRef, pedestals, skins.map((k) => k.id), 'lista-altherium')
 
   return (
     <div className="alth-dice__skins" ref={hostRef}>
@@ -288,12 +270,10 @@ function SkinList({ skin, error, onPick }: { skin: string; error: string | null;
             <button type="button" role="radio" aria-checked={skin === k.id} className={`alth-dice__skin-row${skin === k.id ? ' is-on' : ''}`} onClick={() => { playSkinPreview(k.sound); onPick(k.id) }}
               {...bind(k.id, hover)}>
               <span className="alth-dice__skin-die" ref={(el) => { if (el) pedestals.current.set(k.id, el); else pedestals.current.delete(k.id) }}>
-                {simple && (
-                  <svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
+                <svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true" className={simple ? undefined : 'alth-dice__skin-wait'}>
                     <polygon points="20,3 35,11 35,29 20,37 5,29 5,11" fill={k.body} stroke={k.bodyEdge} strokeWidth="2" />
                     <text x="20" y="25" textAnchor="middle" fontSize="10" fontWeight="700" fill={k.ink} fontFamily="Georgia, serif">20</text>
                   </svg>
-                )}
               </span>
               <span className="alth-dice__skin-name">{k.name}</span>
               {k.exclusive && <span className="alth-dice__tag">Exclusivo</span>}

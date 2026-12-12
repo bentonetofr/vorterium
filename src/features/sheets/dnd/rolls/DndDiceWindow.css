@@ -45,6 +45,9 @@
   background: radial-gradient(ellipse at 50% 50%, color-mix(in srgb, var(--skin-glow) 55%, transparent), transparent 70%); opacity: 0.8;
 }
 .ddw-skin__swatch { position: relative; display: grid; place-items: center; width: 86px; height: 86px; font: 700 28px 'EB Garamond', Georgia, serif; border: 3px solid; border-radius: 50%; }
+/* enquanto o d20 3D do conjunto não entra, a amostra fica no lugar, mais apagada; quando ele entra (data-die), ela some */
+.ddw-skin__swatch--wait { opacity: 0.45; transform: scale(0.82); transition: opacity 0.3s ease, transform 0.3s ease; }
+.ddw-skin__pedestal[data-die] > .ddw-skin__swatch--wait { opacity: 0; transform: scale(0.5); }
 .ddw-skin__name { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600; color: var(--ddw-bone); }
 .ddw-skin__state { font-family: var(--font-label); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); }
 .ddw-skin.is-on .ddw-skin__state { color: var(--ddw-gold); }

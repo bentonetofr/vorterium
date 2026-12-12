@@ -6,6 +6,7 @@ import { stageDiceFor } from '../../dnd/rolls/diceKinds'
 import { freeLabel, idleKindOf, readFree, resultsText, type FreeReading } from '../../dnd/rolls/freeRoll'
 import { markRollBusy } from '../../dnd/rolls/rollActivity'
 import { useDiceStage } from '../../dnd/rolls/useDiceStage'
+import { useWarmSkinShowcase } from '../../../dice/useSkinShowcase'
 import { DEFAULT_SKIN, DH_HOPE_SKIN } from '../../../dice3d/skins'
 import { getMyDiceSkin, onDiceSkinChange, setMyDiceSkin } from '../../../dice3d/diceSkinService'
 import { DndDiceVitrine } from '../../dnd/rolls/DndDiceVitrine'
@@ -47,6 +48,8 @@ function dualityOf(roll: { roll_context?: { system?: string } | null; formula?: 
 
 export function DhDiceCard({ campaignId, currentUserId, onClose }: Props) {
   const [tab, setTab] = useState<Tab>('duality')
+  // a lista de Meus dados vai sendo montada em segundo plano: quando a pessoa abre a aba, os dados já estão prontos
+  useWarmSkinShowcase('vitrine', tab !== 'skins')
   const [sheet, setSheet] = useState<DhSheet | null>(null)
   const [trait, setTrait] = useState<DhTrait | 'conjuracao' | null>(null)
   const [exps, setExps] = useState<string[]>([])
