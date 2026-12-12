@@ -21,7 +21,8 @@
 [data-no-effects="on"] .magic-particles,
 [data-no-effects="on"] .click-fx-layer { display: none !important; }
 
-/* Alto contraste: texto no máximo e bordas que aparecem. */
+/* Alto contraste: texto no máximo e bordas que aparecem. Todo token de cor que carrega texto
+   ou estado tem valor aqui (meta: 7:1 no pior fundo; docs/redesign/proposta.md 2.8). */
 :root[data-high-contrast="on"] {
   --text-primary: #ffffff;
   --text-secondary: #f4ead9;
@@ -29,7 +30,26 @@
   --border-dim: rgba(255, 224, 160, 0.45);
   --border-base: #d8bf94;
   --border-bright: #fff0cf;
+  --accent: #f2bf5e;
   --accent-bright: #ffd48a;
+  --accent-hover: #ffe2ad;
+  --accent-2: #86e3d2;
+  --accent-3: #ffbaa6;
+  --success: #a8e6b0;
+  --warning: #ffc28a;
+  --danger: #ffb6b0;
+  --danger-bright: #ffb6b0;
+  --info: #b0d2ff;
+  --cat-personagem:  242, 206, 153;
+  --cat-evento:      255, 193, 181;
+  --cat-divindade:   254, 191, 220;
+  --cat-organizacao: 220, 201, 255;
+  --cat-local:       173, 217, 255;
+  --cat-povo:        149, 226, 245;
+  --cat-item:        152, 230, 214;
+  --cat-sessao:      185, 226, 176;
+  --cat-criatura:    215, 217, 156;
+  --cat-conceito:    205, 213, 226;
 }
 :root[data-theme="light"][data-high-contrast="on"] {
   --text-primary: #000000;
@@ -38,8 +58,26 @@
   --border-dim: rgba(60, 40, 5, 0.55);
   --border-base: rgba(60, 40, 5, 0.8);
   --border-bright: #2a1c04;
-  --accent: #6a4500;
-  --accent-bright: #7a5000;
+  --accent: #5e3d00;
+  --accent-bright: #5a3a00;
+  --accent-hover: #4a2f00;
+  --accent-2: #0c4a42;
+  --accent-3: #7a2a14;
+  --success: #1b4a24;
+  --warning: #5e3200;
+  --danger: #7e1a14;
+  --danger-bright: #7e1a14;
+  --info: #143a70;
+  --cat-personagem:  92, 59, 0;
+  --cat-evento:      106, 45, 36;
+  --cat-divindade:   100, 44, 73;
+  --cat-organizacao: 74, 54, 107;
+  --cat-local:       21, 68, 112;
+  --cat-povo:        0, 77, 96;
+  --cat-item:        0, 81, 68;
+  --cat-sessao:      37, 78, 28;
+  --cat-criatura:    70, 70, 0;
+  --cat-conceito:    60, 67, 77;
 }
 
 /* Mais espaço no texto (medidas das recomendações de legibilidade WCAG 1.4.12). */

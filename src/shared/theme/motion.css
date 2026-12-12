@@ -10,9 +10,14 @@
   --ease-out:    cubic-bezier(0.22, 1, 0.36, 1);      /* desacelera macio */
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);   /* passa um pouco e volta */
   --ease-in:     cubic-bezier(0.55, 0, 1, 0.45);      /* saída rápida */
-  --motion-fast: 160ms;
-  --motion-base: 280ms;
-  --motion-slow: 440ms;
+  /* A saída nunca é mais longa que o exitMs do <Presence> que a controla (padrão 200; dialogs 220;
+     Select 150; Collapse COLLAPSE_EXIT_MS). --motion-slow só em entrada. */
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-slow: 320ms;
+  /* Vaga de cada seta das abas que rolam (30 px de seta + 4 px de respiro).
+     AMARRADO a ARROW_SLOT em shared/components/TabIndicator.tsx: um muda, o outro muda junto. */
+  --tabs-arrow-slot: 34px;
 }
 
 /* ── Keyframes ───────────────────────────────────────────── */
@@ -194,7 +199,7 @@
 
 /* Setas FORA da barra de abas que rola pro lado (criadas por TabIndicator): a barra reserva uma vaga de cada lado (data-scrolls) e as
    setas ficam nelas, em posição absoluta, sem cobrir nenhuma aba. */
-.campaign-tabs[data-scrolls] { margin-left: 34px; margin-right: 34px; }
+.campaign-tabs[data-scrolls] { margin-left: var(--tabs-arrow-slot); margin-right: var(--tabs-arrow-slot); }
 .tabs-more {
   position: absolute; z-index: 4; width: 30px; margin: 0 !important; padding: 0 0 2px; display: grid; place-items: center;
   font-size: 22px; line-height: 1; color: var(--text-secondary); background: var(--bg-elevated); border: 1px solid var(--border-dim);
@@ -492,6 +497,12 @@ html.theme-switching *::after { transition: none !important; }
 
 /* ── Menos movimento ─────────────────────────────────────── */
 
+/* Quem pede menos movimento no sistema: nada se desloca nem muda de escala, mas o que entra e sai
+   ainda aparece num fade curto (120 ms), pra a troca não ser um salto seco. A opção própria das
+   Configurações (data-reduce-motion="on", a11y.css) é mais forte e continua zerando tudo: por isso
+   o fade só vale com ela desligada. */
+@keyframes m-fade-in  { from { opacity: 0; } to { opacity: 1; } }
+@keyframes m-fade-out { from { opacity: 1; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -499,6 +510,20 @@ html.theme-switching *::after { transition: none !important; }
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  :root:not([data-reduce-motion="on"]) :is(.anim-pop, .anim-drop, .anim-collapse, .anim-page, .anim-tab-panel,
+                                          .modal-overlay, .modal-overlay > *) {
+    animation-name: m-fade-in !important;
+    animation-duration: 120ms !important;
+    animation-timing-function: linear !important;
+    animation-fill-mode: both !important;
+  }
+  :root:not([data-reduce-motion="on"]) :is(.anim-pop, .anim-drop, .anim-collapse, .modal-overlay)[data-state="closing"],
+  :root:not([data-reduce-motion="on"]) .modal-overlay[data-state="closing"] > * {
+    animation-name: m-fade-out !important;
+    animation-duration: 120ms !important;
+    animation-timing-function: linear !important;
+    animation-fill-mode: both !important;
   }
   .spinner { animation: spin 1.2s linear infinite !important; }
   .loader__run { animation: loader-orbit 3.8s linear infinite !important; }

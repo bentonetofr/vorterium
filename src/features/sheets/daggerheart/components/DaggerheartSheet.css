@@ -447,7 +447,8 @@ textarea.dh-inline:hover:not(:disabled), textarea.dh-inline:focus { border-color
 .dh-gm__open small { color: var(--text-muted); }
 .dh-gm__tools { display: flex; gap: 12px; margin-top: 6px; }
 .dh-gm .dh-link { color: #8fb4e8; }
-.dh-gm__badge { position: absolute; right: 8px; top: 8px; font-style: normal; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; padding: 1px 7px; border-radius: 10px; background: rgba(75, 127, 82, 0.3); color: #b6e0b8; }
+/* selo "visível": palavra + cor de sucesso nos dois temas (a pílula verde cravada sumia no claro) */
+.dh-gm__badge { position: absolute; right: 8px; top: 8px; font-style: normal; font-size: var(--text-xs); font-weight: 600; letter-spacing: 0; text-transform: none; padding: 1px 6px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success); }
 
 
 
