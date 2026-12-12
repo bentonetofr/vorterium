@@ -1,14 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
 import type { DiceRoll } from '../../../../shared/types'
 import { useAuth } from '../../../auth/AuthProvider'
 import { useCurrentCampaign } from '../../../campaigns/CurrentCampaignContext'
 import { useFeature } from '../../../control/siteFeatures'
-import { subscribeToRolls } from '../../../dice/services/diceService'
-import { PANEL_DELAY_MS, REVEAL_DELAY_MS } from '../../../dice3d/timing'
-import { getCampaignMembers } from '../../../members/services/memberService'
-import { useSettings } from '../../../settings/settingsStore'
+import { useWatchQueue } from '../../../dice/useWatchQueue'
 import { DndWatchMini } from '../../dnd/rolls/DndWatchMini'
-import { useRollBusy } from '../../dnd/rolls/rollActivity'
 import { GATHER_MS } from '../../dnd/rolls/watchModel'
 import { DH_FEATURE } from '../constants/daggerheart'
 import { GROUP_MAX, isDualityRoll, takeNext } from '../model/watch'
@@ -23,75 +18,20 @@ import { DhWatchPanel } from './DhWatchPanel'
 // Mesma ordem do D&D: o painel abre quase junto com o dado de quem rolou (PANEL_DELAY_MS), já cortado no tempo real dele.
 // ────────────────────────────────────────────────────────
 
-const MAX_WAITING = 24
+const full = (q: readonly DiceRoll[]) => q.filter(isDualityRoll).length >= GROUP_MAX
 
 function WatchInner({ campaignId, userId }: { campaignId: string; userId: string }) {
-  const [queue, setQueue] = useState<DiceRoll[]>([])
-  const [active, setActive] = useState<DiceRoll[] | null>(null)
-  // "Dados dos outros simplificados": as rolagens vão para a janelinha do canto em vez do painel grande
-  const [minis, setMinis] = useState<DiceRoll[]>([])
-  const simple = useSettings().diceOnScreen === 'simples'
-  const simpleNow = useRef(simple)
-  simpleNow.current = simple
-  const names = useRef(new Map<string, string>())
-  const busy = useRollBusy()
+  const w = useWatchQueue({ campaignId, userId, takeNext, gatherMs: GATHER_MS, full })
 
-  useEffect(() => {
-    let alive = true
-    getCampaignMembers(campaignId)
-      .then((ms) => { if (alive) names.current = new Map(ms.map((m) => [m.user_id, m.profile?.display_name ?? 'Alguém'])) })
-      .catch(() => {})
-    return () => { alive = false }
-  }, [campaignId])
+  if (w.simple) return w.minis.length > 0 ? <DndWatchMini rolls={w.minis} playerOf={w.playerOf} onDone={w.dropMini} /> : null
 
-  useEffect(() => {
-    const timers = new Set<number>()
-    const off = subscribeToRolls(campaignId, (row) => {
-      if (row.user_id === userId) return
-      const add = (list: DiceRoll[]) => (list.some((r) => r.id === row.id) ? list : [...list, row].slice(-MAX_WAITING))
-      if (simpleNow.current) {
-        const t = window.setTimeout(() => { timers.delete(t); setMinis(add) }, REVEAL_DELAY_MS - PANEL_DELAY_MS)
-        timers.add(t)
-      } else setQueue(add)
-    }, { when: 'panel' })
-    return () => { off(); timers.forEach((t) => window.clearTimeout(t)) }
-  }, [campaignId, userId])
-
-  const playerOf = useCallback((r: DiceRoll) => names.current.get(r.user_id) ?? 'Alguém', [])
-  const finishActive = useCallback(() => setActive(null), [])
-  const dropMini = useCallback((id: string) => setMinis((l) => l.filter((r) => r.id !== id)), [])
-
-  useEffect(() => { if (simple) { setQueue([]); setActive(null) } else setMinis([]) }, [simple])
-
-  // a pessoa começou a rolar: o que estava na tela dos outros sai da frente e volta ao começo da fila
-  useEffect(() => {
-    if (!busy || !active) return
-    setQueue((q) => [...active, ...q])
-    setActive(null)
-  }, [busy, active])
-
-  // nada na tela e a pessoa não está rolando: puxa da fila (várias Dualidades esperando viram um grupo); espera um instante pelos que rolaram juntos
-  useEffect(() => {
-    if (simple || active || busy || queue.length === 0) return
-    const open = () => {
-      const next = takeNext(queue)
-      setActive(next.shown)
-      setQueue(next.rest)
-    }
-    if (queue.filter(isDualityRoll).length >= GROUP_MAX) { open(); return }
-    const t = setTimeout(open, GATHER_MS)
-    return () => clearTimeout(t)
-  }, [simple, active, busy, queue])
-
-  if (simple) return minis.length > 0 ? <DndWatchMini rolls={minis} playerOf={playerOf} onDone={dropMini} /> : null
-
+  const active = w.active
   if (!active || active.length === 0) return null
-  const hurry = queue.length > 0
-  if (active.length > 1) return <DhWatchGroup key={active.map((r) => r.id).join(',')} rolls={active} playerOf={playerOf} hurry={hurry} onDone={finishActive} />
+  if (active.length > 1) return <DhWatchGroup key={active.map((r) => r.id).join(',')} rolls={active} playerOf={w.playerOf} hurry={w.hurry} onDone={w.finishActive} />
   const current = active[0]
   return isDualityRoll(current)
-    ? <DhWatchPanel key={current.id} roll={current} player={playerOf(current)} hurry={hurry} onDone={finishActive} />
-    : <DhWatchFreePanel key={current.id} roll={current} player={playerOf(current)} hurry={hurry} onDone={finishActive} />
+    ? <DhWatchPanel key={current.id} roll={current} player={w.playerOf(current)} hurry={w.hurry} onDone={w.finishActive} />
+    : <DhWatchFreePanel key={current.id} roll={current} player={w.playerOf(current)} hurry={w.hurry} onDone={w.finishActive} />
 }
 
 /** Fica montado na área logada; só liga dentro de uma campanha de DaggerHeart com o recurso liberado. */

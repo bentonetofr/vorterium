@@ -48,12 +48,11 @@ const ADV_LABEL: Record<Advantage, string> = { normal: 'Normal', advantage: 'Van
 
 export function DndCheckPanel({ spec, character, sheetId, skin, perform, revealDc, inspiration, onResult, onClose }: Props) {
   const stageRef = useRef<HTMLDivElement>(null)
-  const { stage, simple, waitStage } = useDiceStage(stageRef, 'stage')
+  const { stage, simple, play, spin, resetSpin } = useDiceStage(stageRef, 'stage')
   const [phase, setPhase] = useState<'ready' | 'rolling' | 'done'>('ready')
   const [advantage, setAdvantage] = useState<Advantage>(spec.advantage)
   const [picked, setPicked] = useState<Record<string, number>>({})
   const [done, setDone] = useState<CheckDone | null>(null)
-  const [spin, setSpin] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [usedInspiration, setUsedInspiration] = useState(false)
   /** Bônus ou ônus de situação digitado na hora (−2 por estar colado no inimigo, +1 por ajuda...). */
@@ -82,14 +81,8 @@ export function DndCheckPanel({ spec, character, sheetId, skin, perform, revealD
       const reading = readCheck(saved.roll_breakdown ?? [], saved.result)
       // todos os dados da rolagem rolam: os d20 (os dois, na vantagem) e os das reações (d4, d6...)
       const dice = stageDiceFor(saved.roll_breakdown ?? [], skin)
-      // o palco de agora (pode ter ficado pronto durante a gravação), não o do clique
-      const st = await waitStage()
-      if (st) await st.roll(dice, { skin })
-      else await new Promise<void>((resolve) => {
-        const end = performance.now() + 900
-        const tick = () => { if (performance.now() < end) { setSpin(1 + Math.floor(Math.random() * 20)); requestAnimationFrame(tick) } else { setSpin(reading.natural); resolve() } }
-        tick()
-      })
+      // espera o palco de agora (pode ter ficado pronto durante a gravação), não o do clique
+      await play(dice, { skin }, { max: 20, last: reading.natural })
       let dc = spec.dc
       if (spec.dcHidden && spec.requestId && revealDc) dc = await revealDc(spec.requestId)
       const { outcome, crit } = judge(spec.kind, reading.natural, reading.total, dc)
@@ -224,7 +217,7 @@ export function DndCheckPanel({ spec, character, sheetId, skin, perform, revealD
           {phase === 'done' && inspiration?.has && !usedInspiration && (
             <button type="button" className="dsh-chip dsh-chip--primary" onClick={reroll} title="Gasta a Inspiração do personagem">Usar Inspiração e rolar de novo</button>
           )}
-          {phase === 'done' && <button type="button" className="dsh-chip" onClick={() => { setDone(null); setSpin(null); setPhase('ready') }}>Rolar outra vez</button>}
+          {phase === 'done' && <button type="button" className="dsh-chip" onClick={() => { setDone(null); resetSpin(); setPhase('ready') }}>Rolar outra vez</button>}
           <button type="button" className="dsh-chip" onClick={onClose} disabled={phase === 'rolling'}>{phase === 'done' ? 'Fechar' : 'Cancelar'}</button>
         </div>
       </div>

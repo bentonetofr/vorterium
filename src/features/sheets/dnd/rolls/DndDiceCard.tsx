@@ -45,10 +45,9 @@ export function DndDiceCard({ campaignId, currentUserId, onClose, system = 'dnd5
   const [skinError, setSkinError] = useState<string | null>(null)
   const [phase, setPhase] = useState<'idle' | 'rolling' | 'done'>('idle')
   const [done, setDone] = useState<{ reading: FreeReading; formula: string } | null>(null)
-  const [spin, setSpin] = useState<number | null>(null)
   const rollSkin = useRollSkin()
   const stageRef = useRef<HTMLDivElement>(null)
-  const { stage, simple, waitStage } = useDiceStage(stageRef, 'wide')
+  const { stage, simple, play, spin } = useDiceStage(stageRef, 'wide')
   /** Uma rolagem por vez (trocar de aba e voltar remontava o rolador, que deixava rolar de novo por cima). */
   const rollingNow = useRef(false)
   const closeRef = useRef(onClose)
@@ -94,13 +93,7 @@ export function DndDiceCard({ campaignId, currentUserId, onClose, system = 'dnd5
       const reading = readFree(saved.roll_breakdown ?? [], saved.result)
       const dice = stageDiceFor(saved.roll_breakdown ?? [], skin)
       // o 3D baixa na primeira vez: se a pessoa rolou antes de ele ficar pronto, espera um pouco
-      const st = await waitStage()
-      if (st) await st.roll(dice, { skin })
-      else await new Promise<void>((resolve) => {
-        const end = performance.now() + 900
-        const tick = () => { if (performance.now() < end) { setSpin(1 + Math.floor(Math.random() * 20)); requestAnimationFrame(tick) } else { setSpin(reading.total); resolve() } }
-        tick()
-      })
+      await play(dice, { skin }, { max: 20, last: reading.total })
       setDone({ reading, formula })
       setPhase('done')
     } catch (err) {
@@ -110,7 +103,7 @@ export function DndDiceCard({ campaignId, currentUserId, onClose, system = 'dnd5
       rollingNow.current = false
       release()
     }
-  }, [campaignId, rollSkin, system, done, waitStage])
+  }, [campaignId, rollSkin, system, done, play])
 
   const reading = done?.reading
   return (

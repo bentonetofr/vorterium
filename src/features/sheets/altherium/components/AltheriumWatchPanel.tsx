@@ -32,9 +32,8 @@ export function AltheriumWatchPanel({ roll, player, hurry, onDone }: Props) {
   const total = useMemo(() => readFree(roll.roll_breakdown ?? [], roll.result).total, [roll])
   const skin = roll.dice_skin ?? DEFAULT_SKIN
   const stageRef = useRef<HTMLDivElement>(null)
-  const { stage, simple } = useDiceStage(stageRef, 'wide')
+  const { stage, simple, play, spin } = useDiceStage(stageRef, 'wide')
   const [phase, setPhase] = useState<'rolling' | 'done'>('rolling')
-  const [spin, setSpin] = useState<number | null>(null)
   const [leaving, setLeaving] = useState(false)
   const onDoneRef = useRef(onDone)
   onDoneRef.current = onDone
@@ -46,12 +45,7 @@ export function AltheriumWatchPanel({ roll, player, hurry, onDone }: Props) {
     let alive = true
     const timers: number[] = []
     const dice = stageDiceFor(roll.roll_breakdown ?? [], skin)
-    const play = stage ? stage.roll(dice, { skin, startAt: startAtFor([roll.id]) }) : new Promise<void>((resolve) => {
-      const end = performance.now() + 900
-      const tick = () => { if (!alive) return resolve(); if (performance.now() < end) { setSpin(1 + Math.floor(Math.random() * 20)); requestAnimationFrame(tick) } else { setSpin(total); resolve() } }
-      tick()
-    })
-    void play.then(() => {
+    void play(dice, { skin, startAt: startAtFor([roll.id]) }, { max: 20, last: total }).then(() => {
       if (!alive) return
       setPhase('done')
       const hold = hurryRef.current ? HOLD_FAST_MS : HOLD_MS

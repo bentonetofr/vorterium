@@ -56,14 +56,11 @@ export function AltheriumDiceCard({ campaignId, currentUserId, onClose }: Props)
   const [phase, setPhase] = useState<'idle' | 'rolling' | 'done'>('idle')
   const [done, setDone] = useState<{ reading: FreeReading; formula: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [spin, setSpin] = useState<number | null>(null)
 
   const stageRef = useRef<HTMLDivElement>(null)
-  const { stage, simple } = useDiceStage(stageRef, 'wide')
-  const stageNow = useRef(stage)
-  stageNow.current = stage
-  const simpleNow = useRef(simple)
-  simpleNow.current = simple
+  const { stage, simple, play, spin } = useDiceStage(stageRef, 'wide')
+  /** Uma rolagem por vez (clique duplo no botão não grava duas). */
+  const rollingNow = useRef(false)
   const rollSkin = useRollSkin()
   const closeRef = useRef(onClose)
   closeRef.current = onClose
@@ -98,7 +95,9 @@ export function AltheriumDiceCard({ campaignId, currentUserId, onClose }: Props)
   }
 
   const roll = useCallback(async () => {
+    if (rollingNow.current) return
     try { parseDiceFormula(formula) } catch (err) { setError(err instanceof Error ? err.message : 'Fórmula inválida.'); return }
+    rollingNow.current = true
     setError(null)
     setPhase('rolling')
     setDone(null)
@@ -112,14 +111,7 @@ export function AltheriumDiceCard({ campaignId, currentUserId, onClose }: Props)
       const reading = readFree(saved.roll_breakdown ?? [], saved.result)
       const dice = stageDiceFor(saved.roll_breakdown ?? [], useSkin)
       // o 3D baixa na primeira vez: se a pessoa rolou antes de ele ficar pronto, espera um pouco
-      let st = stageNow.current
-      for (let i = 0; i < 60 && !st && !simpleNow.current; i++) { await new Promise((r) => setTimeout(r, 75)); st = stageNow.current }
-      if (st) await st.roll(dice, { skin: useSkin })
-      else await new Promise<void>((resolve) => {
-        const end = performance.now() + 900
-        const tick = () => { if (performance.now() < end) { setSpin(1 + Math.floor(Math.random() * 20)); requestAnimationFrame(tick) } else { setSpin(reading.total); resolve() } }
-        tick()
-      })
+      await play(dice, { skin: useSkin }, { max: 20, last: reading.total })
       setDone({ reading, formula })
       setPhase('done')
       void reload(true)
@@ -127,9 +119,10 @@ export function AltheriumDiceCard({ campaignId, currentUserId, onClose }: Props)
       setError(err instanceof Error ? err.message : 'Não foi possível rolar.')
       setPhase(done ? 'done' : 'idle')
     } finally {
+      rollingNow.current = false
       release()
     }
-  }, [formula, campaignId, isPrivate, rollSkin, reload, done])
+  }, [formula, campaignId, isPrivate, rollSkin, reload, done, play])
 
   /** Mexer nos controles depois de rolar traz o dado girando de volta. */
   function touch() { if (phase === 'done') setPhase('idle') }

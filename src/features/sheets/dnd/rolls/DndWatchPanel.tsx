@@ -39,9 +39,8 @@ export function DndWatchPanel({ roll, player, hurry, onDone }: Props) {
   const w = useMemo(() => watchedCheck(roll), [roll])
   const skin = roll.dice_skin ?? DEFAULT_SKIN
   const stageRef = useRef<HTMLDivElement>(null)
-  const { stage, simple } = useDiceStage(stageRef, 'stage')
+  const { stage, simple, play, spin } = useDiceStage(stageRef, 'stage')
   const [phase, setPhase] = useState<'rolling' | 'done'>('rolling')
-  const [spin, setSpin] = useState<number | null>(null)
   const [leaving, setLeaving] = useState(false)
   const [revealed, setRevealed] = useState<number | null>(null)
   const onDoneRef = useRef(onDone)
@@ -56,12 +55,7 @@ export function DndWatchPanel({ roll, player, hurry, onDone }: Props) {
     const natural = w.reading.natural
     // todos os dados da rolagem (os d20 e os das reações)
     const dice = stageDiceFor(roll.roll_breakdown ?? [], skin)
-    const play = stage ? stage.roll(dice, { skin, startAt: startAtFor([roll.id]) }) : new Promise<void>((resolve) => {
-      const end = performance.now() + 900
-      const tick = () => { if (!alive) return resolve(); if (performance.now() < end) { setSpin(1 + Math.floor(Math.random() * 20)); requestAnimationFrame(tick) } else { setSpin(natural); resolve() } }
-      tick()
-    })
-    void play.then(() => {
+    void play(dice, { skin, startAt: startAtFor([roll.id]) }, { max: 20, last: natural }).then(() => {
       if (!alive) return
       setPhase('done')
       const requestId = roll.roll_context?.request_id

@@ -28,9 +28,8 @@ export function DhWatchFreePanel({ roll, player, hurry, onDone }: Props) {
   const reading = useMemo(() => readFree(roll.roll_breakdown ?? [], roll.result), [roll])
   const skin = roll.dice_skin ?? DEFAULT_SKIN
   const stageRef = useRef<HTMLDivElement>(null)
-  const { stage, simple } = useDiceStage(stageRef, 'wide')
+  const { stage, simple, play, spin } = useDiceStage(stageRef, 'wide')
   const [phase, setPhase] = useState<'rolling' | 'done'>('rolling')
-  const [spin, setSpin] = useState<number | null>(null)
   const [leaving, setLeaving] = useState(false)
   const onDoneRef = useRef(onDone)
   onDoneRef.current = onDone
@@ -45,12 +44,7 @@ export function DhWatchFreePanel({ roll, player, hurry, onDone }: Props) {
     let alive = true
     const timers: number[] = []
     const dice = stageDiceFor(roll.roll_breakdown ?? [], skin)
-    const play = stage ? stage.roll(dice, { skin, startAt: startAtFor([roll.id]) }) : new Promise<void>((resolve) => {
-      const end = performance.now() + 900
-      const tick = () => { if (!alive) return resolve(); if (performance.now() < end) { setSpin(1 + Math.floor(Math.random() * 20)); requestAnimationFrame(tick) } else { setSpin(reading.total); resolve() } }
-      tick()
-    })
-    void play.then(() => {
+    void play(dice, { skin, startAt: startAtFor([roll.id]) }, { max: 20, last: reading.total }).then(() => {
       if (!alive) return
       setPhase('done')
       const hold = hurryRef.current ? HOLD_FAST_MS : HOLD_MS

@@ -53,22 +53,15 @@ export function DhRollDialog({ spec, data, update, target, onClose, onAnswered }
   const [damage, setDamage] = useState<DamageResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [hopeD20, setHopeD20] = useState(false)
-  const [spin, setSpin] = useState<number | null>(null)
   const stageRef = useRef<HTMLDivElement>(null)
-  const { stage, simple, waitStage } = useDiceStage(stageRef, 'stage')
+  const { stage, simple, play: playStage, spin } = useDiceStage(stageRef, 'stage')
   useEffect(() => markRollBusy(), [])   // as rolagens dos outros esperam este diálogo fechar (não abrem por cima)
   useEffect(() => { if (stage && !busy && !result) void stage.idle('d12', DH_HOPE_SKIN) }, [stage, busy, result])
 
   /** Anima os dados no palco 3D (ou, sem WebGL, um número girando) e só então mostra o resultado. */
   async function play(dice: StageDie[], skin: string, last: number) {
-    // o palco de agora (pode ter ficado pronto durante a gravação), não o do clique
-    const st = await waitStage()
-    if (st) { await st.roll(dice, { skin }); return }
-    await new Promise<void>((resolve) => {
-      const end = performance.now() + 900
-      const tick = () => { if (performance.now() < end) { setSpin(1 + Math.floor(Math.random() * 12)); requestAnimationFrame(tick) } else { setSpin(last); resolve() } }
-      tick()
-    })
+    // espera o palco de agora (pode ter ficado pronto durante a gravação), não o do clique
+    await playStage(dice, { skin }, { max: 12, last })
   }
 
   const hopeLeft = data.hope - used.length

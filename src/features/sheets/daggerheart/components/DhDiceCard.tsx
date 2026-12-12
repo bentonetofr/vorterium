@@ -63,14 +63,13 @@ export function DhDiceCard({ campaignId, currentUserId, onClose }: Props) {
   const [free, setFree] = useState<{ reading: FreeReading; formula: string } | null>(null)
   const [note, setNote] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [spin, setSpin] = useState<number | null>(null)
   // "Meus dados": o conjunto da coleção que esta pessoa usa, e se ele vale também para Esperança e Medo
   const [skin, setSkin] = useState(DEFAULT_SKIN)
   const [skinError, setSkinError] = useState<string | null>(null)
   const [ownSkin, setOwnSkin] = useState(dualityOwnSkin)
 
   const stageRef = useRef<HTMLDivElement>(null)
-  const { stage, simple, waitStage } = useDiceStage(stageRef, 'wide')
+  const { stage, simple, play: playStage, spin } = useDiceStage(stageRef, 'wide')
   const rollSkin = useRollSkin()
   const closeRef = useRef(onClose)
   closeRef.current = onClose
@@ -117,14 +116,8 @@ export function DhDiceCard({ campaignId, currentUserId, onClose }: Props) {
 
   const play = useCallback(async (dice: Parameters<NonNullable<typeof stage>['roll']>[0], skin: string, last: number) => {
     // o 3D baixa na primeira vez: se a pessoa rolou antes de ele ficar pronto, espera um pouco
-    const st = await waitStage()
-    if (st) { await st.roll(dice, { skin }); return }
-    await new Promise<void>((resolve) => {
-      const end = performance.now() + 900
-      const tick = () => { if (performance.now() < end) { setSpin(1 + Math.floor(Math.random() * 12)); requestAnimationFrame(tick) } else { setSpin(last); resolve() } }
-      tick()
-    })
-  }, [waitStage])
+    await playStage(dice, { skin }, { max: 12, last })
+  }, [playStage])
 
   /** A Esperança da ficha ainda está sendo gravada: outra Dualidade espera (as duas gravações brigavam e uma se perdia). */
   const savingSheet = useRef(false)

@@ -30,9 +30,8 @@ export function DhWatchPanel({ roll, player, hurry, onDone }: Props) {
   const [revealed, setRevealed] = useState<number | null>(null)
   const w = useMemo(() => watchedDuality(roll, revealed), [roll, revealed])
   const stageRef = useRef<HTMLDivElement>(null)
-  const { stage, simple } = useDiceStage(stageRef, 'wide')
+  const { stage, simple, play, spin } = useDiceStage(stageRef, 'wide')
   const [phase, setPhase] = useState<'rolling' | 'done'>('rolling')
-  const [spin, setSpin] = useState<number | null>(null)
   const [leaving, setLeaving] = useState(false)
   const onDoneRef = useRef(onDone)
   onDoneRef.current = onDone
@@ -44,12 +43,7 @@ export function DhWatchPanel({ roll, player, hurry, onDone }: Props) {
     let alive = true
     const timers: number[] = []
     const dice = dualityStageDice(roll.roll_context!.duality!, roll.dice_skin)
-    const play = stage ? stage.roll(dice, { skin: roll.dice_skin ?? undefined, startAt: startAtFor([roll.id]) }) : new Promise<void>((resolve) => {
-      const end = performance.now() + 900
-      const tick = () => { if (!alive) return resolve(); if (performance.now() < end) { setSpin(1 + Math.floor(Math.random() * 12)); requestAnimationFrame(tick) } else { setSpin(w.hope); resolve() } }
-      tick()
-    })
-    void play.then(() => {
+    void play(dice, { skin: roll.dice_skin ?? undefined, startAt: startAtFor([roll.id]) }, { max: 12, last: w.hope }).then(() => {
       if (!alive) return
       setPhase('done')
       if (w.hidden && w.requestId) void revealDhCheckDc(w.requestId).then((dc) => { if (alive && dc != null) setRevealed(dc) })
