@@ -1,5 +1,6 @@
 // Galeria das Cenas com dados de mentira (só no `npm run dev`): /testes/cenas.html
-//   ?secao=palco|elenco|jogo|segredos|caminhos|conseq|notas|mapa   (padrão: palco)
+//   (sem nada)  a aba Cenas inteira, como no site (lista, mapa e editor)   ?cena=s1  já com a cena aberta
+//   ?secao=palco|elenco|jogo|segredos|caminhos|conseq|notas|mapa|avisos   só uma seção, solta
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
@@ -16,6 +17,8 @@ import { StakesSection, SecretsSection, NotesSection } from '../src/features/sce
 import { PathsSection } from '../src/features/scenes/components/PathsSection'
 import { ConsequencesSection } from '../src/features/scenes/components/ConsequencesSection'
 import { SceneMap } from '../src/features/scenes/components/SceneMap'
+import { SceneSidePanel } from '../src/features/scenes/components/SceneSidePanel'
+import { ScenesPanel } from '../src/features/scenes/components/ScenesPanel'
 import type { SceneWorld, SectionProps } from '../src/features/scenes/components/sceneTypes'
 
 const e = (id: string, kind: WikiKind, title: string, summary = ''): WikiEntry => ({ id, campaign_id: 'c', kind, title, summary, body: '', cover_url: null, tags: [], facts: [], published: id !== 'x1', created_at: '', updated_at: '' })
@@ -53,7 +56,8 @@ const seed = (): SceneContent => {
 }
 
 function Harness() {
-  const sec = new URLSearchParams(location.search).get('secao') ?? 'palco'
+  const q = new URLSearchParams(location.search)
+  const sec = q.get('secao')
   const [content, setContent] = useState<SceneContent>(seed)
   const props: SectionProps = {
     campaignId: 'c', content, world, sceneId: 's1', scenes: [],
@@ -65,6 +69,16 @@ function Harness() {
     content: { ...emptyContent(), paths: i === 0 ? [{ ...addPathTo([], null)[0], condition: 'Entram no salão', nextSceneId: 's1' }] : i === 1 ? [{ ...addPathTo([], null)[0], condition: 'Fogem', nextSceneId: 's2' }, { ...addPathTo([], null)[0], condition: 'Duelo', nextSceneId: 's3' }, addPathTo([], null)[0]] : [] },
   }))
   const warns = sceneWarnings(content, { ...world, calendar: world.calendar })
+  if (!sec) {
+    const withContent = scenes.map((sc) => sc.id === 's1' ? { ...sc, content: seed() } : sc)
+    const campaign = { id: 'c', name: 'Altherium', role: 'master' } as never
+    return (
+      <MemoryRouter initialEntries={[q.get('cena') ? `/?cena=${q.get('cena')}` : '/']}>
+        <div style={{ maxWidth: 1180, margin: '24px auto', padding: '0 16px' }}><ScenesPanel campaign={campaign} preview={{ scenes: withContent, world }} /></div>
+        <DialogHost />
+      </MemoryRouter>
+    )
+  }
   return (
     <MemoryRouter>
       <div style={{ maxWidth: 1100, margin: '24px auto', padding: '0 16px' }}>
@@ -76,6 +90,12 @@ function Harness() {
         {sec === 'conseq' && <ConsequencesSection {...props} />}
         {sec === 'notas' && <NotesSection {...props} />}
         {sec === 'mapa' && <SceneMap scenes={scenes} onOpen={() => {}} />}
+        {sec === 'tela' && (
+          <div className="scene-work">
+            <SceneSidePanel entries={entries} links={links} scenes={scenes} currentId="s1" events={events} calendar={world.calendar} onAdd={() => {}} />
+            <div className="board"><header className="board-header"><div className="board-header__side"><button className="board-header__btn">?</button></div></header><div className="board-viewport" /></div>
+          </div>
+        )}
         {sec === 'avisos' && <ul>{warns.map((w) => <li key={w.id}>{w.level}: {w.text}</li>)}</ul>}
       </div>
       <DialogHost />

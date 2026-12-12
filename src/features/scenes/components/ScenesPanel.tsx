@@ -8,6 +8,7 @@ import { SCENE_STATUSES, statusLabel, type SceneStatus } from '../scenesPure'
 import { createScene, deleteScene, listScenes, updateScene, type Scene } from '../scenesService'
 import { SceneEditor } from './SceneEditor'
 import { SceneMap } from './SceneMap'
+import type { SceneWorld } from './sceneTypes'
 import './Scenes.css'
 
 // ────────────────────────────────────────────────────────
@@ -16,16 +17,18 @@ import './Scenes.css'
 // do navegador leva da cena pra lista.
 // ────────────────────────────────────────────────────────
 
-export function ScenesPanel({ campaign }: { campaign: CampaignWithRole }) {
+/** `preview`: só pra galeria de testes (cenas e mundo de mentira, sem banco). */
+export function ScenesPanel({ campaign, preview }: { campaign: CampaignWithRole; preview?: { scenes: Scene[]; world: SceneWorld } }) {
   const [params, setParams] = useSearchParams()
-  const [scenes, setScenes] = useState<Scene[] | null>(null)
+  const [scenes, setScenes] = useState<Scene[] | null>(preview?.scenes ?? null)
   const [error, setError] = useState<string | null>(null)
   const openId = params.get('cena')
   const [view, setView] = useState<'lista' | 'mapa'>('lista')
 
   const load = useCallback(() => {
+    if (preview) return
     listScenes(campaign.id).then(setScenes).catch((e: unknown) => setError(e instanceof Error ? e.message : 'Não foi possível carregar as cenas.'))
-  }, [campaign.id])
+  }, [campaign.id, preview])
 
   useEffect(() => { load() }, [load])
 
@@ -76,7 +79,7 @@ export function ScenesPanel({ campaign }: { campaign: CampaignWithRole }) {
 
   const current = openId ? scenes.find((s) => s.id === openId) : undefined
   if (current) {
-    return <SceneEditor key={current.id} campaign={campaign} scene={current} scenes={scenes} onBack={() => open(null)} onOpen={open} onPatch={onPatch} />
+    return <SceneEditor key={current.id} campaign={campaign} scene={current} scenes={scenes} onBack={() => open(null)} onOpen={open} onPatch={onPatch} preview={preview && { world: preview.world, persist: async () => {} }} />
   }
 
   return (

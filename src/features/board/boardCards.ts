@@ -57,8 +57,8 @@ export interface SceneBridge {
   /** Texto do botão de voltar (padrão: "← Todas as cenas"). */
   backLabel?: string
   adder:      MutableRefObject<CardAdder | null>
-  /** O quadro preenche: os itens da cena agora (o painel lê as anotações das Consequências). */
-  getItems:   MutableRefObject<(() => BoardItem[]) | null>
+  /** Só o título pequeno e os botões do quadro (a página da cena já mostra o nome e as abas). */
+  compact?:   boolean
   /** Dois cliques num cartão da Wiki (no nome) ou de cena: abrir o que ele aponta. */
   onOpenCard: (item: BoardItem) => void
 }

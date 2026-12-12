@@ -86,10 +86,22 @@ function PathEffects({ node, depth, world, onUpdate, campaignId, reloadWorld }: 
     if (!ok) return
     setBusy(true)
     const { records, error } = await applyEffects(campaignId, node.effects, world)
-    onUpdate((p) => ({ ...p, applied: [...p.applied, ...records], status: error ? 'pendente' : 'aconteceu' }))
+    if (!error) {
+      onUpdate((p) => ({ ...p, applied: [...p.applied, ...records], status: 'aconteceu' }))
+      await reloadWorld()
+      setBusy(false)
+      return
+    }
+    // Parou no meio: desfaz o que já tinha sido feito, pra "Aconteceu" poder ser tentado de novo sem repetir nada.
+    const leftover = records.length > 0 ? await undoRecords(campaignId, records) : []
     await reloadWorld()
     setBusy(false)
-    if (error) await alertDialog({ title: 'Parou no meio', message: `${error}\n\nO que já tinha sido feito ficou registrado e dá para desfazer.` })
+    if (leftover.length > 0) {
+      onUpdate((p) => ({ ...p, applied: [...p.applied, ...records] }))
+      await alertDialog({ title: 'Parou no meio', message: `${error}\n\nParte do que já tinha sido feito não pôde ser desfeita sozinha. Use "Desfazer" neste caminho para limpar.` })
+    } else {
+      await alertDialog({ title: 'Não foi aplicado', message: `${error}\n\nNada mudou no mundo.` })
+    }
   }
 
   async function undo() {

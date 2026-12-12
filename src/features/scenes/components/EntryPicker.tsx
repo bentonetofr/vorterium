@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { kindInfo, type WikiEntry, type WikiKind } from '../../wiki/wikiPure'
 import { WikiAvatar } from '../../wiki/components/WikiAvatar'
 import { filterWikiForScene, kindsPresent } from '../scenesPure'
@@ -24,11 +24,21 @@ export function EntryPicker({ entries, kinds, exclude, onPick, onClose, title = 
   const pool = useMemo(() => entries.filter((e) => (!kinds || kinds.includes(e.kind)) && !exclude?.has(e.id)), [entries, kinds, exclude])
   const [query, setQuery] = useState('')
   const [kind, setKind] = useState<WikiKind | 'todos'>('todos')
+  const rootRef = useRef<HTMLDivElement>(null)
   const present = useMemo(() => kindsPresent(pool), [pool])
+
+  // Fecha com Esc ou ao clicar fora.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const onDown = (e: MouseEvent) => { if (rootRef.current && !rootRef.current.contains(e.target as Node)) onClose() }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('mousedown', onDown)
+    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onDown) }
+  }, [onClose])
   const shown = useMemo(() => filterWikiForScene(pool, query, kind).slice(0, 60), [pool, query, kind])
 
   return (
-    <div className="entry-picker" role="dialog" aria-label={title}>
+    <div ref={rootRef} className="entry-picker" role="dialog" aria-label={title}>
       <div className="entry-picker__head">
         <strong>{title}</strong>
         <button type="button" className="entry-picker__close" onClick={onClose} aria-label="Fechar">×</button>

@@ -137,16 +137,16 @@ export function CastSection({ campaignId, content, change, world }: SectionProps
       <h4 className="scene-section__title">Elenco <small>quem está na cena</small></h4>
       <div className="scene-toolbar">
         <button type="button" className="btn btn-ghost" onClick={() => setPicking(true)}>Adicionar pessoa da Wiki</button>
+        {picking && (
+          <EntryPicker
+            title="Quem entra na cena"
+            entries={world.entries}
+            exclude={exclude}
+            onPick={(e) => { change((c) => ({ ...c, cast: [...c.cast, newCast(e.id)] })); setPicking(false) }}
+            onClose={() => setPicking(false)}
+          />
+        )}
       </div>
-      {picking && (
-        <EntryPicker
-          title="Quem entra na cena"
-          entries={world.entries}
-          exclude={exclude}
-          onPick={(e) => { change((c) => ({ ...c, cast: [...c.cast, newCast(e.id)] })); setPicking(false) }}
-          onClose={() => setPicking(false)}
-        />
-      )}
       {content.cast.length === 0 ? (
         <p className="scene-empty">Ninguém no elenco ainda. Adicione personagens, criaturas e organizações da Wiki: cada um traz a ficha pronta.</p>
       ) : (

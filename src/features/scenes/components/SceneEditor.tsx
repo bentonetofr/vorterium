@@ -32,14 +32,17 @@ interface Props {
   onOpen:   (id: string) => void
   /** A lista de cenas guarda a versão nova (conteúdo, situação). */
   onPatch:  (id: string, patch: Partial<Scene>) => void
+  /** Só pra galeria de testes: mundo pronto (sem buscar no banco) e como gravar. */
+  preview?: { world: SceneWorld; persist: (id: string, patch: Partial<Scene>) => Promise<void> }
 }
 
-export function SceneEditor({ campaign, scene, scenes, onBack, onOpen, onPatch }: Props) {
+export function SceneEditor({ campaign, scene, scenes, onBack, onOpen, onPatch, preview }: Props) {
   const [tab, setTab] = useState<TabId>('palco')
   const [content, setContent] = useState<SceneContent>(scene.content)
   const [saving, setSaving] = useState<Saving>('salvo')
   const [warnOpen, setWarnOpen] = useState(false)
-  const [world, setWorld] = useState<SceneWorld | null>(null)
+  const [world, setWorld] = useState<SceneWorld | null>(preview?.world ?? null)
+  const save = preview?.persist ?? updateScene
   const contentRef = useRef(content)
   const dirty = useRef(false)
   const timer = useRef<number | undefined>(undefined)
@@ -50,14 +53,14 @@ export function SceneEditor({ campaign, scene, scenes, onBack, onOpen, onPatch }
     dirty.current = false
     setSaving('salvando')
     try {
-      await updateScene(scene.id, { content: contentRef.current })
+      await save(scene.id, { content: contentRef.current })
       onPatch(scene.id, { content: contentRef.current })
       setSaving(dirty.current ? 'salvando' : 'salvo')
     } catch {
       dirty.current = true
       setSaving('erro')
     }
-  }, [scene.id, onPatch])
+  }, [scene.id, onPatch, save])
 
   const change = useCallback((next: SceneContent | ((c: SceneContent) => SceneContent)) => {
     const n = typeof next === 'function' ? next(contentRef.current) : next
@@ -77,6 +80,7 @@ export function SceneEditor({ campaign, scene, scenes, onBack, onOpen, onPatch }
   }, [flush])
 
   const loadWorld = useCallback(async () => {
+    if (preview) return
     const [entries, links, events, calendar] = await Promise.all([
       listWikiEntries(campaign.id).catch(() => [] as WikiEntry[]),
       listWikiLinks(campaign.id).catch(() => [] as WikiLink[]),
@@ -84,7 +88,7 @@ export function SceneEditor({ campaign, scene, scenes, onBack, onOpen, onPatch }
       getCalendar(campaign.id).catch(() => defaultCalendar() as CalendarConfig),
     ])
     setWorld({ entries, links, events, calendar })
-  }, [campaign.id])
+  }, [campaign.id, preview])
 
   useEffect(() => { void loadWorld() }, [loadWorld])
 
@@ -93,7 +97,7 @@ export function SceneEditor({ campaign, scene, scenes, onBack, onOpen, onPatch }
 
   function setStatus(status: SceneStatus) {
     onPatch(scene.id, { status })
-    void updateScene(scene.id, { status })
+    void save(scene.id, { status })
   }
 
   const tabs: { id: TabId; label: string; badge?: number }[] = [
@@ -106,10 +110,6 @@ export function SceneEditor({ campaign, scene, scenes, onBack, onOpen, onPatch }
     { id: 'notas', label: 'Anotações' },
     { id: 'tela', label: 'Tela livre' },
   ]
-
-  if (tab === 'tela') {
-    return <SceneWorkspace campaign={campaign} scene={scene} scenes={scenes} onBack={() => setTab('palco')} onOpen={onOpen} />
-  }
 
   const props: SectionProps | null = world ? {
     campaignId: campaign.id, content, change, world, scenes, sceneId: scene.id, reloadWorld: loadWorld,
@@ -150,7 +150,9 @@ export function SceneEditor({ campaign, scene, scenes, onBack, onOpen, onPatch }
         ))}
       </nav>
 
-      {!props ? <p className="scene-hint">Carregando a Wiki e a Cronos…</p> : (
+      {tab === 'tela' ? (
+        <SceneWorkspace campaign={campaign} scene={scene} scenes={scenes} onBack={() => setTab('palco')} onOpen={onOpen} />
+      ) : !props ? <p className="scene-hint">Carregando a Wiki e a Cronos…</p> : (
         <>
           {tab === 'palco' && <StageSection {...props} />}
           {tab === 'elenco' && <CastSection {...props} />}

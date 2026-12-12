@@ -639,13 +639,6 @@ export function BoardCanvas({ campaign, board, tabs, full, setFull, enter, scene
 
   useEffect(() => {
     if (!scene) return
-    const getter = scene.getItems
-    getter.current = () => Object.values(itemsRef.current)
-    return () => { getter.current = null }
-  }, [scene])
-
-  useEffect(() => {
-    if (!scene) return
     const bridge = scene.adder
     bridge.current = addCards
     return () => { if (bridge.current === addCards) bridge.current = null }
@@ -1625,7 +1618,7 @@ export function BoardCanvas({ campaign, board, tabs, full, setFull, enter, scene
   return (
     <div className={`board${full ? ' board--full' : ''}${enter ? ` board--enter board--enter-${enter}` : ''}`}>
       <header className="board-header">
-        <div className="board-header__titles">
+        {!scene?.compact && <div className="board-header__titles">
           {scene && <button type="button" className="board-header__back" onClick={scene.onBack}>{scene.backLabel ?? '← Todas as cenas'}</button>}
           <h3 className="board-header__title">{scene ? scene.title : shield ? 'Escudo do mestre' : 'Quadro'}</h3>
           <p className="board-header__sub">
@@ -1633,7 +1626,7 @@ export function BoardCanvas({ campaign, board, tabs, full, setFull, enter, scene
               ? 'Só os mestres da campanha veem este quadro. Fotos e arquivos postos aqui ficam só aqui: não vão pra Galeria nem pra Biblioteca.'
               : 'O quadro infinito da campanha, onde todo mundo edita junto e em tempo real.'}
           </p>
-        </div>
+        </div>}
         <div className="board-header__side">
           {uploading > 0 && <span className="board-header__status"><span className="spinner spinner--sm" /> Enviando…</span>}
           {!shield && <div className="board-peers" aria-label="Quem está no quadro">

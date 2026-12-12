@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildSceneFrames, filterWikiForScene, itemsInSlot, kindsPresent, linkedSceneIds, SCENE_SLOTS, splitConsequence, statusLabel } from './scenesPure'
+import { filterWikiForScene, kindsPresent, linkedSceneIds, statusLabel } from './scenesPure'
 import { linkedEntries } from './components/SceneSidePanel'
 import { isSceneBoard, normalize, sceneBoardId, type BoardItem } from '../board/services/boardService'
 import { editableText, DEFAULT_SIZE } from '../board/boardGeometry'
@@ -11,29 +11,6 @@ function entry(id: string, title: string, kind: WikiEntry['kind'] = 'personagem'
   return { id, campaign_id: 'c', kind, title, summary: '', body: '', cover_url: null, tags: [], facts: [], published: true, created_at: '', updated_at: '', ...extra } as WikiEntry
 }
 const link = (from_id: string, to_id: string): WikiLink => ({ id: `${from_id}-${to_id}`, campaign_id: 'c', from_id, to_id, relation: 'x', created_at: '' })
-
-describe('espaços da cena', () => {
-  it('são os sete combinados, com chaves únicas', () => {
-    expect(SCENE_SLOTS.map((s) => s.key)).toEqual(['palco', 'elenco', 'em-jogo', 'segredos', 'caminhos', 'consequencias', 'anotacoes'])
-    expect(new Set(SCENE_SLOTS.map((s) => s.key)).size).toBe(7)
-  })
-
-  it('nenhum espaço se sobrepõe a outro', () => {
-    for (const a of SCENE_SLOTS) for (const b of SCENE_SLOTS) {
-      if (a === b) continue
-      const apart = a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y
-      expect(apart, `${a.key} x ${b.key}`).toBe(true)
-    }
-  })
-
-  it('buildSceneFrames cria uma moldura por espaço, no quadro da cena', () => {
-    const items = buildSceneFrames('camp', SCENE, 'user')
-    expect(items).toHaveLength(7)
-    expect(items.every((i) => i.kind === 'frame' && i.board === `cena:${SCENE}` && i.campaign_id === 'camp')).toBe(true)
-    expect(items.map((i) => i.data.slot)).toEqual(SCENE_SLOTS.map((s) => s.key))
-    expect(new Set(items.map((i) => i.id)).size).toBe(7)
-  })
-})
 
 describe('quadro da cena', () => {
   it('sceneBoardId e isSceneBoard andam juntos', () => {
@@ -53,8 +30,10 @@ describe('quadro da cena', () => {
   it('cartão da Wiki edita a anotação e tem tamanho próprio; o de cena não edita texto', () => {
     expect(editableText('wiki')).toBe(true)
     expect(editableText('cena')).toBe(false)
+    expect(editableText('cronos')).toBe(false)
     expect(DEFAULT_SIZE.wiki).toBeDefined()
     expect(DEFAULT_SIZE.cena).toBeDefined()
+    expect(DEFAULT_SIZE.cronos).toBeDefined()
   })
 })
 
@@ -110,46 +89,5 @@ describe('caminhos entre cenas', () => {
     expect(statusLabel('rascunho')).toBe('Rascunho')
     expect(statusLabel('jogada')).toBe('Jogada')
     expect(statusLabel('outra')).toBe('outra')
-  })
-})
-
-describe('consequências → Cronos e Wiki', () => {
-  const frames = buildSceneFrames('c', SCENE, 'u')
-  const cons = frames.find((f) => f.data.slot === 'consequencias')!
-  const note = (id: string, x: number, y: number, text: string, kind: BoardItem['kind'] = 'note'): BoardItem =>
-    ({ id, campaign_id: 'c', board: `cena:${SCENE}`, kind, x, y, w: 100, h: 100, z: 1, data: { text }, locked: false, created_by: null, updated_by: null, updated_at: '' }) as BoardItem
-
-  it('itemsInSlot pega só as anotações com texto cujo centro cai dentro do espaço, de cima pra baixo', () => {
-    const inside2 = note('b', cons.x + 20, cons.y + 200, 'segunda')
-    const inside1 = note('a', cons.x + 20, cons.y + 40, 'primeira')
-    const outside = note('c', 0, 0, 'fora')
-    const empty = note('d', cons.x + 20, cons.y + 100, '   ')
-    const card = { ...note('e', cons.x + 20, cons.y + 120, 'x'), kind: 'wiki' as const }
-    const got = itemsInSlot([...frames, inside2, inside1, outside, empty, card], 'consequencias')
-    expect(got.map((i) => i.id)).toEqual(['a', 'b'])
-  })
-
-  it('itemsInSlot devolve vazio se a cena não tem o espaço', () => {
-    expect(itemsInSlot([note('a', 0, 0, 'oi')], 'consequencias')).toEqual([])
-  })
-
-  it('splitConsequence: primeira linha vira o nome e o resto o resumo', () => {
-    expect(splitConsequence('A noiva some\nO véu aparece\nno rio')).toEqual({ title: 'A noiva some', summary: 'O véu aparece no rio' })
-    expect(splitConsequence('  só uma linha  ')).toEqual({ title: 'só uma linha', summary: '' })
-    expect(splitConsequence('  \n ')).toEqual({ title: '', summary: '' })
-  })
-
-  it('splitConsequence respeita os limites (nome 120, resumo 280)', () => {
-    const long = 'a'.repeat(300)
-    const r = splitConsequence(long)
-    expect(r.title.length).toBeLessThanOrEqual(120)
-    expect(r.title.endsWith('…')).toBe(true)
-    expect(r.summary.length).toBe(280)
-    expect(splitConsequence(`x\n${'b'.repeat(500)}`).summary.length).toBe(280)
-  })
-
-  it('o cartão da Cronos tem tamanho próprio e não edita texto', () => {
-    expect(DEFAULT_SIZE.cronos).toBeDefined()
-    expect(editableText('cronos')).toBe(false)
   })
 })

@@ -33,7 +33,6 @@ export function SceneWorkspace({ campaign, scene, scenes, onBack, onOpen }: Prop
   const [events, setEvents] = useState<TimelineEvent[]>([])
   const [calendar, setCalendar] = useState<CalendarConfig>(() => defaultCalendar())
   const adder = useRef<CardAdder | null>(null)
-  const itemsGetter = useRef<(() => BoardItem[]) | null>(null)
 
   useEffect(() => {
     let alive = true
@@ -69,7 +68,7 @@ export function SceneWorkspace({ campaign, scene, scenes, onBack, onOpen }: Prop
     onBack,
     backLabel: '← Voltar à cena',
     adder,
-    getItems: itemsGetter,
+    compact: true,
     onOpenCard,
   }), [scene.title, scene.status, onBack, onOpenCard])
 
@@ -81,10 +80,8 @@ export function SceneWorkspace({ campaign, scene, scenes, onBack, onOpen }: Prop
     <BoardCardsContext.Provider value={cards}>
       <div className="scene-work">
         <SceneSidePanel
-          entries={entries ?? []} links={links} scenes={scenes} currentId={scene.id} campaignId={campaign.id}
-          events={events} calendar={calendar} getItems={() => itemsGetter.current?.() ?? []}
-          onNewEvent={(e) => setEvents((l) => [...l, e])} onNewEntry={(e) => setEntries((l) => [...(l ?? []), e])}
-          onAdd={addCards}
+          entries={entries ?? []} links={links} scenes={scenes} currentId={scene.id}
+          events={events} calendar={calendar} onAdd={addCards}
         />
         <BoardCanvas key={scene.id} campaign={campaign} board={sceneBoardId(scene.id)} tabs={null} full={full} setFull={setFull} enter={null} scene={bridge} />
       </div>
