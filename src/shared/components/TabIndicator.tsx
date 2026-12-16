@@ -15,8 +15,11 @@ export function scrollHints(scrollLeft: number, clientWidth: number, scrollWidth
   return { left: scrollLeft > 2, right: scrollLeft + clientWidth < scrollWidth - 2 }
 }
 
-/** Largura da vaga de cada seta, fora da barra (a seta tem 30 px e 4 px de respiro). */
-const ARROW_SLOT = 34
+/**
+ * Largura da vaga de cada seta, fora da barra (a seta tem 30 px e 4 px de respiro).
+ * AMARRADO a --tabs-arrow-slot em shared/theme/motion.css: um muda, o outro muda junto (shared/theme/tabs.test.ts confere).
+ */
+export const ARROW_SLOT = 34
 
 /**
  * Setas FORA da barra de abas, uma de cada lado dela, quando a barra rola pro lado: avisam que há mais abas à esquerda ou à direita

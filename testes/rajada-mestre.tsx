@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import '../src/index.css'
+import '../src/shared/theme/cartografo.css' // variante Cartógrafo (data-palette), por cima dos tokens
 import { DndWatchGroup } from '../src/features/sheets/dnd/rolls/DndWatchGroup'
 import { takeNext } from '../src/features/sheets/dnd/rolls/watchModel'
 import type { DiceRoll, RollBreakdownItem } from '../src/shared/types'

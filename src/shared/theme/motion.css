@@ -199,7 +199,12 @@
 
 /* Setas FORA da barra de abas que rola pro lado (criadas por TabIndicator): a barra reserva uma vaga de cada lado (data-scrolls) e as
    setas ficam nelas, em posição absoluta, sem cobrir nenhuma aba. */
-.campaign-tabs[data-scrolls] { margin-left: var(--tabs-arrow-slot); margin-right: var(--tabs-arrow-slot); }
+.campaign-tabs[data-scrolls] {
+  margin-left: var(--tabs-arrow-slot);
+  margin-right: var(--tabs-arrow-slot);
+  /* as duas vagas cabem dentro do pai: sem isto a barra (max-width 100%) + as margens passavam da tela no celular */
+  max-width: calc(100% - 2 * var(--tabs-arrow-slot));
+}
 .tabs-more {
   position: absolute; z-index: 4; width: 30px; margin: 0 !important; padding: 0 0 2px; display: grid; place-items: center;
   font-size: 22px; line-height: 1; color: var(--text-secondary); background: var(--bg-elevated); border: 1px solid var(--border-dim);
@@ -233,24 +238,10 @@
   top: 0;
   left: 0;
   z-index: 0;
-  border-radius: var(--radius-md);
-  background: var(--bg-surface);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
   pointer-events: none;
   opacity: 0;
 }
-/* Fio dourado embaixo da aba ativa. */
-.tab-indicator::after {
-  content: '';
-  position: absolute;
-  left: 22%;
-  right: 22%;
-  bottom: 3px;
-  height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, transparent, var(--gilded-bright), transparent);
-  opacity: 0.8;
-}
+/* (pintura do destaque e do fio dourado: refine.css, seção "Abas") */
 .tab-indicator--ready {
   transition:
     transform 420ms var(--ease-spring),
@@ -263,27 +254,17 @@
 
 /* ── Micro-interações globais ────────────────────────────── */
 
-.btn { transition: all var(--transition-base), transform 180ms var(--ease-spring); }
+.btn {
+  transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease, color var(--motion-fast) ease,
+              box-shadow var(--motion-fast) ease, transform 180ms var(--ease-spring);
+}
 .btn:active:not(:disabled),
 .btn-primary:active:not(:disabled) { transform: scale(0.96); transition-duration: 60ms; }
 
-/* Brilho que atravessa o botão principal ao passar o mouse. */
-.btn-primary { position: relative; overflow: hidden; }
-.btn-primary::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  width: 40%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
-  transform: translateX(-120%) skewX(-20deg);
-  pointer-events: none;
-}
-@media (hover: hover) {
-  .btn-primary:hover:not(:disabled)::after { animation: m-glint 700ms var(--ease-out); }
-}
+/* (o brilho que atravessava o botão principal saiu: sem degradê em botão, regra do dono) */
 
 .input { transition: border-color var(--motion-fast) ease, box-shadow var(--motion-base) var(--ease-out), background var(--motion-fast) ease; }
-.input:focus { box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.18); }
+.input:focus { box-shadow: 0 0 0 3px var(--accent-glow); }
 
 /* Avisos aparecem descendo; erros ainda dão uma sacudida. :where() = sem
    especificidade — qualquer animação própria do componente ganha. */

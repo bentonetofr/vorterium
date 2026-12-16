@@ -235,7 +235,6 @@
   border-color: var(--td-blood-glow);
   box-shadow: var(--shadow-md);
 }
-.td-sheet-tabs .campaign-tab { padding: var(--space-2) var(--space-6); font-size: var(--text-sm); }
 .td-tab-panel { display: flex; flex-direction: column; gap: var(--space-6); }
 .td-columns {
   display: grid;
@@ -590,7 +589,6 @@
   .td-hero { padding: var(--space-4); }
   .td-hero__name { font-size: var(--text-2xl); }
   .td-hero__actions .td-btn { padding: var(--space-2); }
-  .td-sheet-tabs .campaign-tab { padding: var(--space-2) var(--space-3); }
   .td-row { flex-wrap: wrap; }
   .td-row .td-row__name { flex-basis: calc(100% - 38px); }
   .td-row .td-row__select { flex: 1 1 0; width: auto; }

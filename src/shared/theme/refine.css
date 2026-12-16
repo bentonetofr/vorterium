@@ -138,10 +138,10 @@ p { text-wrap: pretty; }
   flex: none;
 }
 .nav-icon { display: block; }
-.sidebar__group { opacity: 1; color: var(--text-muted); letter-spacing: 0.1em; margin-left: var(--space-3); }
+.sidebar__group { opacity: 1; color: var(--text-muted); letter-spacing: 0.06em; margin-left: var(--space-3); }
 .sidebar__footer { border-top-color: var(--border-dim); }
 .sidebar__legal-link { letter-spacing: 0; }
-.campaign-submenu__item { letter-spacing: 0; font-size: 0.8125rem; }
+.campaign-submenu__item { letter-spacing: 0; font-size: var(--text-ui); }
 .campaign-submenu__item:hover { background: var(--tint-hover); }
 .campaign-submenu__item--active { background: var(--tint-active); }
 
@@ -166,18 +166,8 @@ p { text-wrap: pretty; }
 }
 
 /* ── Botões e campos ─────────────────────────────────────── */
-
-[data-theme="light"] .btn-ghost,
-[data-theme="light"] .secondary-button { background: rgba(255, 255, 255, 0.4); }
-[data-theme="light"] .btn-ghost:hover:not(:disabled),
-[data-theme="light"] .secondary-button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.7); }
-
-.input, .form-field input, .form-field textarea, .form-field select { border-radius: var(--radius-md); }
-.input:hover:not(:focus):not(:disabled) { border-color: var(--border-bright); }
-.input:focus {
-  border-color: var(--accent-bright);
-  box-shadow: 0 0 0 3px rgba(255, 193, 116, 0.16);
-}
+/* (o molde dos botões e campos mora no index.css; aqui só o que depende do acabamento) */
+.input:hover:not(:focus):not(:disabled) { border-color: color-mix(in srgb, var(--text-secondary) 70%, transparent); }
 
 /* ── Cabeçalho das páginas ───────────────────────────────── */
 
@@ -219,16 +209,23 @@ p { text-wrap: pretty; }
   pointer-events: none;
 }
 
-/* Todas as páginas do menu ganham o mesmo título grande das Campanhas. */
-.page__title { letter-spacing: -0.02em; }
+/* Título de página (proposta 2.6): Fraunces 600, --text-3xl, cor de texto. O ÚNICO título dourado é o nome
+   da campanha (cabeçalho da área da campanha), que fica maior. */
+.page__title,
 .tool-page__title,
 .my-sheets-page__title,
 .gact-page__title {
   font-family: var(--font-display);
   font-size: var(--text-3xl);
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   line-height: 1.15;
+  color: var(--text-primary);
+}
+.campaign-area__page-header .page__title {
+  font-size: var(--text-4xl);
+  font-weight: 650;
+  letter-spacing: -0.02em;
   color: var(--accent-bright);
 }
 
@@ -266,30 +263,100 @@ p { text-wrap: pretty; }
 }
 .campaigns-section__title-icon { color: var(--accent-bright); }
 
-/* ── Abas ────────────────────────────────────────────────── */
+/* ── Abas (proposta 4.3): TODA a pintura das barras de abas mora aqui ───────
+   A mecânica (posição, setas, arrasto, transições do destaque) fica no motion.css; o TabIndicator.tsx
+   escreve transform/width/height/opacity do .tab-indicator — nenhum CSS mexe nesses quatro.
+   Nenhum outro arquivo pinta .campaign-tab* (shared/theme/tabs.test.ts confere).
 
-/* Trilho afundado, aba ativa em relevo; nomes em caixa normal. */
+   Nível 1 (.campaign-tabs): sub-abas da Sessão, abas da Cena, abas das fichas.
+   Nível 2 (.campaign-tabs--compact): abas dentro de painel ou janela. */
 .campaign-tabs {
-  background: color-mix(in srgb, var(--bg-void) 70%, transparent);
-  border-color: var(--border-dim);
-  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  max-width: 100%;
   padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex-shrink: 0;
+  background: color-mix(in srgb, var(--bg-void) 70%, transparent);
+  border: 1px solid var(--border-dim);
+  border-radius: var(--radius-lg);
+  scroll-snap-type: x proximity;
+  /* o encaixe respeita o respiro do trilho (sem isto a barra "encaixava" 4 px adiante e a seta da esquerda aparecia no começo) */
+  scroll-padding-inline: 4px;
 }
+.campaign-tabs::-webkit-scrollbar { display: none; }
 .campaign-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  border: 0;
   border-radius: var(--radius-md);
-  /* 13px e um pouco menos de respiro: as 8 abas da ficha de D&D cabem
-     numa linha sem rolar, como cabiam em maiúsculas pequenas */
-  padding-inline: var(--space-4);
-  font-size: 0.8125rem;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-label);
+  font-size: var(--text-sm);
   font-weight: 600;
+  line-height: 1.2;
   letter-spacing: 0;
   text-transform: none;
+  white-space: nowrap;
+  scroll-snap-align: start;
+  cursor: var(--cursor-hand);
 }
-.campaign-tab:hover:not(.campaign-tab--active) { background: var(--tint-hover); }
+.campaign-tab__label { font-size: inherit; letter-spacing: inherit; line-height: inherit; text-transform: none; }
+.campaign-tab:hover:not(.campaign-tab--active) { background: var(--tint-hover); color: var(--text-primary); }
+/* ativa SEM destaque deslizante (Cenas, Configurações, DH...): a própria aba ganha o relevo e o fio */
+.campaign-tab--active {
+  background: var(--bg-elevated);
+  color: var(--accent-bright);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+/* ativa COM destaque: o motion.css zera o fundo da aba; quem pinta é o destaque */
+.campaign-tabs:has(> .tab-indicator) > .campaign-tab--active { color: var(--accent-bright); }
 .tab-indicator {
   border-radius: var(--radius-md);
-  background: var(--bg-overlay);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  background: var(--bg-elevated);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+}
+/* o fio dourado embaixo da aba ativa: cor chapada */
+.tab-indicator::after {
+  content: '';
+  position: absolute;
+  left: var(--space-3);
+  right: var(--space-3);
+  bottom: 0;
+  height: 2px;
+  border-radius: 1px 1px 0 0;
+  background: var(--accent);
+}
+[data-theme="light"] .tab-indicator { box-shadow: 0 1px 2px rgba(60, 40, 5, 0.12); }
+
+/* nível 2 */
+.campaign-tabs--compact { padding: 3px; scroll-padding-inline: 3px; }
+.campaign-tabs--compact > .campaign-tab { min-height: 32px; padding: 0 var(--space-3); font-size: var(--text-ui); }
+
+/* Sub-abas da Sessão: o menu principal da mesa, um pouco mais largo */
+.session-table__subtabs.campaign-tabs > .campaign-tab { padding: 0 var(--space-5); }
+
+/* Fichas: só ajustes de pintura das barras de cada uma (o layout do contêiner fica no CSS da ficha) */
+.alth-sheet-tabs .campaign-tab,
+.td-sheet-tabs .campaign-tab,
+.tda-sheet-tabs .campaign-tab { padding: 0 var(--space-5); font-size: var(--text-sm); }
+.dh-tabs .dh-tabs__level .campaign-tab__label { color: inherit; }
+
+/* Celular: sempre UMA linha que rola de lado, com as setas e a aba ativa à vista (TabVisible.tsx); sem grade de 2 linhas */
+@media (max-width: 640px) {
+  .campaign-tab { padding: 0 var(--space-3); }
+  .session-table__subtabs.campaign-tabs > .campaign-tab { padding: 0 var(--space-4); }
+}
+@media (pointer: coarse) {
+  .campaign-tab, .campaign-tabs--compact > .campaign-tab { min-height: 44px; }
 }
 
 /* ── Lista de campanhas ──────────────────────────────────── */
@@ -329,8 +396,9 @@ p { text-wrap: pretty; }
   border-color: var(--border-base);
   box-shadow: var(--shadow-float);
 }
-.modal-overlay { background: rgba(4, 7, 16, 0.62); -webkit-backdrop-filter: blur(10px) saturate(1.1); backdrop-filter: blur(10px) saturate(1.1); }
-[data-theme="light"] .modal-overlay { background: rgba(60, 44, 12, 0.32); }
+/* véu da janela modal: escuro e sólido, sem desfoque (proposta 4.4, "sem vidro") */
+.modal-overlay { background: rgba(4, 7, 16, 0.66); -webkit-backdrop-filter: none; backdrop-filter: none; }
+[data-theme="light"] .modal-overlay { background: rgba(40, 30, 15, 0.35); }
 
 /* ── Estados vazios ──────────────────────────────────────── */
 
@@ -455,11 +523,6 @@ p { text-wrap: pretty; }
   .site-tools__toggle { transition: transform 320ms var(--ease-out), opacity var(--motion-base) ease, background var(--transition-base), color var(--transition-base); }
   .site-tools--tucked .site-tools__toggle { transform: translateX(22px) scale(0.72); opacity: 0.6; }
   .site-tools--tucked .site-tools__toggle:active { transform: translateX(14px) scale(0.76); opacity: 1; }
-}
-
-/* abas no celular: o nome cabe em caixa normal */
-@media (max-width: 600px) {
-  .campaign-tab__label { font-size: 0.8125rem; }
 }
 
 /* ── Doca de navegação (em pé; deitado com pouca altura continua barra) ── */

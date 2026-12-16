@@ -58,6 +58,7 @@ import './shared/components/EmojiPicker.css'
 import './features/chat/components/CampaignChatPanel.css'
 import './features/chat/components/ChatFab.css'
 import './shared/components/Select.css'
+import './shared/components/Menu.css'
 import './features/notebook/components/Notebook.css'
 import './features/control/ControlFab.css'
 import './features/owner/OwnerToolsFab.css'
@@ -143,6 +144,8 @@ import './features/invites/pages/InvitePage.css'
 import './features/dev/dev.css'
 import './features/search/Search.css'
 import './shared/components/ClickEffects.css'
+// variante Cartógrafo: antes do a11y.css (o alto contraste vence por ordem) e dos globais (vence por força de seletor)
+import './shared/theme/cartografo.css'
 import './features/settings/a11y.css'
 
 // ── globais: sempre por último, nesta ordem ──

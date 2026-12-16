@@ -5,6 +5,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '../src/index.css'
+import '../src/shared/theme/cartografo.css' // variante Cartógrafo (data-palette), por cima dos tokens
 import '../src/features/vortable/components/VortableMesa.css'
 import '../src/features/vortable/components/VortablePage.css'
 import '../src/features/vortable/components/SceneBar.css'

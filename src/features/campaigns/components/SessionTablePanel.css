@@ -6,49 +6,13 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  /* a seta da direita das sub-abas termina rente à vaga; nada passa da borda (não cria rolagem: clip, não hidden) */
+  overflow-x: clip;
 }
 
-/* Reaproveita o visual de .campaign-tabs/.campaign-tab (barra principal),
-   em tamanho maior — é o menu principal da mesa, um nível acima das abas
-   da ficha (Visão Geral / Combate / ...). */
+/* Sub-abas da Sessão: só o layout do contêiner. A pintura (e o tamanho das abas) mora no refine.css; no celular
+   é uma linha que rola de lado, com as setas do TabIndicator (proposta 4.3). */
 .session-table__subtabs {
   align-self: flex-start;
-  max-width: 100%; /* tablet: mais abas que largura, rola por dentro em vez de vazar */
-  padding: 6px;
-}
-.session-table__subtabs.campaign-tabs .campaign-tab {
-  padding: var(--space-3) var(--space-8);
-  font-size: var(--text-sm);
-  letter-spacing: 0.1em;
-}
-/* 6+ abas (Mesa, Bestiário, Livro...): menos folga pra caberem numa linha. */
-.session-table__subtabs:has(> .campaign-tab:nth-of-type(6)) .campaign-tab {
-  padding: var(--space-3) var(--space-5);
-}
-
-/* Celular: as abas (até 5) dividem a largura toda, sem
-   rolar pro lado — uma coluna por aba, quantas houver. */
-@media (max-width: 640px) {
-  .session-table__subtabs {
-    align-self: stretch;
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    padding: 4px;
-  }
-  .session-table__subtabs.campaign-tabs .campaign-tab {
-    justify-content: center;
-    min-height: 40px;
-    padding: var(--space-2) 2px;
-    font-size: 10px;
-    letter-spacing: 0.02em;
-  }
-  /* 6+ abas não cabem numa linha de celular: duas linhas de 4. */
-  .session-table__subtabs:has(> .campaign-tab:nth-of-type(6)) {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .session-table__subtabs:has(> .campaign-tab:nth-of-type(6)) .campaign-tab {
-    padding: var(--space-2) 2px;
-  }
+  max-width: 100%; /* mais abas que largura: rola por dentro em vez de vazar */
 }

@@ -3,6 +3,7 @@ import { seedFakeDb } from './_ficha-viva-db'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import '../src/index.css'
+import '../src/shared/theme/cartografo.css' // variante Cartógrafo (data-palette), por cima dos tokens
 import '../src/app/layouts/PrivateLayout.css'
 import '../src/features/owner/OwnerToolsFab.css'
 import { AuthProvider } from '../src/features/auth/AuthProvider'

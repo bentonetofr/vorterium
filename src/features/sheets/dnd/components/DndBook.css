@@ -161,10 +161,6 @@
 .dsh-sheet .dsh-stat__check { white-space: normal; text-align: center; justify-content: center; padding: 0 6px; line-height: 1.2; }
 .dsh-sheet .dsh-ability__head .dsh-rollbtn { border-radius: 8px; }
 
-/* abas numa ficha estreita: o Cinzel é mais largo que a fonte antiga, então o rótulo encolhe um pouco para não quebrar a palavra */
-@container dsh (max-width: 560px) {
-  .dsh-sheet .dsh-tabs .campaign-tab__label { font-size: 0.54rem; letter-spacing: 0; overflow-wrap: normal; hyphens: none; }
-}
 
 @container dsh (max-width: 440px) {
   /* a Inspiração fica numa linha só (rótulo e valor lado a lado), como já era */
