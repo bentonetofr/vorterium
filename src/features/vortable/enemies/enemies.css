@@ -21,7 +21,7 @@
 .enemy__info small { color: var(--accent-bright); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
 .enemy__info span { color: var(--text-muted); font-size: var(--text-xs); line-height: 1.35; }
 .enemy__actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.enemy__ph { display: inline-block; border-radius: 6px; background: var(--bg-void, #0b0e14); }
+.enemy__ph { display: inline-block; border-radius: var(--radius-md); background: var(--bg-void); }
 .enemy__sounds { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .enemy__sounds .live__player { width: 100%; }
 @media (max-width: 560px) { .enemy__sounds { grid-template-columns: 1fr; } .enemy__card { grid-template-columns: auto 1fr; } .enemy__card .btn { grid-column: 1 / -1; } }
@@ -39,7 +39,7 @@
   color: var(--text-secondary);
   background: rgba(14, 18, 28, 0.82);
   border: 1px solid var(--border-base);
-  border-radius: 999px;
+  border-radius: var(--radius-round);
   cursor: var(--cursor-hand);
   transition: color 160ms ease, border-color 160ms ease, transform 160ms var(--ease-spring, ease);
 }
@@ -69,7 +69,7 @@
 }
 
 /* Caixinha de marcar um NPC da biblioteca (pra colocar vários de uma vez). */
-.enemy__pick { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent-bright, #e9b44c); cursor: pointer; }
+.enemy__pick { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent-bright); cursor: pointer; }
 .enemy__lead { display: flex; align-items: center; gap: 8px; }
 .enemy__card--lib { grid-template-columns: auto 1fr; }
 .enemy__card--lib .enemy__actions { grid-column: 1 / -1; justify-content: flex-end; }

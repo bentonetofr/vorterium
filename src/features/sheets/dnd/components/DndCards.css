@@ -26,7 +26,7 @@
 
 /* o cartão: papel escuro com a moldura de linha dupla da ficha */
 .dsc .sheet-card {
-  position: relative; gap: 12px; padding: 16px 16px 14px; border-radius: 12px;
+  position: relative; gap: 12px; padding: 16px 16px 14px; border-radius: var(--radius-lg);
   background: var(--dsc-paper); border: 1px solid var(--dsc-line);
   box-shadow: inset 0 0 0 3px var(--dsc-paper), inset 0 0 0 4px var(--dsc-line);
   color: var(--dsc-ink); transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
@@ -41,7 +41,7 @@
 /* ── Cabeçalho do jogador: retrato, nome do personagem, raça e classe, jogador e nível ── */
 .dsc .dsc-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'face id level' 'bars bars bars'; grid-template-rows: auto 1fr; column-gap: 12px; row-gap: 12px; align-items: start; }
 .dsc-card__face {
-  grid-area: face; width: 52px; height: 52px; border-radius: 12px; overflow: hidden; display: grid; place-items: center;
+  grid-area: face; width: 52px; height: 52px; border-radius: var(--radius-lg); overflow: hidden; display: grid; place-items: center;
   border: 2px solid var(--dsc-ink); background: var(--dsc-paper2); box-shadow: 0 0 0 2px var(--dsc-paper), 0 0 0 3px var(--dsc-line);
   font-family: var(--dsc-title); font-size: 24px; font-weight: 700; color: var(--dsc-ink);
 }
@@ -57,20 +57,20 @@
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 .dsc-card__player {
-  margin-top: 2px; font-family: var(--dsc-title); font-size: 10px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dsc-soft);
+  margin-top: 2px; font-family: var(--dsc-title); font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dsc-soft);
   opacity: 0.8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .dsc-card__level {
   grid-area: level; display: flex; flex-direction: column; align-items: center; min-width: 44px; padding: 5px 8px 4px;
-  border: 1.5px solid var(--dsc-line); border-radius: 8px; background: var(--dsc-band);
+  border: 1.5px solid var(--dsc-line); border-radius: var(--radius-lg); background: var(--dsc-band);
 }
 .dsc-card__level b { font-family: var(--dsc-title); font-size: 20px; font-weight: 700; line-height: 1; color: var(--dsc-ink); }
-.dsc-card__level small { margin-top: 3px; font-family: var(--dsc-title); font-size: 8px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dsc-soft); }
+.dsc-card__level small { margin-top: 3px; font-family: var(--dsc-title); font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dsc-soft); }
 .dsc-card .sheet-card__bars { grid-area: bars; align-self: end; margin: 0; }
 
 /* ── Nome e linha do NPC (mesmo visual, na estrutura do card de NPC) ── */
 .dsc .npc-card .sheet-card__top { gap: 10px; margin-bottom: 4px; }
-.dsc .npc-card .sheet-card__avatar { width: 36px; height: 36px; border-radius: 10px; border: 2px solid var(--dsc-ink); background: var(--dsc-paper2); color: var(--dsc-ink); font-family: var(--dsc-title); }
+.dsc .npc-card .sheet-card__avatar { width: 36px; height: 36px; border-radius: var(--radius-lg); border: 2px solid var(--dsc-ink); background: var(--dsc-paper2); color: var(--dsc-ink); font-family: var(--dsc-title); }
 .dsc .npc-card .sheet-card__player { font-family: var(--dsc-title); font-size: 16px; font-weight: 700; letter-spacing: 0.03em; color: var(--dsc-ink); }
 .dsc .npc-card .sheet-card__char { font-family: var(--dsc-text); font-size: 15px; color: var(--dsc-soft); }
 .dsc .npc-card .sheet-card__bars { margin-top: 10px; }
@@ -83,26 +83,26 @@
 .dsc .sheet-card__bar[data-tier='down'] { --bar-color: var(--dsc-soft); }
 .dsc .sheet-card__bars { gap: 10px; }
 .dsc .sheet-card__bar-top { margin-bottom: 5px; }
-.dsc .sheet-card__bar-sigla { font-family: var(--dsc-title); font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: var(--dsc-soft); }
+.dsc .sheet-card__bar-sigla { font-family: var(--dsc-title); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.16em; color: var(--dsc-soft); }
 .dsc .sheet-card__bar-values { font-family: var(--dsc-title); font-size: 15px; font-weight: 700; letter-spacing: 0.02em; color: var(--bar-color); }
-.dsc .sheet-card__bar-track { height: 9px; border-radius: 5px; background: var(--dsc-band); border: 1px solid var(--dsc-line); box-sizing: border-box; }
-.dsc .sheet-card__bar-fill { border-radius: 4px; box-shadow: none; }
+.dsc .sheet-card__bar-track { height: 9px; border-radius: var(--radius-md); background: var(--dsc-band); border: 1px solid var(--dsc-line); box-sizing: border-box; }
+.dsc .sheet-card__bar-fill { border-radius: var(--radius-sm); box-shadow: none; }
 
 /* ── CA, iniciativa e deslocamento: caixinhas com o rótulo embaixo do número, como na folha ── */
 .dsc-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .dsc-stat {
   display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 4px 6px;
-  border: 1.5px solid var(--dsc-line); border-radius: 8px; background: var(--dsc-band);
+  border: 1.5px solid var(--dsc-line); border-radius: var(--radius-lg); background: var(--dsc-band);
 }
 .dsc-stat b { font-family: var(--dsc-title); font-size: 19px; font-weight: 700; line-height: 1.05; color: var(--dsc-ink); white-space: nowrap; }
 .dsc-stat b i { margin-left: 2px; font-family: var(--dsc-text); font-size: 14px; font-style: normal; font-weight: 600; color: var(--dsc-soft); }
-.dsc-stat small { font-family: var(--dsc-title); font-size: 8.5px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dsc-soft); }
+.dsc-stat small { font-family: var(--dsc-title); font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dsc-soft); }
 
 /* ── Situação: concentrando, condições, exaustão e caído ── */
 .dsc-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .dsc-tag {
-  padding: 2px 9px; border-radius: 6px; border: 1px solid var(--dsc-line); background: var(--dsc-paper2);
-  font-family: var(--dsc-title); font-size: 10px; font-weight: 600; letter-spacing: 0.06em; color: var(--dsc-ink);
+  padding: 2px 9px; border-radius: var(--radius-md); border: 1px solid var(--dsc-line); background: var(--dsc-paper2);
+  font-family: var(--dsc-title); font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.06em; color: var(--dsc-ink);
 }
 .dsc-tag--accent { border-color: var(--dsc-accent-line); color: #ff9aa0; }
 .dsc-tag--bad { border-color: rgba(255, 122, 122, 0.55); color: var(--dsc-bad); background: rgba(255, 122, 122, 0.08); }

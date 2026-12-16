@@ -31,7 +31,7 @@
 .alth-dice__title small { margin-left: var(--space-2); font-family: var(--font-body); font-size: var(--text-xs); font-weight: 400; color: var(--text-muted); }
 .alth-dice__close {
   width: 28px; height: 28px; display: grid; place-items: center; flex-shrink: 0; padding: 0;
-  background: none; border: 1px solid var(--border-base); border-radius: 50%;
+  background: none; border: 1px solid var(--border-base); border-radius: var(--radius-round);
   color: var(--text-secondary); font-size: 18px; line-height: 1; cursor: var(--cursor-hand);
 }
 .alth-dice__close:hover:not(:disabled) { color: var(--text-primary); border-color: var(--gilded-bright); }
@@ -53,7 +53,7 @@
 }
 .alth-dice__skin,
 .alth-dice__hint {
-  position: absolute; font-family: var(--font-label); font-size: 11px; letter-spacing: 0.08em;
+  position: absolute; font-family: var(--font-label); font-size: var(--text-xs); letter-spacing: 0.08em;
   text-transform: uppercase; color: var(--text-muted); pointer-events: none;
 }
 .alth-dice__skin { left: 14px; top: 12px; }
@@ -62,7 +62,7 @@
 .alth-dice__result {
   position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); max-width: calc(100% - 28px);
   display: flex; align-items: baseline; gap: var(--space-3);
-  padding: 4px 14px; background: rgba(6, 14, 32, 0.72); border: 1px solid var(--border-dim); border-radius: 999px;
+  padding: 4px 14px; background: rgba(6, 14, 32, 0.72); border: 1px solid var(--border-dim); border-radius: var(--radius-sm);
   pointer-events: none; white-space: nowrap;
 }
 .alth-dice__total { font-family: var(--font-rune); font-size: 30px; line-height: 1; font-weight: 700; color: var(--accent-bright); }
@@ -70,7 +70,7 @@
 
 .alth-dice__ctl { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4) var(--space-5); min-width: 0; min-height: 0; overflow-y: auto; }
 .alth-dice__group { display: flex; flex-direction: column; gap: var(--space-2); }
-.alth-dice__label { font-family: var(--font-label); font-size: 11px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--text-muted); }
+.alth-dice__label { font-family: var(--font-label); font-size: var(--text-xs); letter-spacing: 0.09em; text-transform: uppercase; color: var(--text-muted); }
 .alth-dice__note { font-size: var(--text-xs); color: var(--text-muted); }
 
 .alth-dice__tabs, .alth-dice__seg { display: flex; gap: 2px; padding: 3px; background: var(--bg-void); border: 1px solid var(--border-dim); border-radius: var(--radius-md); }
@@ -123,9 +123,9 @@
 .alth-dice__skin-die[data-die] > .alth-dice__skin-wait { opacity: 0; transform: scale(0.5); }
 .alth-dice__skin-name { flex: 1; min-width: 0; font-size: var(--text-sm); font-weight: 600; color: var(--text-primary); }
 .alth-dice__skin-row.is-on .alth-dice__skin-name { color: var(--accent-bright); }
-.alth-dice__skin-state { font-family: var(--font-label); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+.alth-dice__skin-state { font-family: var(--font-label); font-size: var(--text-xs); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
 .alth-dice__skin-row.is-on .alth-dice__skin-state { color: var(--accent-bright); font-weight: 700; }
-.alth-dice__tag { padding: 1px 8px; background: var(--accent-bright); color: var(--text-inverse); font-size: 10px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; border-radius: 6px; }
+.alth-dice__tag { padding: 1px 8px; background: var(--accent-bright); color: var(--text-inverse); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; border-radius: var(--radius-md); }
 
 /* Recentes: uma faixa de cartões embaixo. */
 .alth-dice__recent {
@@ -159,7 +159,7 @@
 .alth-dice--watch .alth-dice__title small { color: #8fb8ff; }
 .alth-dice__telao--watch { height: 320px; border-bottom: none; }
 .alth-dice__result { gap: var(--space-2); }
-.alth-dice__tag { padding: 1px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; background: var(--bg-overlay); color: var(--text-secondary); }
+.alth-dice__tag { padding: 1px 8px; border-radius: var(--radius-sm); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; background: var(--bg-overlay); color: var(--text-secondary); }
 .alth-dice__tag--ok { color: #54ff9f; }
 .alth-dice__tag--bad { color: var(--danger-bright); }
 @media (max-width: 640px) { .alth-dice__telao--watch { height: 260px; } }

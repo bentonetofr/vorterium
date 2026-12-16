@@ -16,7 +16,7 @@
 .select-trigger:focus-visible,
 .select-trigger--open {
   border-color: var(--gilded-bright);
-  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.18);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-bright) 18%, transparent);
 }
 
 .select-trigger__value {

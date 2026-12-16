@@ -24,7 +24,7 @@
   --glass-bg:      var(--bg-surface);
   --glass-blur:    none;
   /* realce chapado de "este é o item ativo" */
-  --tint-active:   rgba(245, 205, 126, 0.11);
+  --tint-active:   color-mix(in srgb, var(--accent-bright) 11%, transparent);
   --tint-hover:    rgba(196, 208, 240, 0.06);
 }
 
@@ -55,7 +55,7 @@ p { text-wrap: pretty; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
   background: var(--border-base);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   border: 2px solid transparent;
   background-clip: padding-box;
 }
@@ -79,7 +79,7 @@ p { text-wrap: pretty; }
 }
 .private-layout::before {
   background:
-    radial-gradient(1100px 640px at 94% -16%, rgba(245, 205, 126, 0.075), transparent 62%),
+    radial-gradient(1100px 640px at 94% -16%, color-mix(in srgb, var(--accent-bright) 8%, transparent), transparent 62%),
     radial-gradient(900px 620px at 2% 114%, rgba(84, 120, 220, 0.14), transparent 60%);
 }
 .private-layout::after {
@@ -346,7 +346,7 @@ p { text-wrap: pretty; }
   box-shadow: var(--shadow-float);
 }
 /* véu da janela modal: escuro e sólido, sem desfoque (proposta 4.4, "sem vidro") */
-.modal-overlay { background: rgba(4, 7, 16, 0.66); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.modal-overlay { background: rgba(4, 7, 16, 0.66); }
 [data-theme="light"] .modal-overlay { background: rgba(40, 30, 15, 0.35); }
 
 /* ── Estados vazios ──────────────────────────────────────── */
@@ -420,8 +420,6 @@ p { text-wrap: pretty; }
     height: 52px;
     color: var(--text-primary);
     background: var(--glass-bg);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
     border-color: var(--border-base);
     box-shadow: var(--shadow-float);
   }

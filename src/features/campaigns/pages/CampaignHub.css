@@ -9,29 +9,7 @@
    e de acento por dentro (os do tema escuro da paleta em uso).
    ═══════════════════════════════════════════════════════ */
 
-/* tokens "sobre a capa" (Noite e Ouro; o Cartógrafo troca embaixo) */
-.campaign-hero,
-.ccard__cover-link,
-.resume-card {
-  --on-art: #f3eee2;
-  --on-art-2: rgba(243, 238, 226, 0.84);
-  --on-art-3: rgba(243, 238, 226, 0.7);
-  --on-art-line: rgba(243, 238, 226, 0.3);
-  --art-veil: rgba(7, 12, 24, 0.78);
-  --art-ink: #0b1122;
-  --art-ink-2: #1a2848;
-  --art-ridge: #24365e;
-}
-:root[data-palette="cartografo"] :is(.campaign-hero, .ccard__cover-link, .resume-card) {
-  --on-art: #f1ece0;
-  --on-art-2: rgba(241, 236, 224, 0.84);
-  --on-art-3: rgba(241, 236, 224, 0.7);
-  --on-art-line: rgba(241, 236, 224, 0.3);
-  --art-veil: rgba(6, 18, 20, 0.8);
-  --art-ink: #0a1a1c;
-  --art-ink-2: #143236;
-  --art-ridge: #1f4a4c;
-}
+/* os tokens "sobre a capa" (--on-art*, --art-*) moram no refine.css (e no cartografo.css), para valerem em todo texto sobre arte */
 /* capa sem imagem: uma serra noturna em camadas (o mesmo desenho das telas de exemplo), com as cores da paleta */
 .campaign-hero__art--empty,
 .ccard__cover--empty,
@@ -40,7 +18,7 @@
   background-color: var(--art-ink, #0b1122);
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 300' preserveAspectRatio='none'%3E%3Cpath d='M0 210 140 110 250 180 390 70 520 170 640 100 800 190V300H0Z' fill='%23ffffff' fill-opacity='.07'/%3E%3Cpath d='M0 250 120 180 230 240 360 150 470 230 600 160 800 250V300H0Z' fill='%23ffffff' fill-opacity='.06'/%3E%3C/svg%3E"),
-    radial-gradient(120px 120px at 80% 26%, rgba(232, 176, 74, 0.55), rgba(232, 176, 74, 0) 70%),
+    radial-gradient(120px 120px at 80% 26%, color-mix(in srgb, var(--accent) 55%, transparent), color-mix(in srgb, var(--accent) 0%, transparent) 70%),
     linear-gradient(180deg, var(--art-ink-2, #1a2848) 0%, var(--art-ink, #0b1122) 100%);
   background-size: 100% 70%, 100% 100%, 100% 100%;
   background-position: bottom, center, center;
@@ -100,20 +78,20 @@
   --bg-elevated: rgba(7, 12, 24, 0.66);
   --bg-surface: rgba(7, 12, 24, 0.6);
   --tint-hover: rgba(243, 238, 226, 0.08);
-  --accent: #e8b04a;
-  --accent-bright: #f5cd7e;
+  --accent: var(--accent);
+  --accent-bright: var(--accent-bright);
   --accent-hover: #f8d896;
-  --text-inverse: #231503;
+  --text-inverse: var(--text-inverse);
   --success: #84c98f;
   --danger: #f4867e;
-  --warning: #f0a35a;
+  --warning: var(--warning);
   color: var(--on-art);
 }
 :root[data-palette="cartografo"] .campaign-hero__body {
   --accent: #d8aa52;
   --accent-bright: #ecc67c;
   --accent-hover: #f2d396;
-  --text-inverse: #1d1303;
+  --text-inverse: var(--text-inverse);
   --success: #8fcf86;
   --danger: #f48a84;
   --warning: #efb05a;
@@ -387,11 +365,11 @@
 .resume-card .resume-card__where strong,
 .resume-card .resume-card__next strong { color: var(--on-art); }
 .resume-card .resume-card__next--today,
-.resume-card .resume-card__next--today strong { color: #f5cd7e; }
+.resume-card .resume-card__next--today strong { color: var(--accent-bright); }
 .resume-card__actions { flex-direction: row; }
-.resume-card .resume-card__actions .btn-primary { --btn-bg: #e8b04a; --btn-fg: #231503; --btn-bd: #e8b04a; }
+.resume-card .resume-card__actions .btn-primary { --btn-bg: var(--accent); --btn-fg: var(--text-inverse); --btn-bd: var(--accent); }
 .resume-card .resume-card__actions .btn-ghost { --btn-bg: rgba(7, 12, 24, 0.55); --btn-fg: var(--on-art); --btn-bd: var(--on-art-line); }
-:root[data-palette="cartografo"] .resume-card .resume-card__actions .btn-primary { --btn-bg: #d8aa52; --btn-fg: #1d1303; --btn-bd: #d8aa52; }
+:root[data-palette="cartografo"] .resume-card .resume-card__actions .btn-primary { --btn-bg: #d8aa52; --btn-fg: var(--text-inverse); --btn-bd: #d8aa52; }
 
 /* ── Cabeçalho de Campanhas até 900 px: empilha num lugar só, sem vazar (5.1) ── */
 @media (max-width: 900px) {

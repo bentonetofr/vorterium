@@ -237,17 +237,17 @@ export function monthGrid(cfg: CalendarConfig, year: number, month: number): Mon
 
 export interface EventCategory { id: string; label: string; color: string }
 
-/** Cores em "r, g, b", pra usar em rgba(). */
+/** Cor = var(--cat-*) (triplo "r, g, b" do tema), pra usar em rgb()/rgba() no CSS. */
 export const EVENT_CATEGORIES: EventCategory[] = [
-  { id: 'historia',  label: 'História',   color: '255, 193, 116' },
-  { id: 'guerra',    label: 'Guerra',     color: '248, 113, 113' },
-  { id: 'politica',  label: 'Política',   color: '192, 132, 252' },
-  { id: 'magia',     label: 'Magia',      color: '96, 165, 250' },
-  { id: 'natureza',  label: 'Natureza',   color: '74, 222, 128' },
-  { id: 'nascimento', label: 'Nascimento', color: '244, 114, 182' },
-  { id: 'morte',     label: 'Morte',      color: '148, 163, 184' },
-  { id: 'festival',  label: 'Festival',   color: '251, 191, 36' },
-  { id: 'sessao',    label: 'Na mesa',    color: '45, 212, 191' },
+  { id: 'historia',  label: 'História',   color: 'var(--cat-personagem)' },
+  { id: 'guerra',    label: 'Guerra',     color: 'var(--cat-evento)' },
+  { id: 'politica',  label: 'Política',   color: 'var(--cat-organizacao)' },
+  { id: 'magia',     label: 'Magia',      color: 'var(--cat-local)' },
+  { id: 'natureza',  label: 'Natureza',   color: 'var(--cat-sessao)' },
+  { id: 'nascimento', label: 'Nascimento', color: 'var(--cat-divindade)' },
+  { id: 'morte',     label: 'Morte',      color: 'var(--cat-conceito)' },
+  { id: 'festival',  label: 'Festival',   color: 'var(--cat-criatura)' },
+  { id: 'sessao',    label: 'Na mesa',    color: 'var(--cat-povo)' },
 ]
 
 export function categoryInfo(id: string): EventCategory {

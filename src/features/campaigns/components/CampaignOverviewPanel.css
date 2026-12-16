@@ -109,7 +109,7 @@
 .ov-stat__details > span { display: inline-flex; align-items: center; gap: 6px; }
 .ov-stat__detail--name { color: var(--text-primary); font-weight: 600; }
 .ov-stat__detail--live { color: var(--success); font-weight: 600; }
-.ov-stat__detail--live::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.ov-stat__detail--live::before { content: ''; width: 8px; height: 8px; border-radius: var(--radius-round); background: currentColor; }
 .ov-stat__detail--online { color: var(--success); font-weight: 600; }
 .ov-stat__detail--warn { color: var(--warning); }
 .ov-stat__countdown { color: var(--text-primary); }

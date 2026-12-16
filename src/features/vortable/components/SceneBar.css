@@ -33,7 +33,7 @@
   text-transform: uppercase;
   color: var(--text-muted);
 }
-.scene-bar__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
+.scene-bar__dot { width: 8px; height: 8px; border-radius: var(--radius-round); background: var(--text-muted); }
 .scene-bar__dot--live { background: var(--danger-bright); box-shadow: 0 0 8px var(--danger-bright); }
 
 .scene-btn {
@@ -59,7 +59,7 @@
 .scene-overlay {
   position: absolute;
   inset: 0;
-  z-index: 10;
+  z-index: var(--z-sticky);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -97,7 +97,7 @@
 }
 .vortable-master__top--float > * { pointer-events: auto; }
 .vortable-page .vortable-master__top.vortable-master__top--float { margin: 0; left: 24px; right: 24px; }
-.vortable-master__top--float .scene-bar { background: color-mix(in srgb, var(--bg-surface) 82%, transparent); backdrop-filter: blur(10px); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
+.vortable-master__top--float .scene-bar { background: color-mix(in srgb, var(--bg-surface) 82%, transparent); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
 
 /* celular e tablet em pé: a faixa de cima ocupa pouco (modo e cena numa linha, o editor numa linha só dele) */
 @media (max-width: 900px) {

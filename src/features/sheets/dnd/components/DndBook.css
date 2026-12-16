@@ -30,21 +30,21 @@
 }
 
 /* ── Cabeçalho ── */
-.dsh-sheet .dsh-hero { gap: 0; padding: 0; overflow: hidden; background: var(--dsb-paper); border-radius: 12px; }
+.dsh-sheet .dsh-hero { gap: 0; padding: 0; overflow: hidden; background: var(--dsb-paper); border-radius: var(--radius-lg); }
 .dsh-sheet .dsh-hero__id { padding: 18px 22px 16px; background: var(--dsb-band); border-bottom: 1px solid var(--dsb-line); }
 .dsh-sheet .dsh-hero__name {
   font-size: 34px; font-weight: 700; letter-spacing: 0.04em; color: var(--dsb-ink);
   border-bottom: 2px solid var(--dsb-line);
 }
 .dsh-sheet .dsh-hero__name:focus { border-bottom-color: var(--dsh-accent); }
-.dsh-sheet .dsh-hero__line { font-family: var(--dsb-title); font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dsb-soft); }
+.dsh-sheet .dsh-hero__line { font-family: var(--dsb-title); font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dsb-soft); }
 .dsh-sheet .dsh-hero__stats { padding: 18px 22px 8px; gap: 10px; }
 .dsh-sheet .dsh-hero > .dsh-hp { margin: 8px 22px 20px; }
 
 /* retrato quadrado de cantos arredondados */
 .dsh-sheet .dsh-portrait { width: 96px; }
 .dsh-sheet .dsh-portrait__img {
-  width: 96px; height: 96px; border-radius: 14px; border: 2px solid var(--dsb-ink);
+  width: 96px; height: 96px; border-radius: var(--radius-xl); border: 2px solid var(--dsb-ink);
   background: var(--dsb-paper2); box-shadow: 0 0 0 3px var(--dsb-band), 0 0 0 4px var(--dsb-line);
 }
 .dsh-sheet .dsh-portrait__img:hover:not(:disabled) { border-color: var(--dsh-accent); box-shadow: 0 0 0 3px var(--dsb-band), 0 0 0 4px var(--dsh-accent); }
@@ -53,7 +53,7 @@
 
 /* ── Botões em caixa ── */
 .dsh-sheet .dsh-chip, .dsh-sheet .dsh-mini {
-  border: 1.5px solid var(--dsb-line); border-radius: 8px; color: var(--dsb-ink); background: var(--dsb-paper2);
+  border: 1.5px solid var(--dsb-line); border-radius: var(--radius-lg); color: var(--dsb-ink); background: var(--dsb-paper2);
   font-family: var(--dsb-title); font-weight: 600; letter-spacing: 0.04em;
 }
 .dsh-sheet .dsh-chip:hover:not(:disabled), .dsh-sheet .dsh-mini:hover:not(:disabled) { background: var(--dsb-hover); border-color: var(--dsh-accent); color: var(--dsb-ink); }
@@ -62,7 +62,7 @@
 
 /* ── Números da mesa (CA, iniciativa, deslocamento...): caixa arredondada com o número em cima e o rótulo embaixo, como na folha ── */
 .dsh-sheet .dsh-stat {
-  min-height: 98px; padding: 10px 6px 8px; gap: 6px; background: var(--dsb-paper2); border: 2px solid var(--dsb-ink); border-radius: 16px;
+  min-height: 98px; padding: 10px 6px 8px; gap: 6px; background: var(--dsb-paper2); border: 2px solid var(--dsb-ink); border-radius: var(--radius-xl);
   box-shadow: 0 0 0 3px var(--dsb-paper), 0 0 0 4px var(--dsb-line);
   transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s, background 0.2s;
 }
@@ -70,7 +70,7 @@
 .dsh-sheet .dsh-stat > .dsh-stat__check { order: 2; }
 .dsh-sheet .dsh-stat > .dsh-stat__label { order: 3; margin-top: auto; padding-top: 5px; border-top: 1px solid var(--dsb-line); align-self: stretch; }
 .dsh-sheet .dsh-stat:hover { transform: translateY(-2px); border-color: var(--dsh-accent); }
-.dsh-sheet .dsh-stat__label { font-size: 9px; font-weight: 700; letter-spacing: 0.1em; color: var(--dsb-soft); }
+.dsh-sheet .dsh-stat__label { font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.1em; color: var(--dsb-soft); }
 .dsh-sheet .dsh-stat--click:hover:not(:disabled) { background: var(--dsb-hover); }
 .dsh-sheet .dsh-stat--click.is-on { border-color: var(--dsh-accent); background: var(--dsh-accent-soft); }
 /* a CA (primeiro número) é um escudo, como na folha */
@@ -83,26 +83,26 @@
 .dsh-sheet .dsh-hero__stats > .dsh-stat:first-child:hover { border-color: transparent; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.45)); }
 
 /* ── Vida ── */
-.dsh-sheet .dsh-hp { padding: 12px 16px 6px; background: var(--dsb-field); border: 1px solid var(--dsb-line); border-radius: 12px; }
+.dsh-sheet .dsh-hp { padding: 12px 16px 6px; background: var(--dsb-field); border: 1px solid var(--dsb-line); border-radius: var(--radius-lg); }
 .dsh-sheet .dsh-hp--down { border-color: rgba(255, 122, 122, 0.6); box-shadow: none; }
 .dsh-sheet .dsh-hp__title { font-weight: 700; letter-spacing: 0.14em; color: var(--dsb-ink); }
-.dsh-sheet .dsh-hp__track { height: 14px; background: var(--dsb-band); border: 1px solid var(--dsb-line); border-radius: 999px; }
+.dsh-sheet .dsh-hp__track { height: 14px; background: var(--dsb-band); border: 1px solid var(--dsb-line); border-radius: var(--radius-sm); }
 .dsh-sheet .dsh-hp__fill { background: #b34a4a; box-shadow: none; }
 .dsh-sheet .dsh-hp__temp { background: #5d8db0; box-shadow: none; }
 
 /* ── Cartões: caixa de linha dupla com o título em letras de livro e um traço duplo embaixo ── */
-.dsh-sheet .dsh-card { gap: 12px; padding: 16px 18px 18px; background: var(--dsb-paper); border-radius: 12px; }
+.dsh-sheet .dsh-card { gap: 12px; padding: 16px 18px 18px; background: var(--dsb-paper); border-radius: var(--radius-lg); }
 .dsh-sheet .dsh-card:hover { border-color: var(--dsb-line); }
 .dsh-sheet .dsh-card__header { padding-bottom: 8px; border-bottom: 3px double var(--dsb-line); }
 .dsh-sheet .dsh-card__title { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dsb-ink); }
 
 /* ── Campos: rótulo pequeno em letras de livro e caixa escura embutida ── */
-.dsh-sheet .dsh-label { font-size: 9px; font-weight: 700; letter-spacing: 0.12em; color: var(--dsb-soft); }
-.dsh-sheet .dsh-input, .dsh-sheet .select-trigger { background: var(--dsb-field); border: 1px solid var(--dsb-line); border-radius: 8px; }
+.dsh-sheet .dsh-label { font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.12em; color: var(--dsb-soft); }
+.dsh-sheet .dsh-input, .dsh-sheet .select-trigger { background: var(--dsb-field); border: 1px solid var(--dsb-line); border-radius: var(--radius-lg); }
 
 /* ── Atributos: moldura grande, rótulo em cima, modificador enorme e o valor num círculo, como na coluna da folha ── */
 .dsh-sheet .dsh-ability {
-  gap: 10px; padding: 10px 12px 12px; background: var(--dsb-paper2); border: 2px solid var(--dsb-ink); border-radius: 18px;
+  gap: 10px; padding: 10px 12px 12px; background: var(--dsb-paper2); border: 2px solid var(--dsb-ink); border-radius: var(--radius-xl);
   box-shadow: 0 0 0 3px var(--dsb-paper), 0 0 0 4px var(--dsb-line);
   transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s;
 }
@@ -114,15 +114,15 @@
 .dsh-sheet .dsh-ability__short { color: var(--dsb-soft); }
 .dsh-sheet .dsh-ability__mod small { color: var(--dsb-soft); }
 .dsh-sheet .dsh-ability__scorebox {
-  width: 74px; height: 74px; min-width: 0; padding: 0; justify-content: center; border: 2px solid var(--dsb-ink); border-radius: 50%; background: var(--dsb-field);
+  width: 74px; height: 74px; min-width: 0; padding: 0; justify-content: center; border: 2px solid var(--dsb-ink); border-radius: var(--radius-round); background: var(--dsb-field);
 }
 .dsh-sheet .dsh-ability__scorebox:focus-within { border-color: var(--dsh-accent); box-shadow: none; }
-.dsh-sheet .dsh-ability__save { background: var(--dsb-field); border: 1px solid var(--dsb-line); border-radius: 10px; }
+.dsh-sheet .dsh-ability__save { background: var(--dsb-field); border: 1px solid var(--dsb-line); border-radius: var(--radius-lg); }
 .dsh-sheet .dsh-ability__save.is-on { background: var(--dsh-accent-soft); border-color: var(--dsh-accent-line); }
 
 /* ── CD e ataque de magia ── */
 .dsh-sheet .dsh-spellstat {
-  background: var(--dsb-paper2); border: 2px solid var(--dsb-ink); border-radius: 16px; box-shadow: 0 0 0 3px var(--dsb-paper), 0 0 0 4px var(--dsb-line);
+  background: var(--dsb-paper2); border: 2px solid var(--dsb-ink); border-radius: var(--radius-xl); box-shadow: 0 0 0 3px var(--dsb-paper), 0 0 0 4px var(--dsb-line);
 }
 .dsh-sheet .dsh-spellstat__label { color: var(--dsb-soft); font-weight: 700; }
 
@@ -132,13 +132,13 @@
   background-image: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20100%20112%27%20preserveAspectRatio=%27none%27%3E%3Cpath%20d=%27M7%202H93Q98%202%2098%207V68Q98%2075%2092%2079L55%20107Q50%20111%2045%20107L8%2079Q2%2075%202%2068V7Q2%202%207%202Z%27%20fill=%27%2326232a%27%20stroke=%27%23efe6d2%27%20stroke-width=%272.6%27%20stroke-linejoin=%27round%27%20vector-effect=%27non-scaling-stroke%27/%3E%3C/svg%3E");
 }
 .dsh-sheet .dsh-defense__ac .dsh-defense__label { color: var(--dsb-soft); font-weight: 700; letter-spacing: 0.1em; }
-.dsh-sheet .dsh-defense__tile, .dsh-sheet .dsh-death__box, .dsh-sheet .dsh-hitdice__row, .dsh-sheet .dsh-hpadjust__btn { background: var(--dsb-field); border: 1px solid var(--dsb-line); border-radius: 10px; }
+.dsh-sheet .dsh-defense__tile, .dsh-sheet .dsh-death__box, .dsh-sheet .dsh-hitdice__row, .dsh-sheet .dsh-hpadjust__btn { background: var(--dsb-field); border: 1px solid var(--dsb-line); border-radius: var(--radius-lg); }
 .dsh-sheet .dsh-death__box--good { border-left: 2px solid var(--dsh-good); }
 .dsh-sheet .dsh-death__box--bad { border-left: 2px solid var(--dsh-bad); }
 
 /* ── Linhas das listas (classes, ataques, itens, magias, características) ── */
 .dsh-sheet .dsh-class, .dsh-sheet .dsh-attack, .dsh-sheet .dsh-item, .dsh-sheet .dsh-resource, .dsh-sheet .dsh-spell, .dsh-sheet .dsh-feature {
-  background: var(--dsb-paper2); border-color: var(--dsb-line); border-radius: 10px;
+  background: var(--dsb-paper2); border-color: var(--dsb-line); border-radius: var(--radius-lg);
 }
 .dsh-sheet .dsh-class:hover, .dsh-sheet .dsh-attack:hover, .dsh-sheet .dsh-item:hover, .dsh-sheet .dsh-resource:hover, .dsh-sheet .dsh-spell:hover, .dsh-sheet .dsh-feature:hover { border-color: var(--dsh-accent-line); }
 .dsh-sheet .dsh-class, .dsh-sheet .dsh-attack, .dsh-sheet .dsh-feature { border-left: 3px solid var(--dsh-accent); }
@@ -159,7 +159,7 @@
 
 /* ── Pequenos acertos ── */
 .dsh-sheet .dsh-stat__check { white-space: normal; text-align: center; justify-content: center; padding: 0 6px; line-height: 1.2; }
-.dsh-sheet .dsh-ability__head .dsh-rollbtn { border-radius: 8px; }
+.dsh-sheet .dsh-ability__head .dsh-rollbtn { border-radius: var(--radius-lg); }
 
 
 @container dsh (max-width: 440px) {

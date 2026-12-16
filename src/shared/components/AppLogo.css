@@ -14,7 +14,7 @@
   transform: scale(1.15);
   transform-origin: center;
   /* Glow sutil no modo escuro para integração com fundo navy */
-  filter: drop-shadow(0 0 6px rgba(212, 175, 55, 0.15));
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent-bright) 15%, transparent));
   transition: filter var(--transition-base), transform var(--transition-fast);
 }
 
@@ -36,7 +36,7 @@ button .app-logo__img {
 a:hover .app-logo__img,
 button:hover .app-logo__img {
   transform: scale(1.22);
-  filter: drop-shadow(0 0 12px rgba(212, 175, 55, 0.35));
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--accent-bright) 35%, transparent));
 }
 
 /* Texto ao lado */

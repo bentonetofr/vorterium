@@ -11,15 +11,15 @@
     radial-gradient(ellipse at 50% -10%, var(--patch-soft), transparent 62%),
     var(--bg-surface);
   border: 1px solid color-mix(in srgb, var(--patch-accent) 45%, var(--border-base));
-  border-radius: 24px;
-  box-shadow: 0 0 0 4px var(--bg-base, #0b0f1a), 0 0 0 5px color-mix(in srgb, var(--patch-gold) 35%, transparent), 0 28px 80px rgba(0, 0, 0, 0.6);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 0 0 4px var(--bg-base), 0 0 0 5px color-mix(in srgb, var(--patch-gold) 35%, transparent), 0 28px 80px rgba(0, 0, 0, 0.6);
   animation: patch-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 @keyframes patch-pop { from { opacity: 0; transform: translateY(14px) scale(0.94); } to { opacity: 1; transform: none; } }
 
 .patch__close {
   position: absolute; top: 10px; right: 12px; z-index: 2; width: 32px; height: 32px; display: grid; place-items: center;
-  font-size: 22px; line-height: 1; color: var(--text-muted); background: transparent; border: 1px solid transparent; border-radius: 50%;
+  font-size: 22px; line-height: 1; color: var(--text-muted); background: transparent; border: 1px solid transparent; border-radius: var(--radius-round);
   cursor: var(--cursor-hand); transition: color var(--transition-fast), border-color var(--transition-fast);
 }
 .patch__close:hover { color: var(--text-primary); border-color: var(--border-base); }
@@ -27,10 +27,10 @@
 .patch__head { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-5) 0; }
 .patch__badge {
   padding: 4px 14px; font-family: var(--font-label); font-size: 12px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase;
-  color: #2a1606; background: linear-gradient(180deg, #ffd98a, var(--patch-gold)); border-radius: 999px;
+  color: #2a1606; background: linear-gradient(180deg, var(--accent-bright), var(--patch-gold)); border-radius: var(--radius-sm);
   box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35), 0 0 16px rgba(240, 192, 96, 0.35);
 }
-.patch__date { font-family: var(--font-label); font-size: 11px; letter-spacing: 0.1em; color: var(--text-muted); }
+.patch__date { font-family: var(--font-label); font-size: var(--text-xs); letter-spacing: 0.1em; color: var(--text-muted); }
 
 .patch__body {
   flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: var(--space-2);
@@ -49,7 +49,7 @@
 .patch__lines { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); width: 100%; text-align: left; }
 .patch__lines li {
   position: relative; padding: var(--space-2) var(--space-3) var(--space-2) 34px; font-size: var(--text-sm); line-height: 1.5; color: var(--text-secondary);
-  background: color-mix(in srgb, var(--bg-elevated, #151a2a) 70%, transparent); border: 1px solid var(--border-dim); border-radius: 14px;
+  background: color-mix(in srgb, var(--bg-elevated) 70%, transparent); border: 1px solid var(--border-dim); border-radius: var(--radius-xl);
 }
 .patch__lines li::before {
   content: '✦'; position: absolute; left: 12px; top: var(--space-2); font-size: 14px; color: var(--patch-gold);
@@ -74,7 +74,7 @@
 
 .patch__mascot--celebrate .patch__knight { animation: patch-jump 0.9s ease-in-out infinite; }
 @keyframes patch-jump { 0%, 100% { transform: translateX(-50%) translateY(0) rotate(-4deg) scaleY(1); } 45% { transform: translateX(-50%) translateY(-26px) rotate(6deg) scaleY(1.04); } 55% { transform: translateX(-50%) translateY(-26px) rotate(6deg); } 85% { transform: translateX(-50%) translateY(0) scaleY(0.92); } }
-.patch__confetti { position: absolute; top: -6px; width: 8px; height: 12px; border-radius: 2px; opacity: 0; animation: patch-confetti 1.8s ease-in infinite; }
+.patch__confetti { position: absolute; top: -6px; width: 8px; height: 12px; border-radius: var(--radius-sm); opacity: 0; animation: patch-confetti 1.8s ease-in infinite; }
 .patch__confetti--a { left: 10%; background: #ff6b8b; animation-delay: 0s; }
 .patch__confetti--b { left: 34%; background: #ffd25e; animation-delay: 0.4s; }
 .patch__confetti--c { left: 62%; background: #6ee0a8; animation-delay: 0.8s; }
@@ -100,23 +100,23 @@
 @keyframes patch-peek { 0%, 100% { transform: translateX(-50%) translateY(46%); } 30%, 70% { transform: translateX(-50%) translateY(0) rotate(-4deg); } }
 
 /* ── Rodapé ── */
-.patch__foot { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3) var(--space-5) var(--space-4); border-top: 1px solid var(--border-dim); background: color-mix(in srgb, var(--bg-elevated, #151a2a) 55%, transparent); }
+.patch__foot { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3) var(--space-5) var(--space-4); border-top: 1px solid var(--border-dim); background: color-mix(in srgb, var(--bg-elevated) 55%, transparent); }
 .patch__dots { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; }
 .patch__dot {
-  width: 9px; height: 9px; padding: 0; background: var(--border-base); border: 0; border-radius: 50%; cursor: var(--cursor-hand);
+  width: 9px; height: 9px; padding: 0; background: var(--border-base); border: 0; border-radius: var(--radius-round); cursor: var(--cursor-hand);
   transition: transform var(--transition-fast), background var(--transition-fast), width var(--transition-fast);
 }
 .patch__dot.is-past { background: color-mix(in srgb, var(--patch-accent) 55%, var(--border-base)); }
-.patch__dot.is-on { width: 24px; border-radius: 999px; background: var(--patch-accent); }
+.patch__dot.is-on { width: 24px; border-radius: var(--radius-sm); background: var(--patch-accent); }
 .patch__dot:hover { transform: scale(1.25); }
 .patch__actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.patch__count { font-family: var(--font-label); font-size: 11px; letter-spacing: 0.12em; color: var(--text-muted); }
+.patch__count { font-family: var(--font-label); font-size: var(--text-xs); letter-spacing: 0.12em; color: var(--text-muted); }
 .patch__btn { min-width: 96px; }
 .patch__btn--go { animation: patch-glow 1.8s ease-in-out infinite; }
 @keyframes patch-glow { 50% { box-shadow: 0 0 20px var(--patch-soft), 0 0 0 3px var(--patch-soft); } }
 
 @media (max-width: 520px) {
-  .patch { border-radius: 20px; max-height: 94vh; }
+  .patch { border-radius: var(--radius-xl); max-height: 94vh; }
   .patch__head { padding: var(--space-3) var(--space-4) 0; }
   .patch__body { padding: var(--space-3) var(--space-4) var(--space-2); }
   .patch__foot { padding: var(--space-3) var(--space-4); }

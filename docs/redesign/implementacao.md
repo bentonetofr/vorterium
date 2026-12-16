@@ -206,3 +206,121 @@ ficou na sub-aba. O chat continua na janela do botão de chat (não há painel d
 ## Onde parei (16/12, fim do bloco 2)
 Etapas 3 e 4 **fechadas** com as pendências listadas. Próximo: etapa 6 (cores cravadas fora das fichas), depois 5 (fichas) e 7 (limpeza).
 Para ver a casca e as telas novas com dados, use `testes/app.html` (não a `casca.html`, que é estática).
+
+---
+
+# Bloco 3 — etapas 6, 5 e 7 (com a seção 13 por cima)
+
+Contagens (script `scratchpad/redesign/b3/contar.py`, `src/**/*.css` sem `vendor/`, comentários fora; hex fora do `index.css` e dos
+arquivos de arte livro/dice3d/collection/torre). No início do bloco 3 (main): **hex 1.342 · font-size < 12 px 419 · backdrop-filter 39 ·
+transition: all 43 · z-index literal 190 (55 valores) · outline: none/0 78 · raios literais 26 valores distintos · !important 93.**
+(O analista contou 1.395 hex, 409 abaixo de 12, 69 backdrop, 51 transition: all, 177 z-index, 62 raios, com outro recorte.)
+
+## Etapa 6 — Cores cravadas fora das fichas (fechada em 16/12)
+
+| Arquivo | Mudança | Por quê |
+|---|---|---|
+| `src/features/wiki/wikiPure.ts` | `color` de cada tipo vira `var(--cat-<tipo>)` (antes a paleta Tailwind 400 em "r, g, b"). Todos os usos já passavam a cor por `--kind` no `style` e o CSS faz `rgb(var(--kind))`/`rgba(var(--kind), a)`, então segue funcionando e agora muda com o tema e com o alto contraste | 2.5 |
+| `src/features/chronicle/chroniclePure.ts` | mesmas cores para as categorias de evento do Cronos/Calendário (`historia`→personagem, `guerra`→evento, `politica`→organização, `magia`→local, `natureza`→sessão, `nascimento`→divindade, `morte`→conceito, `festival`→criatura, `sessao`→povo) | eram a mesma paleta Tailwind, cravada |
+| `src/features/scenes/components/CastSection.tsx` | o `fill` do círculo e da inicial e o `stroke` das linhas de tensão foram para `style` (atributo de SVG não lê `var()`); cores das ligações por token (`--accent-bright`, `--success`, `--danger`, `--text-muted`); inicial em `--bg-base` (escura no escuro, clara no claro); nome 11 → 12 | só apresentação |
+| `src/features/genealogy/components/Genealogy.css` | linhas em `--accent-dim` (5.5); linha divina `rgb(var(--cat-divindade))`; grade de pontos e aviso por token; contadores e "small" 11 px → `--text-xs`; título de grupo em caixa normal; raios por token | 5.5, piso de 12 |
+| `src/index.css` (tokens) | **novos, globais:** `--on-art`, `--on-art-2/3`, `--on-art-line`, `--art-veil`, `--art-ink`, `--art-ink-2`, `--art-ridge` (texto sobre arte, princípio 8: véu escuro e letra clara nos dois temas; o Cartógrafo troca em `cartografo.css`) e o conjunto comum de rolagem `--roll-bg/-ink/-crit/-fail/-hope/-fear` (6, regra 5). Moram no `index.css`, não no `refine.css`, porque 18 prévias de `testes/` não carregam o `refine.css` | o `CampaignHub.css` tinha esses tokens só para a capa; agora valem para todo texto sobre arte |
+| `CampaignHub.css` | o bloco local de tokens "sobre a capa" saiu (usa os globais) | uma definição só |
+| `SystemPickerModal.css` | **sem azul:** seleção, marca de escolhido, hover e "Escolher" usam o acento do site (`--accent-bright`), não a cor do sistema (`--accent-c`, que era azul na Altherium); nome e descrição sobre a capa com `--on-art*` e véu `--art-veil` (o "D&D 5e" sumia na arte); selos sem pílula e sem vidro, 12 px; detalhe do sistema por `--art-*`/`--on-art*`, sem `backdrop-filter`; botões 40 px, raio `md` | 6, princípio 8 |
+| `SessionLiveBadge.css` | verde cravado `#8be0a4` → `--success` (texto, borda e fundo por `color-mix`); "Abrir sessão" no molde do primário; raios por token; `small` 10 px → 12 | "Ao vivo" ilegível no claro |
+| `CampaignPages.css` | `.campaign-status--active/--paused` → `--success`/`--warning` | "ATIVA" ilegível no claro |
+| `Scenes.css`, `NewCampaign.css`, `PublicPages.css` (selo "Ao vivo" da vitrine), `WorldsPanel.css` | verdes/vermelhos/laranjas cravados → `--success`/`--danger`/`--warning` (Scenes: "PRONTA", efeitos, avisos) | idem |
+| `Wiki.css` | cartão com capa: título, tipo e resumo por `--on-art*`, véu do pé por `--art-ink`/`--art-veil`; selos "Escondida" sem vidro; barra de salvar sólida (`--bg-base`, sem `backdrop-filter`); verde do aviso e do interruptor → `--success` | princípio 8, sem vidro |
+
+Ferramenta nova: `scratchpad/redesign/b3/mapear.py` troca cores "semânticas" cravadas (verdes, vermelhos, laranjas, azuis, dourados
+antigos, cinzas slate, tinta sobre dourado, e os `rgba()` deles) por token / `color-mix(in srgb, var(--token) N%, transparent)`,
+e tira o *fallback* cravado de token global (`var(--accent, #ffc174)` → `var(--accent)`). Usada nas etapas 6 e 7.
+
+### Verificado
+- `depois/wiki_claro_1440.png` (e 390, 844, 820): as cores das categorias são as `--cat-*` do claro (terrosas e escuras), legíveis nos
+  chips e nos cartões; títulos sobre a capa em letra clara (antes, na primeira tentativa com os tokens no `refine.css`, a prévia não os
+  via e os títulos ficavam escuros: por isso os tokens foram para o `index.css`).
+- `depois/sistemas_claro_1440.png`: sem azul (seleção dourada), "D&D 5e" legível sobre a arte.
+- `cenas`, `cenas-aberta`, `wiki-genealogia`, `wiki-cronos` capturados (escuro e claro).
+
+## Etapa 5 — Fichas e rolagem (em andamento)
+
+| Arquivo | Mudança | Por quê |
+|---|---|---|
+| `DaggerheartSheet.css` | **tokens locais `--dh-*` derivados dos globais** (bloco da proposta 6, com `--dh-band`/`--dh-on-band`, `--dh-line-2`, `--dh-label`, `--dh-gold`, `--dh-on-gold`, `--dh-link`); Medo = `rgb(var(--cat-organizacao))` (o violeta da Wiki, AA nos dois temas: preserva a identidade Esperança dourada / Medo violeta). Um bloco de claro só com tokens: a faixa do topo continua escura como no livro. **0 hex** fora de `url()` (eram 138): mapa cor → token em `scratchpad/redesign/b3/dh.py`. Escudos (Evasão, Armadura, Nível) e setas dos limiares: eram SVG com cor cravada; agora a forma é máscara, o contorno é o fundo e o miolo o `::before`, por token. Nome da classe ("FEITICEIRO") com cor explícita da faixa (o `h2` global o apagava no claro). Atributos em caixa normal, numa linha ("Conhecimento" sem corte); barra de PV/Fadiga/… do alto em grade que quebra (a 130% a 390 cortava "ESPERANÇA"). Segmentado do mestre no molde `.seg`. 47 tamanhos < 12 → `--text-xs` | 6, 7, dono: "ficha DH em janela escura no claro" |
+| `DhDiceCard.css`, `DhWatch.css`, `DhCheck.css` | tokens locais `--dhd-*`/`--dhw-*`/`--dhq-*` passam a apontar para os globais e para o conjunto comum `--roll-*`; o telão (palco 3D) fica escuro nos dois temas (`--art-ink`), com Esperança/Medo clareados por dentro no claro; abas e segmentados no molde (caixa normal, ligado = elevado + traço); botões "Rolar" = primário do site; × 32–36 px raio `md`; crítico com borda mais grossa (a palavra já vem no texto); sem brilho colorido | 6 regra 5; 13.3 (só CSS de cor, fonte, borda, raio, espaçamento e sombra; nenhum `.ts/.tsx`) |
+| `src/shared/components/floating/Floating.css` | janela flutuante e doca de janelas por token (a barra de título era azul-noite cravada e apagava o nome no claro); doca sólida, sem `backdrop-filter`; botões 32 px; 0 hex | a "ficha DH em janela" é esta janela |
+| `SheetPanel.css` (Genérica) | **12 dos 13 `!important` saíram** (vencem pela força do seletor `.input.sheet-*`); o que ficou é o `width: 0` da barra de PV de quem caiu, que precisa vencer o `style` do TSX (comentado). Verdes/vermelhos → tokens; dica "Clique num jogador…" em caixa normal 14 px (pendente do bloco 2); `transition: all` → propriedades; 0 hex | 7 |
+| `src/index.css` | **"ilha de arte"**: no claro, `.dcp` (painel de rolagem do D&D) e `.dcnotice` (aviso de teste do D&D), que são palco escuro, trocam por dentro os tokens do tema pelos `--on-art*`/`--art-*` (+ `--on-art-accent`, novo, dourado claro sobre arte; o Cartógrafo tem o seu). Antes, no claro, o painel escuro ganhava botões brancos e rótulos marrons quase invisíveis | princípio 8; D&D preservada (13.4) |
+| `DndRolls.css`, `DndDiceWindow.css`, `DndWatchMini.css`, `AltheriumDiceCard.css` | só o piso de 12 px (22 tamanhos) | 7 (D&D: só o mínimo) |
+
+Verificado até aqui: `dh-ficha-janela` (A escuro/claro 1440 e 390, C escuro/claro, 130%), `dh-mestre` (A escuro/claro), `janela-dados_claro_1440`.
+
+Etapa 5, continuação:
+
+| Arquivo | Mudança |
+|---|---|
+| `AltheriumSheet.css` | `--alth-mystic` (ciano cravado, sumia no claro) → `--accent-2` (verdete, AA nos dois temas); `--alth-resource` → `--success`; brilhos por `color-mix`; números das barras PV/PE/FV em letra clara sobre véu (`--on-art` + `--art-veil`), legíveis sobre o preenchimento e sobre o fundo nos dois temas (no claro a parte vazia apagava os números). Ficam cravados só os desenhos (armas em SVG, cartas de baralho, trilhas Regente/Sentinela/Carniceiro): arte. `AltheriumMotion.css` intacto |
+| `AltheriumPlay.css`, `AltheriumCompanion.css`, `AltheriumMaster.css` | cores semânticas → tokens (`mapear.py`), piso de 12 px |
+| `TerraDevastadaAdaptadaSheet.css` | saem as fontes Barlow / Barlow Condensed (a ficha passa a usar as do site); a caligrafia `--tda-hand` (Reenie Beanie) fica nas anotações (13.4). A paleta própria (carvão e osso / papel de diário, com claro) é a identidade da ficha e fica. `TdaMotion.css` intacto |
+| `NotificationTda.css` | `--n-cond`/`--n-body` → fontes do site |
+| `TerraDevastadaSheet.css` | piso de 12 px |
+| `VampiroSheet.css` | `--vtm-bone`/`--vtm-bone-dim`/`--vtm-ink` → `--text-primary`/`--text-secondary`/`--bg-void` (o osso cravado ficava creme sobre creme no claro); o vermelho-sangue fica num token só, com `--vtm-blood-ink` (mistura com o texto do tema) para letra vermelha legível nos dois temas; verdes/âmbar → `--success`/`--warning`; o `!important` do "XP insuficiente" saiu (seletor mais forte). 1 hex (o próprio sangue) |
+| D&D (`DndSheet.css`, `DndBook.css`) | **preservada (13.4)**: só o piso de 12 px e o foco visível onde faltava. A ilha de arte cobre o painel de rolagem escuro no claro |
+
+Critério de pronto da etapa 5: DH, Genérica, Altherium, Vampiro e cartões de rolagem com tokens locais e claro legível; capturas `dh-ficha-janela`
+(A escuro/claro 1440/390, C, 130%), `dh-mestre`, `altherium-viva` (A escuro/claro, C escuro 1440/390), `dh-rolagem` (A, C), `paineis-rolagem`,
+`janela-dados_claro`, `ficha-viva_claro`. Piso de 12 px nos arquivos tocados: sim. Animações de dado e crítico: os `*Motion.css` e o `CritWolf.css`
+não mudaram (conferido no diff; a limpeza da etapa 7 tinha mexido em `transition` dentro deles e foi desfeita). TD/TDA e Vampiro não têm
+prévia própria: conferidos só por leitura do CSS (pendente de captura no QA).
+
+## Etapa 7 — Limpeza e cobertura (fechada em 16/12, com pendências)
+
+Script `scratchpad/redesign/b3/limpa.py` (fora: `vendor/`, `livro/`, `torre/`, `dice3d/`, `dev/`; o piso não vale nos desenhos que acompanham o
+zoom: `Board.css`, `Graph.css`, `Genealogy.css`, exceção 2 de 2.6). Em `features/dice`, `features/collection` e nos `*Motion.css` só ficaram
+as trocas de tamanho de letra e de raio (13.3: nada de `transition`/animação).
+
+| Medida | Main (início do bloco 3) | Agora | Analista (4.2) |
+|---|---|---|---|
+| `font-size` < 12 px | 419 | **19** (9 Board e 1 Graph/Genealogia = zoom; 8 `dev/`, fora 10.2) | 409 |
+| `backdrop-filter` literal | 39 | **0** | 69 |
+| `transition: all` | 43 | **14** (todos em `dice/`, `collection/` e `*Motion.css`, protegidos pela 13.3) | 51 |
+| hex fora do `index.css` e da arte | 1.342 | **845** (o grosso: D&D 86+49+…, TDA 43, `cartografo.css` 55 e `a11y.css` 30 que são tokens, `CritWolf` 41 protegido, desenhos da Altherium) | 1.395 |
+| raios literais, valores distintos | 26 | **17** (sobram formas de vários valores, tipo a moldura do D&D, e as pastas protegidas); declarações de um valor só em px viraram `--radius-sm/md/lg/xl/round` (682 trocas; 89 pílulas `999px`: redondo quando o bloco é quadrado, senão `--radius-sm`) | 62 |
+| `z-index` literal | 190 | **183** | 177 |
+| `outline: none/0` sem substituto | 12 | **0** (5 ganharam `:focus-visible` com contorno; 7 são superfícies de texto ou desenho com foco próprio: Quadro, Genealogia, Grafo, busca, papel dos Documentos, Caderno) | 76 no total |
+| `!important` | 93 | 80 (Genérica 13 → 1; o resto é `a11y.css`/`motion.css`, de propósito) | 64 |
+
+Outras trocas:
+- **Avisos no molde de toast (4.4):** `SessionOpenNotice` (sessão aberta), `MesaLiveNotice` (Mesa ao vivo; a encenação fica), o aviso de pedido de teste da DH
+  (`.dhq-notice`) e o toast do dado (`DiceFab.css`, só cor/borda): `--bg-overlay`, raio `lg`, borda esquerda de 3 px na cor do tipo, `--shadow-float`;
+  selos em caixa normal.
+- **Landing, celular deitado:** a primeira dobra vira 3 colunas (mascote pequeno, nome e frase, "Entrar"/"Criar conta"); o texto longo sai. O "Entrar"
+  aparece na primeira tela a 844×390 (antes ficava abaixo da dobra).
+- **Configurações:** os 4 segmentados (Modo, Estilo, Tamanho do texto, Dados na tela) usam `.seg`/`.seg__btn` (`SettingsPanel.tsx`, só a classe); o
+  `Settings.css` ficou só com a largura. Conferido no claro aberto pelo `/login` (`depois/config-aparencia_claro_1440.png`): legível, sem o bege do login,
+  segmentado no molde (pendente do bloco 2 fechado).
+- **Flutuantes não cobrem conteúdo:** no computador (≥ 901 px) a página deixa `--fab-clearance` livre à direita e no pé (`PrivateLayout.css`). Na Visão
+  geral a 1440 o "Jogador" da última linha de Membros não fica mais embaixo do botão do Vortable (`depois/app-visao-geral_escuro_1440.png`).
+- Cores semânticas cravadas em 117 arquivos fora das fichas protegidas → tokens (`mapear.py`, 366 trocas nesta passada).
+
+### Pendente (etapa 7)
+- `z-index`: só os que já eram exatamente as camadas da 2.7 (10/40/50/60/65/70/80) viraram `--z-*`. Os outros (500, 600, 980, 1000, 1110…, até
+  2147483647) conversam com `z-index` calculados no TS (janelas flutuantes 600+ no `FloatingProvider`, que não posso mexer pela regra de lógica);
+  achatar tudo para 10–80 poria janela por cima de modal. Precisa de uma escala de camadas altas decidida junto com o TS.
+- Hex restantes: D&D e TDA (identidade, com o dono), `CritWolf` (13.3), desenhos.
+
+### Verificado (bloco 3)
+- `captura.cjs depois` **completo** (254 capturas, A escuro/claro em 1440/820/390/844) depois das etapas 6, 5 e 7: console sem nenhum erro novo em relação a
+  `antes/console.json` (os que existem são os de sempre: `daggerheart.html` sem `AuthProvider`, áudio sem gesto, rede falsa do Vortable).
+- `app.cjs` (prévia `testes/app.html`): Campanhas, Visão geral, Sessão e Membros em A (escuro/claro, 1440/844/390) e Campanhas, Visão geral e Sessão em C
+  (escuro/claro, 1440/844/390). Olhei as da Visão geral, da Sessão e de Campanhas nos dois temas e nas duas paletas.
+- Fichas: `dh-ficha-janela` em A escuro/claro 1440/390, C escuro/claro 1440/390 e 130%; `altherium-viva`, `dh-rolagem`, `paineis-rolagem` (A e C).
+- `medir.cjs` a 390 e 844 (21 páginas): **0 vazamentos** (a parte de 820 não terminou no tempo; sem mudança de largura nesta rodada).
+- Nenhum `.ts/.tsx` de `src/features/dice3d`, `src/features/dice` ou `src/features/collection` mudou (`git diff --name-only`). `*Motion.css` e `CritWolf.css` intactos.
+- `npx tsc --noEmit -p .` limpo; `npx vitest run` 138 arquivos, 1764 testes passando (1 pulado); `npm run build` passou.
+
+## Onde parei (16/12, fim do bloco 3)
+Etapas 6, 5 e 7 **fechadas** com as pendências listadas em cada uma. Próximo: QA (`docs/redesign/qa.md`).
+Pendências para o QA olhar: TD/TDA e Vampiro sem prévia (só leitura do CSS); `z-index` das camadas altas; hex da D&D/TDA (com o dono);
+pílulas `999px` que viraram `--radius-sm` onde a largura e a altura moram em outra regra (conferir pontos que possam ter ficado quadrados).

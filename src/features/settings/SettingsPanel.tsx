@@ -177,17 +177,17 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
             <>
               <div className="cfg-block">
                 <span className="cfg-row__label" id="cfg-theme-l">Modo do site</span>
-                <div className="cfg-seg" role="radiogroup" aria-labelledby="cfg-theme-l">
+                <div className="seg cfg-seg" role="radiogroup" aria-labelledby="cfg-theme-l">
                   {([['dark', '☾ Escuro'], ['light', '☀ Claro']] as const).map(([v, label]) => (
-                    <button key={v} type="button" role="radio" aria-checked={theme === v} className="cfg-seg__btn" onClick={() => setTheme(v)}>{label}</button>
+                    <button key={v} type="button" role="radio" aria-checked={theme === v} className="seg__btn cfg-seg__btn" onClick={() => setTheme(v)}>{label}</button>
                   ))}
                 </div>
               </div>
               <div className="cfg-block">
                 <span className="cfg-row__label" id="cfg-palette-l">Estilo do site</span>
-                <div className="cfg-seg" role="radiogroup" aria-labelledby="cfg-palette-l">
+                <div className="seg cfg-seg" role="radiogroup" aria-labelledby="cfg-palette-l">
                   {([['noite', 'Noite e Ouro'], ['cartografo', 'Cartógrafo']] as const).map(([v, label]) => (
-                    <button key={v} type="button" role="radio" aria-checked={palette === v} className="cfg-seg__btn" onClick={() => setPalette(v)}>{label}</button>
+                    <button key={v} type="button" role="radio" aria-checked={palette === v} className="seg__btn cfg-seg__btn" onClick={() => setPalette(v)}>{label}</button>
                   ))}
                 </div>
                 <p className="cfg-row__hint">
@@ -198,9 +198,9 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
               </div>
               <div className="cfg-block">
                 <span className="cfg-row__label" id="cfg-scale-l">Tamanho do texto</span>
-                <div className="cfg-seg" role="radiogroup" aria-labelledby="cfg-scale-l">
+                <div className="seg cfg-seg" role="radiogroup" aria-labelledby="cfg-scale-l">
                   {TEXT_SCALES.map((v) => (
-                    <button key={v} type="button" role="radio" aria-checked={s.textScale === v} className="cfg-seg__btn" onClick={() => updateSettings({ textScale: v })}>{SCALE_LABEL[v]}</button>
+                    <button key={v} type="button" role="radio" aria-checked={s.textScale === v} className="seg__btn cfg-seg__btn" onClick={() => updateSettings({ textScale: v })}>{SCALE_LABEL[v]}</button>
                   ))}
                 </div>
                 <p className="cfg-sample">
@@ -209,9 +209,9 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
               </div>
               <div className="cfg-block">
                 <span className="cfg-row__label" id="cfg-dice-l">Dados na tela</span>
-                <div className="cfg-seg" role="radiogroup" aria-labelledby="cfg-dice-l">
+                <div className="seg cfg-seg" role="radiogroup" aria-labelledby="cfg-dice-l">
                   {DICE_ON_SCREEN.map((d) => (
-                    <button key={d.id} type="button" role="radio" aria-checked={s.diceOnScreen === d.id} className="cfg-seg__btn" onClick={() => updateSettings({ diceOnScreen: d.id })}>{d.label}</button>
+                    <button key={d.id} type="button" role="radio" aria-checked={s.diceOnScreen === d.id} className="seg__btn cfg-seg__btn" onClick={() => updateSettings({ diceOnScreen: d.id })}>{d.label}</button>
                   ))}
                 </div>
                 <p className="cfg-row__hint">

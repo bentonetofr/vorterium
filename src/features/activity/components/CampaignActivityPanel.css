@@ -75,7 +75,7 @@
 }
 
 .act-state--error {
-  color: #ffb4ab;
+  color: var(--danger);
 }
 
 /* ── Layout de 2 colunas ── */
@@ -121,10 +121,10 @@
 .act-presence__online-badge {
   font-size: var(--text-xs);
   font-weight: 700;
-  color: #6fcf8e;
+  color: var(--success);
   letter-spacing: 0;
   text-transform: none;
-  background: rgba(111, 207, 142, 0.12);
+  background: color-mix(in srgb, var(--success) 12%, transparent);
   border-radius: var(--radius-sm);
   padding: 1px 6px;
 }
@@ -218,12 +218,12 @@
   flex-shrink: 0;
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
 }
 
 .presence-dot--online {
-  background: #6fcf8e;
-  box-shadow: 0 0 4px rgba(111, 207, 142, 0.6);
+  background: var(--success);
+  box-shadow: 0 0 4px color-mix(in srgb, var(--success) 60%, transparent);
 }
 
 .presence-dot--offline {
@@ -277,7 +277,7 @@
   border: 1px solid var(--border-base);
   border-radius: var(--radius-sm);
   cursor: var(--cursor-hand);
-  transition: color var(--transition-fast), border-color var(--transition-fast), background-color var(--transition-fast);
+  transition: color var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast), opacity var(--transition-fast), transform var(--transition-fast), border-color var(--transition-fast);
 }
 .act-filter:hover { color: var(--text-primary); border-color: var(--border-bright); }
 .act-filter--active { color: var(--text-primary); border-color: var(--accent); background: var(--tint-active); }
@@ -344,12 +344,12 @@
   font-family: var(--font-label);
   font-size: var(--text-xs);
   font-weight: 700;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
 }
-.act-change--up .act-change__delta   { color: #6fcf8e; background: rgba(111, 207, 142, 0.12); }
-.act-change--down .act-change__delta { color: var(--danger-bright); background: rgba(255, 138, 125, 0.12); }
+.act-change--up .act-change__delta   { color: var(--success); background: color-mix(in srgb, var(--success) 12%, transparent); }
+.act-change--down .act-change__delta { color: var(--danger-bright); background: color-mix(in srgb, var(--danger) 12%, transparent); }
 .act-change__note { font-style: italic; color: var(--text-muted); }
-.act-change--added .act-change__note   { color: #6fcf8e; font-style: normal; font-weight: 600; }
+.act-change--added .act-change__note   { color: var(--success); font-style: normal; font-weight: 600; }
 .act-change--removed .act-change__note { color: var(--danger-bright); font-style: normal; font-weight: 600; }
 .act-change__details {
   flex-basis: 100%;

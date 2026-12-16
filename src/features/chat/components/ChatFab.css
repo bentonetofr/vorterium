@@ -16,7 +16,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: #f5f2ea;
   border: 1px solid rgba(255, 255, 255, 0.85);
   color: #1a1712;
@@ -37,11 +37,11 @@
   min-width: 18px;
   height: 18px;
   padding: 0 4px;
-  border-radius: 9px;
+  border-radius: var(--radius-lg);
   background: var(--danger);
   color: var(--text-inverse);
   font-family: var(--font-label);
-  font-size: 10px;
+  font-size: var(--text-xs);
   font-weight: 700;
   line-height: 18px;
   text-align: center;
@@ -102,7 +102,7 @@
 
 /* ── Movimento ── */
 .chat-fab__badge { animation: m-bump 380ms var(--ease-spring) backwards; }
-.chat-fab__button { transition: all var(--transition-base), transform 180ms var(--ease-spring); }
+.chat-fab__button { transition: color var(--transition-base), background-color var(--transition-base), border-color var(--transition-base), box-shadow var(--transition-base), opacity var(--transition-base), transform 180ms var(--ease-spring); }
 .chat-fab__button:active { transform: scale(0.9); transition-duration: 80ms; }
 .chat-fab__close { transition: color var(--motion-fast) ease, transform var(--motion-base) var(--ease-spring); }
 @media (hover: hover) { .chat-fab__close:hover { transform: rotate(90deg); } }

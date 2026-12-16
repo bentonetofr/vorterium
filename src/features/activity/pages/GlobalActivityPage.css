@@ -97,7 +97,7 @@
 }
 
 .gact-state--error {
-  color: #ffb4ab;
+  color: var(--danger);
   text-transform: none;
   letter-spacing: 0;
   font-family: var(--font-body);
@@ -201,7 +201,7 @@
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--gilded, #d4af37);
+  color: var(--gilded);
 }
 
 .gact-item__time {

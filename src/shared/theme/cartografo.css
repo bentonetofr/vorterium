@@ -68,6 +68,16 @@
   --shadow-float:  0 16px 40px -12px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.32);
   --tint-active:   rgba(236, 198, 124, 0.11);
   --tint-hover:    rgba(205, 232, 226, 0.06);
+  /* texto sobre arte (refine.css): véu petróleo, letra papel, nos dois temas */
+  --on-art:      #f1ece0;
+  --on-art-2:    rgba(241, 236, 224, 0.84);
+  --on-art-3:    rgba(241, 236, 224, 0.7);
+  --on-art-line: rgba(241, 236, 224, 0.3);
+  --art-veil:    rgba(6, 18, 20, 0.8);
+  --art-ink:     #0a1a1c;
+  --art-ink-2:   #143236;
+  --art-ridge:   #1f4a4c;
+  --on-art-accent: #ecc67c;
 
   /* Curvas de nível (textura do fundo da página) */
   --carto-contours: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='520'%3E%3Cg fill='none' stroke='%23cde8e2' stroke-opacity='.055' stroke-width='1.1'%3E%3Cpath d='M-20 250c70-80 160-100 240-45s170 45 290-35'/%3E%3Cpath d='M-20 285c80-78 170-90 245-35s170 45 285-28'/%3E%3Cpath d='M-20 320c90-72 180-80 250-24s170 45 280-22'/%3E%3Cpath d='M-20 140c100-46 180-34 260 12s160 34 270-22'/%3E%3Cpath d='M-20 104c100-46 190-34 268 12s160 28 262-28'/%3E%3Cpath d='M-20 68c104-44 196-32 276 12s158 24 254-34'/%3E%3Cellipse cx='380' cy='420' rx='64' ry='32'/%3E%3Cellipse cx='380' cy='420' rx='100' ry='54'/%3E%3Cellipse cx='380' cy='420' rx='136' ry='76'/%3E%3Cellipse cx='96' cy='452' rx='40' ry='22'/%3E%3C/g%3E%3C/svg%3E");

@@ -18,7 +18,7 @@
   pointer-events: none;
   z-index: 0;
   background:
-    radial-gradient(ellipse at 60% 0%, rgba(212, 175, 55, 0.08) 0%, transparent 55%),
+    radial-gradient(ellipse at 60% 0%, color-mix(in srgb, var(--accent-bright) 8%, transparent) 0%, transparent 55%),
     radial-gradient(ellipse at 100% 100%, rgba(11, 19, 38, 0.95) 0%, transparent 60%),
     radial-gradient(ellipse at 0% 50%, rgba(19, 27, 46, 0.6) 0%, transparent 50%);
 }
@@ -35,8 +35,8 @@
 .public-layout__particles::after {
   content: '';
   position: absolute;
-  border-radius: 50%;
-  background: rgba(212, 175, 55, 0.4);
+  border-radius: var(--radius-round);
+  background: color-mix(in srgb, var(--accent-bright) 40%, transparent);
   animation: floatParticle 18s ease-in-out infinite;
 }
 .public-layout__particles::before {

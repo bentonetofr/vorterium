@@ -147,7 +147,7 @@
   color: var(--text-primary);
 }
 .vortable-mesa__state { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-body); font-size: var(--text-xs); font-weight: 600; color: var(--success); }
-.vortable-mesa__state::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.vortable-mesa__state::before { content: ''; width: 8px; height: 8px; border-radius: var(--radius-round); background: currentColor; }
 .vortable-mesa__text { margin: var(--space-1) 0 0; color: var(--text-secondary); font-size: var(--text-sm); }
 .vortable-mesa__enter { flex: none; }
 /* jogador sem Vortable nem transmissão: a linha de estado basta; o palco vazio do jogador sai (5.3, item 3) */
@@ -164,7 +164,7 @@
   width: 8px;
   height: 8px;
   margin-right: 8px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--text-muted);
 }
 .vortable-dot--on { background: var(--success); box-shadow: 0 0 6px var(--success); }

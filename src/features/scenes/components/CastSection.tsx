@@ -14,7 +14,8 @@ import type { SceneWorld, SectionProps } from './sceneTypes'
 // mapa das tensões entre as pessoas da cena.
 // ────────────────────────────────────────────────────────
 
-const GROUP_COLOR: Record<RelationGroup, string> = { familia: '#ffc174', alianca: '#4ade80', conflito: '#f87171', geral: '#94a3b8' }
+// Cores por token (seguem o tema): vão em style, porque atributo de SVG não lê var().
+const GROUP_COLOR: Record<RelationGroup, string> = { familia: 'var(--accent-bright)', alianca: 'var(--success)', conflito: 'var(--danger)', geral: 'var(--text-muted)' }
 const GROUP_LABEL: Record<RelationGroup, string> = { familia: 'Família', alianca: 'Aliança', conflito: 'Conflito', geral: 'Geral' }
 
 function Names({ ids, byId, label }: { ids: string[]; byId: Map<string, WikiEntry>; label: string }) {
@@ -97,16 +98,16 @@ function TensionMap({ cast, world }: { cast: CastMember[]; world: SceneWorld }) 
         {tensions.map((t) => {
           const a = pos.get(t.a), b = pos.get(t.b)
           if (!a || !b) return null
-          return <line key={`${t.a}${t.b}${t.group}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={GROUP_COLOR[t.group]} strokeWidth={2.4} strokeDasharray={t.group === 'conflito' ? '6 4' : undefined} opacity={0.85} />
+          return <line key={`${t.a}${t.b}${t.group}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} style={{ stroke: GROUP_COLOR[t.group] }} strokeWidth={2.4} strokeDasharray={t.group === 'conflito' ? '6 4' : undefined} opacity={0.85} />
         })}
         {people.map((e) => {
           const q = pos.get(e.id)!
           const name = e.title.length > 14 ? `${e.title.slice(0, 13)}…` : e.title
           return (
             <g key={e.id}>
-              <circle cx={q.x} cy={q.y} r={16} fill={`rgb(${kindInfo(e.kind).color})`} opacity={0.9} />
-              <text x={q.x} y={q.y + 5} textAnchor="middle" fontSize="14" fontWeight="700" fill="#0b1326">{(e.title.trim()[0] ?? '?').toUpperCase()}</text>
-              <text x={q.x} y={q.y + 34} textAnchor="middle" fontSize="11" fill="currentColor">{name}</text>
+              <circle cx={q.x} cy={q.y} r={16} style={{ fill: `rgb(${kindInfo(e.kind).color})` }} opacity={0.9} />
+              <text x={q.x} y={q.y + 5} textAnchor="middle" fontSize="14" fontWeight="700" style={{ fill: 'var(--bg-base)' }}>{(e.title.trim()[0] ?? '?').toUpperCase()}</text>
+              <text x={q.x} y={q.y + 34} textAnchor="middle" fontSize="12" fill="currentColor">{name}</text>
             </g>
           )
         })}

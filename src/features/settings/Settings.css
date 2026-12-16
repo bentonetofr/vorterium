@@ -86,7 +86,7 @@
   flex-shrink: 0;
   width: 46px;
   height: 26px;
-  border-radius: 13px;
+  border-radius: var(--radius-xl);
   border: 1px solid var(--border-base);
   background: var(--bg-base);
   cursor: var(--cursor-hand);
@@ -98,7 +98,7 @@
   left: 2px;
   width: 20px;
   height: 20px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--text-muted);
   transition: transform var(--transition-base), background var(--transition-base);
 }
@@ -118,7 +118,7 @@
   height: 34px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   border: 1px solid var(--border-base);
   background: transparent;
   color: var(--text-secondary);
@@ -126,7 +126,7 @@
   transition: color var(--transition-fast), border-color var(--transition-fast), background var(--transition-fast);
 }
 .cfg-iconbtn:hover { color: var(--text-primary); border-color: var(--border-bright); }
-.cfg-iconbtn[aria-pressed="true"] { color: var(--danger); border-color: var(--danger); background: rgba(255, 138, 125, 0.1); }
+.cfg-iconbtn[aria-pressed="true"] { color: var(--danger); border-color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
 
 .cfg-range {
   flex: 1;
@@ -139,17 +139,17 @@
 }
 .cfg-range::-webkit-slider-runnable-track {
   height: 6px;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: linear-gradient(to right, var(--accent-bright) var(--fill, 100%), var(--bg-bright) var(--fill, 100%));
 }
-.cfg-range::-moz-range-track { height: 6px; border-radius: 3px; background: var(--bg-bright); }
-.cfg-range::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--accent-bright); }
+.cfg-range::-moz-range-track { height: 6px; border-radius: var(--radius-sm); background: var(--bg-bright); }
+.cfg-range::-moz-range-progress { height: 6px; border-radius: var(--radius-sm); background: var(--accent-bright); }
 .cfg-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 20px;
   height: 20px;
   margin-top: -7px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--accent-bright);
   border: 2px solid var(--bg-elevated);
   box-shadow: 0 0 0 1px var(--accent-bright), 0 2px 6px rgba(0, 0, 0, 0.5);
@@ -158,7 +158,7 @@
 .cfg-range::-moz-range-thumb {
   width: 16px;
   height: 16px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--accent-bright);
   border: 2px solid var(--bg-elevated);
 }
@@ -180,21 +180,9 @@
 
 /* ── Opções em botões lado a lado ── */
 .cfg-block { display: flex; flex-direction: column; gap: var(--space-2); }
-.cfg-seg { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.cfg-seg__btn {
-  flex: 1 1 90px;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-base);
-  background: transparent;
-  color: var(--text-secondary);
-  font-family: var(--font-label);
-  font-size: var(--text-sm);
-  cursor: var(--cursor-hand);
-  transition: all var(--transition-fast);
-}
-.cfg-seg__btn:hover { color: var(--text-primary); border-color: var(--border-bright); }
-.cfg-seg__btn[aria-checked="true"] { color: var(--text-inverse); background: var(--accent-bright); border-color: var(--accent-bright); }
+/* segmentado: é o .seg do site (index.css, 4.4); aqui só a largura (ocupa a linha toda e quebra se não couber) */
+.seg.cfg-seg { display: flex; flex-wrap: wrap; width: 100%; }
+.cfg-seg .seg__btn { flex: 1 1 90px; }
 .cfg-sample { color: var(--text-secondary); line-height: 1.4; transition: font-size var(--transition-base); }
 
 @media (max-width: 520px) {
