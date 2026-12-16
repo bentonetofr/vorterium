@@ -799,3 +799,65 @@ sem nenhum par abaixo de AA. Botões com 4 variantes de interface e 5 categorias
 separadas e amarradas ao TS; 5 raios; 10 tamanhos com piso de 12 px valendo também a 130%; claro por tokens locais;
 flutuantes por papel e ☰ na doca; Visão geral só com dados existentes; plano 1 → 2 → 3 → 4 → 6 → 5 → 7 com arquivos e
 critério de pronto. Em aberto com o dono: ficha D&D, caligrafia da TDA, notas do Quadro e dados novos da Visão geral.
+
+---
+
+## 13. Decisões do dono (16/12) — valem por cima de tudo acima
+
+O dono achou a primeira rodada parecida demais com o site atual. Ele quer **uma reformulação visível**,
+competitiva com o mercado. Ele viu as telas de exemplo em `docs/redesign/mockup/index.html`
+(abra com `?d=A&t=hub`, `?d=A&t=sessao`, `?d=A&t=cel`; troque `d=C` para a variante) e decidiu o seguinte.
+
+### 13.1 Temas
+- **A, "Noite e Ouro", é o tema principal**, com a estrutura nova das telas de exemplo (abaixo).
+- **C, "Cartógrafo", vira uma variante opcional** de tema: azul-petróleo, latão e brasa, Alegreya e
+  Alegreya Sans, curvas de nível no fundo. Paletas escura e clara na seção 11 da `pesquisa.md`
+  (Direção C). Tem que passar AA nos dois modos, como a A.
+- Escuro e claro continuam independentes da variante. Isso dá 4 combinações (A escuro, A claro,
+  C escuro, C claro), e o alto contraste continua por cima delas.
+- **Sem mudança no banco.** `profiles.theme_preference` continua só `dark`/`light`. A variante é salva
+  no navegador (`localStorage`, protegido com try/catch como o tema) e aplicada como atributo no `<html>`,
+  por exemplo `data-palette="cartografo"`, já no script de `index.html` que evita o flash de tema.
+  A escolha fica em Configurações, junto do tema e da acessibilidade.
+- As fontes da C entram no `<link>` do Google Fonts do `index.html`, e nas prévias de `testes/` que
+  carregam fontes.
+
+### 13.2 Estrutura nova (as telas de exemplo são a referência visual)
+1. **Casca:** um trilho fino de ícones para as páginas gerais (Campanhas, Minhas fichas, Atividade,
+   Biblioteca, Bestiário, Galeria, Novidades/Ajuda, perfil embaixo). Dentro de uma campanha, um menu
+   da campanha **agrupado** com a capa e o nome no topo. Os grupos seguem a seção 12 (o ajuste do
+   analista: jogadores também usam Notas e Quadro). No celular, a doca segue a seção 8.
+2. **Visão geral = painel da campanha:** capa grande (a capa real da campanha, com véu escuro e texto
+   claro, princípio 8), título grande, selos, "Continuar sessão"/"Entrar no Vortable" e, abaixo, as
+   seções que a tela **já carrega**: grupo/fichas, último episódio em texto de leitura, atividade ou
+   rolagens recentes, Wiki recente.
+   - **"Fios em aberto" NÃO entra.** Não existe no site, seria recurso novo.
+   - Horário da próxima sessão e contagem de online só entram se a tela já tiver o dado.
+     Nenhuma consulta nova ao banco.
+3. **Sessão (computador largo, ≥ 1280 px):** a Mesa em colunas, como nas telas de exemplo. Iniciativa em
+   faixa no topo, grupo à esquerda, palco no centro (transmissão/cena/Entrar no Vortable) e registro/chat
+   à direita. **Só se der para montar com os componentes que já existem, sem mudar a lógica deles.**
+   Onde não der, mantenha as sub-abas com o visual novo e registre o porquê em `implementacao.md`.
+   Abaixo de 1280 px e no celular, as sub-abas continuam (em uma linha, seção 4.3).
+4. **Lista de campanhas:** cartões com a capa em destaque. No celular, a campanha com sessão aberta
+   aparece como cartão grande de capa, e as outras como linhas.
+
+### 13.3 Dados: estrutura intocável (só o visual acompanha)
+O dono foi explícito: **a rolagem de dados não muda de estrutura nem de comportamento.** Na tela de
+exemplo havia uma "bandeja de dados" no rodapé da Sessão: **ela foi rejeitada e não entra.** Os dados
+continuam como hoje.
+- **Não mexer** em `src/features/dice3d/**` (dados 3D, física, skins, sons, vitrine), na lógica de
+  `src/features/dice/**` (`DiceRollerProvider`, `services/`, `utils/`, hooks, abas como "Meus dados"),
+  em `src/features/collection/**` em nada que não seja CSS (conquistas, desbloqueios, skins bloqueadas),
+  no `CritWolf` (só cor e fonte, nunca a animação), em fila de rolagens nem em texturas de dado.
+- **A bolinha (`DiceFab`) continua bolinha, no canto inferior direito, com o mesmo comportamento.**
+  Ela é exceção à regra "sem pílula": continua redonda.
+- **Pode mudar** (só CSS): cor, fonte, borda, raio, espaçamento interno e sombra do painel/caixa de rolagem,
+  dos cartões de resultado, das abas do painel e dos cartões de conquista/skin, para combinar com o tema
+  (A e variante C, escuro e claro). Sem mudar tamanho, posição ou ordem do que existe.
+- A doca do celular **não** ganha um item "Dados" (era só na tela de exemplo). Os dados ficam na bolinha.
+- O QA deve conferir, por diff, que nenhum `.ts`/`.tsx` dessas pastas mudou.
+
+### 13.4 Pendências que continuam com o dono
+A ficha D&D (Cinzel + vermelho), a caligrafia da TDA e a paleta das notas do Quadro continuam
+**preservadas** até ele decidir.
