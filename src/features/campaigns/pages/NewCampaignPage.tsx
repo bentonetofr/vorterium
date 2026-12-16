@@ -22,11 +22,11 @@ export function NewCampaignPage() {
   const vampiro = useFeature(VAMPIRO_FEATURE)
   // DaggerHeart também nasce guardado.
   const daggerheart = useFeature(DH_FEATURE)
-  // D&D 5e segue "Em breve" pra todo mundo; com o recurso visível (o dono, testando) dá pra criar campanha.
+  // D&D 5e voltou a ser guardado (migration 20240259): só o dono e as contas liberadas por e-mail veem o cartão e criam campanha.
   const dnd = useFeature(DND_FEATURE)
   // Versões alternativas (ex.: Terra Devastada Adaptada) não têm cartão: o do
   // sistema de origem abre a janelinha de escolha.
-  const systems = SYSTEMS_CATALOG.filter((s) => !s.variantOf && (s.id !== 'vampiro' || vampiro.visible) && (s.id !== 'daggerheart' || daggerheart.visible))
+  const systems = SYSTEMS_CATALOG.filter((s) => !s.variantOf && (s.id !== 'vampiro' || vampiro.visible) && (s.id !== 'daggerheart' || daggerheart.visible) && (s.id !== 'dnd5e' || dnd.visible))
   const navigate = useNavigate()
 
   const [name,        setName]        = useState('')

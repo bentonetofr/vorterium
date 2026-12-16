@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
+import { useFeature } from '../control/siteFeatures'
+import { DND_FEATURE } from '../sheets/dnd/constants/dnd'
 import { ModalOverlay } from '../../shared/components/ModalOverlay'
 import { Presence } from '../../shared/components/Presence'
 import { PATCH_DATE, PATCH_STEPS, PATCH_VERSION, type MascotPose } from './patchNotes'
@@ -111,13 +113,16 @@ export function PatchNotice() {
   const { user } = useAuth()
   const userId = user?.id ?? null
   const [open, setOpen] = useState(false)
+  // O aviso atual (patch 2.0) é todo sobre o D&D 5e, que voltou a ser guardado (migration 20240259):
+  // só quem tem acesso ao D&D o vê. Quem não tem (conta nova do público) não recebe um anúncio de algo que não usa.
+  const dndVisible = useFeature(DND_FEATURE).visible
 
   useEffect(() => {
     // dá um respiro para a tela carregar antes do aviso aparecer
-    if (!userId || alreadySeen(userId)) return
+    if (!userId || !dndVisible || alreadySeen(userId)) return
     const t = window.setTimeout(() => setOpen(true), 900)
     return () => window.clearTimeout(t)
-  }, [userId])
+  }, [userId, dndVisible])
 
   const finish = useCallback(() => {
     if (userId) markSeen(userId)
