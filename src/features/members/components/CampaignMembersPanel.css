@@ -552,3 +552,13 @@
   .invite-link-row      { flex-direction: column; align-items: stretch; }
   .invite-link-copy     { width: 100%; justify-content: center; }
 }
+
+/* ═══ Repaginação (5.5): presença no alto, sozinha; "Convidar" no canto; convite e adicionar num painel no fim ═══ */
+.members-top { display: flex; align-items: flex-start; gap: var(--space-4); }
+.members-top > .members-block { flex: 1 1 auto; min-width: 0; }
+.members-top__invite { flex: none; }
+.members-invite { display: flex; flex-direction: column; gap: var(--space-3); scroll-margin-top: var(--space-6); }
+.members-invite__title { margin: 0; font-family: var(--font-display); font-size: var(--text-xl); font-weight: 700; color: var(--text-primary); }
+@media (max-width: 600px) {
+  .members-top { flex-direction: column-reverse; align-items: stretch; }
+}

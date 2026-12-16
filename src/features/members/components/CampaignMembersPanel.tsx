@@ -582,18 +582,19 @@ export function CampaignMembersPanel({
   return (
     <div className="members-panel">
 
-      {/* ── Convite + presença lado a lado ── */}
-      {isMaster ? (
-        <div className="members-top-grid">
-          <InviteCard campaignId={campaignId} />
-          <MembersPresenceCard campaignId={campaignId} />
-        </div>
-      ) : (
+      {/* ── Presença no alto, sozinha (5.5). O mestre tem o atalho "Convidar", que leva ao painel de convite no fim. ── */}
+      <div className="members-top">
         <MembersPresenceCard campaignId={campaignId} />
-      )}
-
-      {/* ── Ações do mestre ── */}
-      {isMaster && <AddPlayerForm campaignId={campaignId} onAdded={loadMembers} />}
+        {isMaster && (
+          <button
+            type="button"
+            className="btn btn-primary members-top__invite"
+            onClick={() => document.getElementById('members-invite')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+          >
+            Convidar
+          </button>
+        )}
+      </div>
 
       {/* ── Lista de membros ── */}
       {loading ? (
@@ -613,17 +614,6 @@ export function CampaignMembersPanel({
           )}
 
           <MemberSection
-            title="Mestre"
-            members={masterMembers}
-            currentUserId={currentUserId}
-            isMaster={isMaster}
-            confirmId={confirmId}
-            setConfirmId={setConfirmId}
-            removingId={removingId}
-            onRemove={handleRemove}
-          />
-
-          <MemberSection
             title="Jogadores"
             members={playerMembers}
             emptyMessage="Nenhum jogador adicionado ainda."
@@ -634,7 +624,29 @@ export function CampaignMembersPanel({
             removingId={removingId}
             onRemove={handleRemove}
           />
+
+          <MemberSection
+            title="Mestre"
+            members={masterMembers}
+            currentUserId={currentUserId}
+            isMaster={isMaster}
+            confirmId={confirmId}
+            setConfirmId={setConfirmId}
+            removingId={removingId}
+            onRemove={handleRemove}
+          />
         </div>
+      )}
+
+      {/* ── Convidar: o link de convite e o "Adicionar jogador" num painel só ── */}
+      {isMaster && (
+        <section id="members-invite" className="members-invite" aria-label="Convidar jogadores">
+          <h3 className="members-invite__title">Convidar</h3>
+          <div className="members-top-grid">
+            <InviteCard campaignId={campaignId} />
+            <AddPlayerForm campaignId={campaignId} onAdded={loadMembers} />
+          </div>
+        </section>
       )}
     </div>
   )

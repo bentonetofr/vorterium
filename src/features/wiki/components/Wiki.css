@@ -96,10 +96,23 @@ select.wiki-input { cursor: pointer; }
   background: transparent; border: 1px solid var(--border-base); border-radius: var(--radius-md);
   transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
 }
-.wiki-filter b { font-weight: 500; font-size: var(--text-xs); opacity: 0.6; }
+/* contagem no molde do .chip__count (4.4): número tabular numa casinha */
+.wiki-filter b {
+  min-width: 22px; padding: 1px 6px; border-radius: var(--radius-sm); background: var(--tint-hover);
+  font-weight: 600; font-size: var(--text-xs); font-variant-numeric: tabular-nums; text-align: center; color: var(--text-muted);
+}
 .wiki-filter:hover { color: var(--text-primary); border-color: var(--border-bright); }
-.wiki-filter--on { background: var(--text-primary); border-color: var(--text-primary); color: var(--bg-base); }
-.wiki-filter--on b { opacity: 0.6; }
+.wiki-filter--on { background: var(--tint-active); border-color: var(--accent); color: var(--text-primary); }
+.wiki-filter--on b { background: var(--accent); color: var(--text-inverse); }
+.wiki-filter:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 2px; }
+/* celular: uma linha que rola de lado, com "Todos" parado no começo (5.5) */
+@media (max-width: 600px) {
+  .wiki-filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
+  .wiki-filters::-webkit-scrollbar { display: none; }
+  .wiki-filter { flex: none; min-height: 40px; }
+  .wiki-filters > .wiki-filter:first-child { position: sticky; left: 0; z-index: 1; background: var(--bg-base); box-shadow: 8px 0 8px -6px var(--bg-base); }
+  .wiki-filters > .wiki-filter--on:first-child { background: color-mix(in srgb, var(--accent) 14%, var(--bg-base)); }
+}
 .wiki-clear { background: none; border: 0; color: var(--accent-bright); font-size: var(--text-sm); cursor: pointer; padding: 0 var(--space-2); }
 .wiki-clear:hover { text-decoration: underline; text-underline-offset: 3px; }
 

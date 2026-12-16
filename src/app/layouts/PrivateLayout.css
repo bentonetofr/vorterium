@@ -185,8 +185,19 @@
 }
 .rail__btn:hover .rail__tip,
 .rail__btn:focus-visible .rail__tip { opacity: 1; transform: translate(0, -50%); }
-/* o trilho rola na vertical; sem isto o rótulo seria cortado */
+/* o rótulo sai do trilho: o trilho só rola (e corta o rótulo) quando a janela é baixa demais */
 .rail__nav { overflow: visible; }
+@media (max-height: 900px) {
+  .rail { padding-top: var(--space-3); gap: 0; }
+  .rail__mark { width: 44px; height: 44px; margin-bottom: var(--space-2); }
+  .rail__nav, .rail__foot { gap: 2px; }
+  .rail__btn { width: 40px; height: 40px; }
+  .rail__sep { margin: var(--space-1) 0; }
+}
+@media (max-height: 760px) {
+  .rail__nav { overflow-y: auto; }
+  .rail__sep { display: none; }
+}
 
 /* capa da campanha aberta, no alto do trilho */
 .rail__btn--campaign { margin-bottom: var(--space-2); }

@@ -97,9 +97,7 @@ export function RulebookPanel({ system }: { system: CampaignSystem }) {
             <span className="rulebook__subtitle">{book.subtitle}</span>
           </div>
           <div className="rulebook__actions">
-            <button type="button" className="btn btn-primary rulebook__btn" onClick={() => setExpanded(true)}>
-              Ampliar
-            </button>
+            {/* "Ampliar" fica só no leitor (5.3): os dois faziam a mesma coisa */}
             <a className="btn btn-ghost rulebook__btn" href={book.url} download>
               Baixar PDF
             </a>

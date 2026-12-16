@@ -123,3 +123,86 @@ extras (EB Garamond, Cinzel, Almendra, Caveat) dependem da decisão do dono sobr
 Etapas 1 e 2 e a variante C **fechadas**. Próximo bloco: etapa 3 (casca: trilho de ícones + menu da campanha agrupado, doca,
 flutuantes por papel), depois 4 → 6 → 5 → 7, sempre com a seção 13 da proposta por cima. Lembretes: a regra dos dados (13.3)
 continua valendo; a C precisa ser capturada junto (`PALETA=cartografo`), e a 130% (`ESCALA=130`) em toda etapa que mexe com letra.
+
+---
+
+# Bloco 2 — casca (etapa 3) e telas principais (etapa 4), guiado pela seção 13.2
+
+Referência visual: `docs/redesign/mockup/index.html?d=A|C&t=hub|sessao|cel` (capturas em `scratchpad/redesign/mock/`).
+**Prévia nova do site logado de verdade:** `testes/app.html` (+ `app.tsx`) monta o `PrivateLayout` real, a lista de
+campanhas real, a Visão geral real e a Sessão real sobre o banco falso (`_ficha-viva-db`) e uma sessão falsa no
+armazenamento. `?rota=/campanhas|/campanhas/c1/visao-geral|/campanhas/c1/mesa-sessao`, `?papel=jogador`, `?tema=light`,
+`?paleta=cartografo`. Script de captura: `scratchpad/redesign/app.cjs <pasta> <rotas>` (env `TEMAS`, `TAM`, `PALETA`,
+`ESCALA`, `ABA=Mesa`, `PAPEL`). A capa de teste é um SVG (serra ao entardecer), não uma foto do repositório.
+
+## Etapa 3 — Casca (fechada em 16/12)
+
+| Arquivo | Mudança | Por quê |
+|---|---|---|
+| `src/features/campaigns/campaignSections.ts` | `group` em cada seção + `CAMPAIGN_SECTION_GROUPS`; ordem nova: Jogar (Visão geral, Sessão, Membros) · Mundo (Wiki, Cenas, Grafo, Genealogia, Calendário, Cronos) · Registro (Episódios, Notas, Quadro) · Configurações | 8.1 e ajuste do analista (seção 12). Rotas e ids iguais. A busca e o "Continuar de onde parou" leem daqui: só muda a ordem |
+| `CampaignSidebarSubmenu.tsx` | grupos com título que abre/fecha (`aria-expanded`), começam abertos e lembram o estado por conta (`localStorage` `vorterium:menu-campanha:<id>`, com try/catch); Anotações dos jogadores no fim do Registro; Configurações por último, sozinha. Props iguais | 8.1 |
+| `src/app/layouts/ShellParts.tsx` **(novo)** | peças só de apresentação: `SiteRail` (trilho de 72 px: losango, botão com a capa da campanha aberta, Campanhas, Minhas fichas, Atividade, Biblioteca, Bestiário, Galeria, Novidades, Ajuda, Feedback; embaixo Buscar, sino, engrenagem, avatar e "⋯" com Perfil, Sobre, Termos, Privacidade e Sair) e `CampaignNavHead` (capa, nome, "sistema · papel", recolher). Rótulo de cada ícone ao passar o mouse/focar e no `aria-label` | 13.2 item 1. A prévia `casca.tsx` usa as mesmas peças |
+| `PrivateLayout.tsx` | barra lateral = trilho + (dentro de campanha) o menu da campanha agrupado, que a pessoa pode recolher (`vorterium:menu-campanha-recolhido`); topo do celular só com marca, busca e configurações ("Sair" mora no Mais); doca nova: em campanha Campanhas · Sessão · Wiki (ou Episódios sem Wiki) · Ferramentas · Mais (folha de baixo com o menu da campanha), fora Campanhas · Fichas · Atividade · Ferramentas · Mais. **Sem item Dados.** O ☰ flutuante só existe no tablet de toque sem doca; na doca, "Ferramentas" abre as mesmas ferramentas (com o selo de não lidas). Computador: sino no trilho (no celular continua junto das ferramentas); joguinhos, controle e ferramentas do dono atrás de um "⋯" que some se não houver nenhum; `VortableFab` some quando a aba Mesa está à vista (o botão "Entrar no Vortable" já está na tela). Nenhuma rota, link ou estado de negócio mudou | 8.2, 8.3, 13.2 |
+| `PrivateLayout.css` | reescrita a parte da casca (trilho, menu da campanha, grupos, itens, doca, folha, "⋯"); mantidas as regras dos botões do canto (posições, janelas, avisos, teclado aberto) | |
+| `refine.css` | saíram a barra lateral antiga, a doca flutuante de vidro, o seletor de campanha do topo e o cabeçalho da campanha do celular (moraram pra `PrivateLayout.css`/`CampaignHub.css`); topo do celular sólido (sem vidro); saiu a regra ≤ 900 `nowrap` dos botões de Campanhas (5.1) | uma regra num lugar só |
+| `MorePage.tsx` | grupo "Conta" com Perfil (Perfil saiu da doca) | 8.2 |
+| `AuthPages.css` | as regras de claro de `.btn-ghost`, `.btn-primary`, `.input` e `.label` vazavam para o site inteiro (botão secundário bege translúcido em todo o claro): escopadas em `.public-layout` | achado ao conferir a Visão geral no claro |
+
+**Limites da 8.3 (registrado):** `NotebookFab`, `DocumentsFab`, `AltheriumMasterFab` e `ChatFab` moram numa fileira ao lado do dado com posições
+fixas calculadas em vários CSS; tirar o Caderno de lá para o "⋯" mexeria nessas posições e no comportamento das janelas. Ficaram como estão
+(o Caderno visível; Documentos e o painel do mestre já a um clique). O agrupador "Mesa do mestre" não foi criado pelo mesmo motivo.
+
+## Etapa 4 — Telas (fechada em 16/12, com as pendências abaixo)
+
+| Arquivo | Mudança |
+|---|---|
+| `CampaignsPage.tsx` + `CampaignHub.css` **(novo)** | Computador: cartões com a capa em destaque (16:9, véu escuro, nome e sistema sobre a capa em letra clara), papel e estado, 2 linhas de descrição, "Entrar" primário e "⋯" (Arquivar/Desarquivar, Excluir; só o mestre) no lugar do envelope e da lixeira soltos. Celular: uma linha por campanha (capa 56 px, nome, "sistema · papel", Abrir, "⋯"); o acordeão saiu. "Continuar de onde parou" vira o cartão grande de capa. **A lista não carrega qual campanha está com sessão aberta** (seria consulta nova): o cartão grande é a última campanha aberta, que já era carregada. Sem capa = serra noturna desenhada em CSS nas cores da paleta |
+| `CampaignAreaLayout.tsx` | Visão geral: cabeçalho vira a capa grande (`campaign-hero`): arte de fundo, véu escuro, título grande em letra clara, selos (sistema, papel, estado, `SessionLiveBadge`, `FearCounter`), a descrição (3 linhas) e "Continuar sessão"/"Abrir a Sessão" + "Entrar no Vortable". Outras seções: faixa compacta (nome da campanha pequeno + nome da seção como título + selos). O `style` inline do papel virou a classe `.campaign-area__role`. Usa `useMesaStream`/`useScreenShare` só pra escolher o texto do botão |
+| `VortableEnterButton.tsx` **(novo)** | o mesmo "Entrar no Vortable" da aba Mesa (tela cheia + navegação, bloqueado pro jogador sem sessão), reaproveitado no topo da Visão geral |
+| `CampaignOverviewPanel.tsx` + `.css` | **sem import nem chamada nova** (conferido no diff). Faixa de números (Próxima sessão, Episódios, Online agora, Notas) e duas colunas: Sessão, Episódios e Notas na larga; Membros (rostos, papel, online) e a descrição longa na estreita. Saíram os três cartões de contador e o "Resumo da campanha". Sem "Fios em aberto" |
+| `VortableMesa.tsx` + `.css` | nova ordem: barra do Vortable (título, estado, "Entrar no Vortable" lg) → palco da transmissão → artes. O `ScreenPanel` continua filho direto da mesma seção (a transmissão mora no `ScreenShareProvider` e não cai ao trocar de sub-aba). Jogador sem Vortable nem transmissão: uma linha de estado só |
+| `SessionTablePanel.tsx` + `.css` | **Mesa em colunas a partir de 1280 px:** com a aba Mesa ativa, os painéis reais de Iniciativa e Atividade (os mesmos das sub-abas, sem cópia) aparecem ao lado do palco: 3 colunas (Iniciativa · palco · Registro) quando o contêiner passa de 1240 px (menu da campanha recolhido), 2 colunas (palco · Iniciativa sobre o Registro) quando não. Abaixo de 1280, só as sub-abas |
+| `ScreenPanel.tsx` + `Transmissao.css` | a dica do som virou `<details>` "Como mandar o som junto"; `--tl-*` derivados dos globais (saíram `#0a66f0` e a pilha `-apple-system…Roboto`); sem vidro (véu sólido sobre o vídeo); "Transmitir tela" é o primário do site; palco com `max-height: 56vh` |
+| `CampaignActivityPanel.css` | filtros no molde do `.chip` (raio sm, caixa normal) |
+| `DhGmSection.tsx` + `DaggerheartSheet.css` | Adversários e ambientes: o olho de Esconder/Mostrar fica **visível na linha** (`.btn-icon`, `aria-pressed`, rótulo "visível aos jogadores"/"escondido"); Duplicar e Apagar foram para o "⋯" (`Menu`). A regra `.dh-gm .btn` deixou de valer para `.btn-icon` e o gatilho do menu (achatava o ícone) |
+| `DhCheckRequestCard.tsx` | "Pedir teste" no molde `.btn.btn-primary` (era o amarelo próprio da DH) |
+| `CampaignMembersPanel.tsx` + `.css` | Presença no alto, sozinha, com "Convidar" (primário) ao lado; depois Jogadores e Mestre; o link de convite e o "Adicionar jogador" num painel "Convidar" no fim (o botão leva até ele) |
+| `RulebookPanel.tsx` | um "Ampliar" só (o do leitor); o do cabeçalho saiu, os dois chamavam `setExpanded(true)` |
+| `Wiki.css` | chips com contagem numa casinha tabular; ligado = borda do acento + tinta; no celular uma linha que rola com "Todos" parado no começo |
+| `Scenes.css` (+ `testes/cenas.tsx`) | cena aberta: as abas da cena viram uma linha que rola, o editor pode encolher, o lado (salvo + situação) desce ≤ 900. A prévia tinha o invólucro num flex sem `min-width: 0` (artefato da prévia, corrigido nela) |
+| `MesaPanel.css` | aviso de erro da Mesa por tokens (`--danger`); era rosa cravado, ilegível no claro |
+
+### Sessão em colunas: foi possível, com uma diferença da tela de exemplo
+Montada só com os componentes que já existem e sem mudar a lógica deles: com a aba Mesa ativa e a janela ≥ 1280 px, o `SessionTablePanel`
+deixa os painéis de Iniciativa e Atividade (os mesmos das sub-abas) visíveis ao lado do palco, em grade. **Diferença:** a Iniciativa não
+virou uma faixa horizontal no topo, porque o `InitiativeTrackerPanel` é uma lista vertical com formulários (adicionar NPC, rolar); ela fica
+como coluna da esquerda (3 colunas, contêiner ≥ 1240 px, menu da campanha recolhido) ou em cima do Registro (2 colunas, menu aberto).
+O "grupo" da tela de exemplo (cartões de PV) não existe como componente de coluna: a Ficha do mestre é a lista inteira da aba Fichas;
+ficou na sub-aba. O chat continua na janela do botão de chat (não há painel de chat embutível).
+
+### Verificado (bloco 2)
+- Capturas `depois/app-*` (prévia real) — A escuro/claro em 1440, 820, 390 e 844; C escuro/claro em 1440 e 390; 130% a 390 e 1440:
+  `app-campanhas_*`, `app-visao-geral_*`, `app-membros_*`, `app-mesa-sessao-mesa_*` (1440, 1280, 390), `app-mesa-sessao-recolhido-mesa_escuro_1440`
+  (3 colunas), `app-visao-geral-folha_*` (folha do "Mais"), `app-transmissao-volta_escuro_1440`. E `captura.cjs depois` de `casca-*`, `sessao-sub`,
+  `wiki`, `cenas`, `cenas-aberta`, `dh-mestre` (A) e `casca-campanha`, `sessao-sub`, `dh-mestre`, `wiki` (C). Olhei e comparei com `mock/A-*`/`C-*`.
+- **Transmissão sobrevive à troca de sub-aba:** `scratchpad/redesign/transm.cjs` (Chromium com tela falsa): Transmitir tela → Fichas → Mesa;
+  o palco continua `--live` com o vídeo ligado.
+- `medir.cjs` (390, 844 e 820) em `casca-*`, `app-campanhas`, `app-visao-geral`, `app-mesa-sessao`, `app-membros`, `app-mais`, `cenas-aberta`:
+  **0 vazamentos** (`cenas-aberta` a 390: era 814, agora 390). Cabeçalho de Campanhas a 820 e 844 sem quebra.
+- "Entrar no Vortable" na primeira tela da Mesa a 1440 e 390 (`app-mesa-sessao-mesa_*`).
+- `CampaignOverviewPanel.tsx`: `git diff f0b706f7` sem nenhum `import` novo nem chamada nova de serviço.
+- Nenhum `.ts`/`.tsx` de `src/features/dice3d`, `src/features/dice` ou `src/features/collection` mudou (`git diff f0b706f7 --name-only`). `DiceFab` intacta.
+- `npx tsc --noEmit -p .` limpo; `npx vitest run` 137 arquivos, 1752 testes passando; `npx vite build` passou.
+- Console da prévia `app.html`: só os erros esperados do banco falso (WebSocket do realtime e a contagem de notificações, que é RPC).
+
+### Pendente
+- 8.3: Caderno no "⋯" e o agrupador "Mesa do mestre" (motivo acima). Selo herdado no "⋯" do canto.
+- 8.2: topo do celular que some ao rolar (não feito).
+- A lista de campanhas não sabe qual campanha está com a sessão aberta (consulta nova): o cartão grande é o "Continuar de onde parou".
+- Fichas do mestre DH: a dica em caixa alta e os cartões de jogador viram linhas (etapa 5, junto do resto da DH).
+- `SettingsPanel` aberto a partir das páginas públicas no claro: os campos perderam o bege do login (a regra agora vale só dentro de `.public-layout`; o painel é portal). Conferir no QA.
+- Etapas 6, 5 e 7.
+
+## Onde parei (16/12, fim do bloco 2)
+Etapas 3 e 4 **fechadas** com as pendências listadas. Próximo: etapa 6 (cores cravadas fora das fichas), depois 5 (fichas) e 7 (limpeza).
+Para ver a casca e as telas novas com dados, use `testes/app.html` (não a `casca.html`, que é estática).

@@ -67,22 +67,24 @@ function formatRelativeTime(iso: string): string {
 interface StatCardProps {
   icon:     string
   title:    string
-  action:   { label: string; onClick: () => void }
+  action:   { label: string; onClick: () => void; primary?: boolean }
   children: ReactNode
+  className?: string
 }
 
-function StatCard({ icon, title, action, children }: StatCardProps) {
+/** Um painel da Visão geral: título, conteúdo e uma ação. */
+function StatCard({ icon, title, action, children, className = '' }: StatCardProps) {
   return (
-    <div className="ov-stat">
-      <div className="ov-stat__header">
+    <section className={`ov-stat ${className}`}>
+      <header className="ov-stat__header">
         <span className="ov-stat__icon" aria-hidden="true">{icon}</span>
-        <span className="ov-stat__title">{title}</span>
-      </div>
+        <h3 className="ov-stat__title">{title}</h3>
+        <button className={`btn ${action.primary ? 'btn-primary' : 'btn-quiet'} btn-sm ov-stat__action`} onClick={action.onClick}>
+          {action.label}
+        </button>
+      </header>
       <div className="ov-stat__body">{children}</div>
-      <button className="btn btn-ghost ov-stat__action" onClick={action.onClick}>
-        {action.label} →
-      </button>
-    </div>
+    </section>
   )
 }
 
@@ -171,10 +173,11 @@ function SessionTableCard({ campaign, onNavigate }: SessionTableCardProps) {
     <StatCard
       icon="⚜"
       title="Sessão"
+      className={`ov-stat--session${mesa.live || screen.live ? ' ov-stat--live' : ''}`}
       action={mesa.live
-        ? { label: 'Abrir a Mesa', onClick: () => onNavigate('mesa-sessao', 'mesa') }
+        ? { label: 'Abrir a Mesa', onClick: () => onNavigate('mesa-sessao', 'mesa'), primary: true }
         : screen.live
-          ? { label: 'Ver a transmissão', onClick: () => onNavigate('mesa-sessao', 'mesa') }
+          ? { label: 'Ver a transmissão', onClick: () => onNavigate('mesa-sessao', 'mesa'), primary: true }
           : { label: 'Abrir sessão', onClick: () => onNavigate('mesa-sessao') }}
     >
       <div className="ov-stat__num ov-stat__num--sm">
@@ -230,37 +233,28 @@ interface OverviewNotesCardProps {
 
 function OverviewNotesCard({ notesTotal, latestNote, onNavigate }: OverviewNotesCardProps) {
   return (
-    <div className="ov-notes-card">
-      <div className="ov-notes-card__header">
-        <span className="ov-notes-card__icon" aria-hidden="true">◇</span>
-        <span className="ov-notes-card__title">Notas</span>
-        <button
-          className="btn btn-ghost ov-notes-card__link"
-          onClick={() => onNavigate('notas')}
-        >
-          Ver notas →
+    <section className="ov-stat ov-notes-card">
+      <header className="ov-stat__header">
+        <span className="ov-stat__icon" aria-hidden="true">◇</span>
+        <h3 className="ov-stat__title">Notas</h3>
+        <button className="btn btn-quiet btn-sm ov-stat__action" onClick={() => onNavigate('notas')}>
+          Ver notas
         </button>
-      </div>
+      </header>
       {notesTotal === 0 ? (
         <p className="ov-notes-card__empty">Nenhuma nota registrada ainda.</p>
       ) : (
         <div className="ov-notes-card__body">
-          <span>{notesTotal} nota{notesTotal !== 1 ? 's' : ''}</span>
           {latestNote && (
-            <>
-              <span className="ov-notes-card__sep">·</span>
-              <span className="ov-notes-card__latest-title" title={latestNote.title}>
-                {latestNote.title}
-              </span>
-              <span className="ov-notes-card__sep">·</span>
-              <span className="ov-notes-card__latest-time">
-                {formatRelativeTime(latestNote.updated_at)}
-              </span>
-            </>
+            <p className="ov-notes-card__latest">
+              <span className="ov-notes-card__latest-title" title={latestNote.title}>{latestNote.title}</span>
+              <span className="ov-notes-card__latest-time">{formatRelativeTime(latestNote.updated_at)}</span>
+            </p>
           )}
+          <span className="ov-notes-card__count">{notesTotal} nota{notesTotal !== 1 ? 's' : ''} na campanha</span>
         </div>
       )}
-    </div>
+    </section>
   )
 }
 
@@ -274,31 +268,21 @@ export function CampaignOverviewPanel({
 }: CampaignOverviewPanelProps) {
   const isMaster = campaign.role === 'master'
 
+  // A descrição curta já aparece no topo (capa da campanha); a longa ganha o texto inteiro aqui, sem caixa extra.
+  const longDescription = campaign.description && campaign.description.length > 180 ? campaign.description : null
+
   return (
     <div className="overview">
-      <div className="overview-intro">
-        <h4 className="overview-intro__title">Resumo da campanha</h4>
-        <p className="overview-intro__sub">
-          Veja os principais dados e acesse rapidamente as áreas da campanha.
-        </p>
-      </div>
-
-      {/* ── Descrição (quando existir) ── */}
-      {campaign.description && (
-        <div className="ov-description">
-          <p className="ov-description__label">Descrição</p>
-          <p className="ov-description__text">{campaign.description}</p>
-        </div>
-      )}
-
       {isMaster
         ? <MasterDashboard
             campaign={campaign}
             onNavigate={onNavigate}
+            longDescription={longDescription}
           />
         : <PlayerDashboard
             campaign={campaign}
             onNavigate={onNavigate}
+            longDescription={longDescription}
           />
       }
     </div>
@@ -312,9 +296,11 @@ export function CampaignOverviewPanel({
 function MasterDashboard({
   campaign,
   onNavigate,
+  longDescription,
 }: {
   campaign:   CampaignWithRole
   onNavigate: (tab: TabId, sessionSubTab?: SessionSubTabId) => void
+  longDescription: string | null
 }) {
   const campaignId = campaign.id
   const [data,    setData]    = useState<OverviewMasterData | null>(null)
@@ -332,79 +318,7 @@ function MasterDashboard({
   if (error)   return <OverviewError message={error} />
   if (!data)   return null
 
-  const master  = data.members.find((m) => m.role === 'master')
-  const players = data.members.filter((m) => m.role === 'player')
-
-  return (
-    <div className="ov-dashboard">
-
-      {/* ── Linha 1: cards de resumo ── */}
-      <div className="ov-stats anim-stagger">
-
-        <SessionTableCard campaign={campaign} onNavigate={onNavigate} />
-
-        <StatCard
-          icon="⚔"
-          title="Membros"
-          action={{ label: 'Gerenciar membros', onClick: () => onNavigate('membros') }}
-        >
-          <div className="ov-stat__num"><AnimatedNumber value={data.members.length} /></div>
-          <div className="ov-stat__details">
-            <span>{players.length} jogador{players.length !== 1 ? 'es' : ''}</span>
-            {master && <span>Mestre: {master.profile.display_name}</span>}
-            {data.onlineCount > 0 && (
-              <span className="ov-stat__detail--online">● {data.onlineCount} online</span>
-            )}
-          </div>
-        </StatCard>
-
-        <StatCard
-          icon="✦"
-          title="Episódios"
-          action={{ label: 'Ver episódios', onClick: () => onNavigate('sessoes') }}
-        >
-          <div className="ov-stat__num"><AnimatedNumber value={data.sessionsTotal} /></div>
-          <div className="ov-stat__details">
-            {data.sessionsTotal === 0 ? (
-              <span>nenhuma registrada</span>
-            ) : (
-              <>
-                {data.sessionsPlanned > 0 && (
-                  <span>{data.sessionsPlanned} planejada{data.sessionsPlanned !== 1 ? 's' : ''}</span>
-                )}
-                {data.sessionsCompleted > 0 && (
-                  <span>{data.sessionsCompleted} concluída{data.sessionsCompleted !== 1 ? 's' : ''}</span>
-                )}
-                {data.nextPlannedSession && (
-                  <span className="ov-stat__detail--name">
-                    Próxima: {data.nextPlannedSession.title}
-                  </span>
-                )}
-                {data.nextPlannedSession?.session_date && (
-                  <span>
-                    {formatDateShort(data.nextPlannedSession.session_date)}
-                    {' · '}
-                    <strong className={`ov-stat__countdown${daysUntil(data.nextPlannedSession.session_date) === 0 ? ' ov-stat__countdown--today' : ''}`}>
-                      {countdownLabel(data.nextPlannedSession.session_date)}
-                    </strong>
-                  </span>
-                )}
-              </>
-            )}
-          </div>
-        </StatCard>
-
-      </div>
-
-      {/* ── Linha 2: notas ── */}
-      <OverviewNotesCard
-        notesTotal={data.notesTotal}
-        latestNote={data.latestNote}
-        onNavigate={onNavigate}
-      />
-
-    </div>
-  )
+  return <OverviewBoard campaign={campaign} data={data} onNavigate={onNavigate} longDescription={longDescription} />
 }
 
 // ────────────────────────────────────────────────────────
@@ -414,9 +328,11 @@ function MasterDashboard({
 function PlayerDashboard({
   campaign,
   onNavigate,
+  longDescription,
 }: {
   campaign:   CampaignWithRole
   onNavigate: (tab: TabId, sessionSubTab?: SessionSubTabId) => void
+  longDescription: string | null
 }) {
   const campaignId = campaign.id
   const [data,    setData]    = useState<OverviewPlayerData | null>(null)
@@ -434,76 +350,134 @@ function PlayerDashboard({
   if (error)   return <OverviewError message={error} />
   if (!data)   return null
 
-  const masterMember = data.members.find((m) => m.role === 'master')
+  return <OverviewBoard campaign={campaign} data={data} onNavigate={onNavigate} longDescription={longDescription} />
+}
+
+
+// ────────────────────────────────────────────────────────
+// Painel da campanha (mestre e jogador): faixa de números, Sessão + Episódios + Notas
+// na coluna larga, Membros (e a descrição longa) na estreita. Só dados já carregados.
+// ────────────────────────────────────────────────────────
+
+function OverviewBoard({ campaign, data, onNavigate, longDescription }: {
+  campaign:        CampaignWithRole
+  data:            OverviewMasterData | OverviewPlayerData
+  onNavigate:      (tab: TabId, sessionSubTab?: SessionSubTabId) => void
+  longDescription: string | null
+}) {
+  const isMaster = campaign.role === 'master'
+  const master   = data.members.find((m) => m.role === 'master')
+  const players  = data.members.filter((m) => m.role === 'player')
+  const next     = data.nextPlannedSession
+  const today    = next?.session_date ? daysUntil(next.session_date) === 0 : false
 
   return (
     <div className="ov-dashboard">
+      {/* ── Faixa de números (embaixo da capa) ── */}
+      <dl className="ov-strip anim-stagger">
+        <div className="ov-strip__item">
+          <dt>Próxima sessão</dt>
+          <dd>
+            {next?.session_date
+              ? <><span className={today ? 'ov-strip__today' : undefined}>{countdownLabel(next.session_date)}</span> <small>{formatDateShort(next.session_date)}</small></>
+              : next ? 'Sem data' : 'Nenhuma marcada'}
+          </dd>
+        </div>
+        <div className="ov-strip__item">
+          <dt>Episódios</dt>
+          <dd className="num"><AnimatedNumber value={data.sessionsTotal} /></dd>
+        </div>
+        <div className="ov-strip__item">
+          <dt>Online agora</dt>
+          <dd className="num">{data.onlineCount} <small>de {data.members.length}</small></dd>
+        </div>
+        <div className="ov-strip__item">
+          <dt>Notas</dt>
+          <dd className="num"><AnimatedNumber value={data.notesTotal} /></dd>
+        </div>
+      </dl>
 
-      {/* ── Linha 1: cards de resumo ── */}
-      <div className="ov-stats anim-stagger">
+      <div className="ov-grid">
+        <div className="ov-main anim-stagger">
+          <SessionTableCard campaign={campaign} onNavigate={onNavigate} />
 
-        <SessionTableCard campaign={campaign} onNavigate={onNavigate} />
-
-        <StatCard
-          icon="⚔"
-          title="Membros"
-          action={{ label: 'Ver membros', onClick: () => onNavigate('membros') }}
-        >
-          <div className="ov-stat__num"><AnimatedNumber value={data.members.length} /></div>
-          <div className="ov-stat__details">
-            <span>na campanha</span>
-            {masterMember && <span>Mestre: {masterMember.profile.display_name}</span>}
-            {data.onlineCount > 0 && (
-              <span className="ov-stat__detail--online">● {data.onlineCount} online</span>
-            )}
-          </div>
-        </StatCard>
-
-        <StatCard
-          icon="✦"
-          title="Episódios"
-          action={{ label: 'Ver episódios', onClick: () => onNavigate('sessoes') }}
-        >
-          <div className="ov-stat__num"><AnimatedNumber value={data.sessionsTotal} /></div>
-          <div className="ov-stat__details">
+          <StatCard
+            icon="✦"
+            title="Episódios"
+            action={{ label: 'Ver episódios', onClick: () => onNavigate('sessoes') }}
+          >
             {data.sessionsTotal === 0 ? (
-              <span>nenhuma registrada</span>
+              <p className="ov-stat__lead">Nenhum episódio registrado ainda.</p>
             ) : (
               <>
-                {data.sessionsPlanned > 0 && (
-                  <span>{data.sessionsPlanned} planejada{data.sessionsPlanned !== 1 ? 's' : ''}</span>
+                {next ? (
+                  <p className="ov-stat__lead">
+                    <span className="ov-stat__kicker">Próximo</span>
+                    <strong className="ov-stat__detail--name">{next.title}</strong>
+                    {next.session_date && (
+                      <span>
+                        {formatDateShort(next.session_date)}
+                        {' · '}
+                        <strong className={`ov-stat__countdown${today ? ' ov-stat__countdown--today' : ''}`}>
+                          {countdownLabel(next.session_date)}
+                        </strong>
+                      </span>
+                    )}
+                  </p>
+                ) : (
+                  <p className="ov-stat__lead">Nenhum episódio planejado.</p>
                 )}
-                {data.sessionsCompleted > 0 && (
-                  <span>{data.sessionsCompleted} concluída{data.sessionsCompleted !== 1 ? 's' : ''}</span>
-                )}
-                {data.nextPlannedSession && (
-                  <span className="ov-stat__detail--name">
-                    Próxima: {data.nextPlannedSession.title}
-                  </span>
-                )}
-                {data.nextPlannedSession?.session_date && (
-                  <span>
-                    {formatDateShort(data.nextPlannedSession.session_date)}
-                    {' · '}
-                    <strong className={`ov-stat__countdown${daysUntil(data.nextPlannedSession.session_date) === 0 ? ' ov-stat__countdown--today' : ''}`}>
-                      {countdownLabel(data.nextPlannedSession.session_date)}
-                    </strong>
-                  </span>
-                )}
+                <div className="ov-stat__details">
+                  <span>{data.sessionsTotal} no total</span>
+                  {data.sessionsPlanned > 0 && <span>{data.sessionsPlanned} planejado{data.sessionsPlanned !== 1 ? 's' : ''}</span>}
+                  {data.sessionsCompleted > 0 && <span>{data.sessionsCompleted} concluído{data.sessionsCompleted !== 1 ? 's' : ''}</span>}
+                </div>
               </>
             )}
-          </div>
-        </StatCard>
+          </StatCard>
 
+          <OverviewNotesCard
+            notesTotal={data.notesTotal}
+            latestNote={data.latestNote}
+            onNavigate={onNavigate}
+          />
+        </div>
+
+        <aside className="ov-side anim-stagger">
+          <StatCard
+            icon="⚔"
+            title="Membros"
+            action={{ label: isMaster ? 'Gerenciar' : 'Ver membros', onClick: () => onNavigate('membros') }}
+          >
+            <p className="ov-stat__lead">
+              {data.onlineCount > 0
+                ? <span className="ov-stat__detail--online">{data.onlineCount} online agora</span>
+                : <span>Ninguém online agora</span>}
+            </p>
+            <ul className="ov-members" aria-label="Membros da campanha">
+              {[...(master ? [master] : []), ...players].slice(0, 8).map((m) => (
+                <li key={m.id} className="ov-member">
+                  <span className={`ov-member__avatar${m.role === 'master' ? ' ov-member__avatar--master' : ''}`} aria-hidden="true">
+                    {m.profile.avatar_url
+                      ? <img src={m.profile.avatar_url} alt="" loading="lazy" />
+                      : (m.profile.display_name || '?').trim().charAt(0).toUpperCase()}
+                  </span>
+                  <span className="ov-member__name">{m.profile.display_name}</span>
+                  <span className="ov-member__role">{m.role === 'master' ? 'Mestre' : 'Jogador'}</span>
+                </li>
+              ))}
+            </ul>
+            {data.members.length > 8 && <p className="ov-stat__more">e mais {data.members.length - 8}</p>}
+          </StatCard>
+
+          {longDescription && (
+            <section className="ov-about">
+              <h3 className="section-label">Sobre a campanha</h3>
+              <p className="ov-about__text">{longDescription}</p>
+            </section>
+          )}
+        </aside>
       </div>
-
-      {/* ── Linha 2: notas ── */}
-      <OverviewNotesCard
-        notesTotal={data.notesTotal}
-        latestNote={data.latestNote}
-        onNavigate={onNavigate}
-      />
-
     </div>
   )
 }

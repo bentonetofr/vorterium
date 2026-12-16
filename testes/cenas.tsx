@@ -74,14 +74,14 @@ function Harness() {
     const campaign = { id: 'c', name: 'Altherium', role: 'master' } as never
     return (
       <MemoryRouter initialEntries={[q.get('cena') ? `/?cena=${q.get('cena')}` : '/']}>
-        <div style={{ maxWidth: 1180, margin: '24px auto', padding: '0 16px' }}><ScenesPanel campaign={campaign} preview={{ scenes: withContent, world }} /></div>
+        <div style={{ maxWidth: 1180, margin: '24px auto', padding: '0 16px', minWidth: 0, width: '100%', boxSizing: 'border-box' }}><ScenesPanel campaign={campaign} preview={{ scenes: withContent, world }} /></div>
         <DialogHost />
       </MemoryRouter>
     )
   }
   return (
     <MemoryRouter>
-      <div style={{ maxWidth: 1100, margin: '24px auto', padding: '0 16px' }}>
+      <div style={{ maxWidth: 1100, margin: '24px auto', padding: '0 16px', minWidth: 0, width: '100%', boxSizing: 'border-box' }}>
         {sec === 'palco' && <StageSection {...props} />}
         {sec === 'elenco' && <CastSection {...props} />}
         {sec === 'jogo' && <StakesSection {...props} />}

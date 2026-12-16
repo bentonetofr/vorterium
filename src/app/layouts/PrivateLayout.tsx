@@ -216,7 +216,7 @@ function PrivateLayoutContent() {
                   name={campaign.name}
                   cover_url={campaign.cover_url}
                   system={getSystemLabel(campaign.system)}
-                  role={campaign.observer ? 'só leitura' : campaign.role === 'master' ? 'você é o mestre' : formatRole(campaign.role).toLowerCase()}
+                  role={campaign.observer ? 'só leitura' : formatRole(campaign.role).toLowerCase()}
                   onCollapse={toggleCampnav}
                 />
                 <div className="campnav__body">
@@ -334,7 +334,7 @@ function PrivateLayoutContent() {
                   name={campaign.name}
                   cover_url={campaign.cover_url}
                   system={getSystemLabel(campaign.system)}
-                  role={campaign.observer ? 'só leitura' : campaign.role === 'master' ? 'você é o mestre' : formatRole(campaign.role).toLowerCase()}
+                  role={campaign.observer ? 'só leitura' : formatRole(campaign.role).toLowerCase()}
                 />
                 <CampaignSidebarSubmenu
                   campaignId={campaign.id}

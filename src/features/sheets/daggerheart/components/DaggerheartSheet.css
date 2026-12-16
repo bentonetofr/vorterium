@@ -437,7 +437,7 @@ textarea.dh-inline:hover:not(:disabled), textarea.dh-inline:focus { border-color
 .dh-gm .dh-seg { background: none; }
 .dh-gm .dh-seg button { background: var(--bg-elevated, #151a2b); color: var(--text-secondary); border-color: var(--border-base); }
 .dh-gm .dh-seg button.is-on { background: var(--accent, #ffb86b); color: #1a1208; }
-.dh-gm .btn { background: var(--bg-elevated, #151a2b); color: var(--text-primary); border: 1px solid var(--border-base); border-radius: 6px; padding: 4px 12px; cursor: pointer; font: inherit; font-size: 13px; }
+.dh-gm .btn:not(.btn-icon):not(.menu__trigger) { background: var(--bg-elevated, #151a2b); color: var(--text-primary); border: 1px solid var(--border-base); border-radius: 6px; padding: 4px 12px; cursor: pointer; font: inherit; font-size: 13px; }
 .dh-gm__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .dh-gm .dh-empty { color: var(--text-muted); }
 .dh-gm__cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; margin-bottom: 10px; }
@@ -445,7 +445,10 @@ textarea.dh-inline:hover:not(:disabled), textarea.dh-inline:focus { border-color
 .dh-gm__card.is-on { border-color: #8a5cd8; }
 .dh-gm__open { display: grid; gap: 2px; width: 100%; text-align: left; background: none; border: 0; padding: 0; color: var(--text-primary); cursor: pointer; font: inherit; }
 .dh-gm__open small { color: var(--text-muted); }
-.dh-gm__tools { display: flex; gap: 12px; margin-top: 6px; }
+.dh-gm__tools { display: flex; align-items: center; gap: var(--space-1); margin-top: 6px; }
+/* o olho de Esconder/Mostrar: ligado (visível) em verde, desligado apagado */
+.dh-gm__eye[aria-pressed="true"] { color: var(--success); --btn-bg: color-mix(in srgb, var(--success) 12%, transparent); --btn-bd: color-mix(in srgb, var(--success) 45%, transparent); }
+.dh-gm__eye[aria-pressed="false"] { color: var(--text-muted); }
 .dh-gm .dh-link { color: #8fb4e8; }
 /* selo "visível": palavra + cor de sucesso nos dois temas (a pílula verde cravada sumia no claro) */
 .dh-gm__badge { position: absolute; right: 8px; top: 8px; font-style: normal; font-size: var(--text-xs); font-weight: 600; letter-spacing: 0; text-transform: none; padding: 1px 6px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success); }

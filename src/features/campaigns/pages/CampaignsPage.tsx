@@ -9,9 +9,12 @@ import { DeleteCampaignModal } from '../components/DeleteCampaignModal'
 import { CampaignsResume } from '../components/CampaignsResume'
 import { FirstSteps } from '../components/FirstSteps'
 import './CampaignPages.css'
+import './CampaignHub.css'
 import { Loader } from '../../../shared/components/Loader'
 import { confirmDialog } from '../../../shared/components/dialogs'
 import { useMediaQuery } from '../../../shared/lib/useMediaQuery'
+import { Menu, type MenuItem } from '../../../shared/components/Menu'
+import type { ReactNode } from 'react'
 
 export function CampaignsPage() {
   const { user } = useAuth()
@@ -23,9 +26,6 @@ export function CampaignsPage() {
   const [actionError, setActionError] = useState<string | null>(null)
   // campanha que o mestre está excluindo (a janela pede pra escrever DELETAR (nome))
   const [deleting, setDeleting] = useState<CampaignWithRole | null>(null)
-  // celular: o card aberto (um por vez); toca de novo pra fechar
-  const [openId, setOpenId] = useState<string | null>(null)
-  const toggleOpen = (id: string) => setOpenId((cur) => (cur === id ? null : id))
 
   useEffect(() => {
     async function load() {
@@ -77,7 +77,7 @@ export function CampaignsPage() {
     <div className="page">
       <header className="page__header animate-fade-up">
         <div>
-          <h2 className="page__title" style={{ fontSize: 'var(--text-3xl)' }}>
+          <h2 className="page__title">
             Olá, {displayName}
           </h2>
           <p className="page__meta">
@@ -85,7 +85,7 @@ export function CampaignsPage() {
           </p>
         </div>
         <div className="campaigns-header-actions">
-          <Link to="/campanhas/nova" className="btn btn-primary" style={{ borderColor: 'rgba(255,221,184,0.5)', flexShrink: 0 }}>
+          <Link to="/campanhas/nova" className="btn btn-primary">
             + Criar campanha
           </Link>
           <button
@@ -119,11 +119,11 @@ export function CampaignsPage() {
               Campanhas arquivadas
             </h3>
             {archived.length === 0 ? (
-              <p className="page__empty-text">Nenhuma campanha arquivada. Pra arquivar uma, use o botão de envelope ao lado dela na lista.</p>
+              <p className="page__empty-text">Nenhuma campanha arquivada. Pra arquivar uma, use o menu ⋯ dela na lista.</p>
             ) : (
               <div className="campaign-cards anim-stagger">
                 {archived.map((c) => (
-                  <CampaignLine key={c.id} campaign={c} archivedView open={openId === c.id} onToggleOpen={() => toggleOpen(c.id)} busy={busyId === c.id} onToggleArchive={() => void setArchived(c, false)} onDelete={() => setDeleting(c)} />
+                  <CampaignLine key={c.id} campaign={c} archivedView busy={busyId === c.id} onToggleArchive={() => void setArchived(c, false)} onDelete={() => setDeleting(c)} />
                 ))}
               </div>
             )}
@@ -149,7 +149,7 @@ export function CampaignsPage() {
           <div className="page__empty-icon" aria-hidden="true">◈</div>
           <h3 className="page__empty-title">Nenhuma campanha ainda</h3>
           <p className="page__empty-text">Crie sua primeira campanha para começar a jogar.</p>
-          <Link to="/campanhas/nova" className="btn btn-ghost" style={{ borderColor: 'var(--gilded)' }}>
+          <Link to="/campanhas/nova" className="btn btn-primary">
             Criar campanha
           </Link>
         </div>
@@ -168,7 +168,7 @@ export function CampaignsPage() {
                 Campanhas como mestre
               </h3>
               <div className="campaign-cards anim-stagger">
-                {asMaster.map((c) => <CampaignLine key={c.id} campaign={c} open={openId === c.id} onToggleOpen={() => toggleOpen(c.id)} busy={busyId === c.id} onToggleArchive={() => void setArchived(c, true)} onDelete={() => setDeleting(c)} />)}
+                {asMaster.map((c) => <CampaignLine key={c.id} campaign={c} busy={busyId === c.id} onToggleArchive={() => void setArchived(c, true)} onDelete={() => setDeleting(c)} />)}
               </div>
             </section>
           )}
@@ -180,7 +180,7 @@ export function CampaignsPage() {
                 Campanhas como jogador
               </h3>
               <div className="campaign-cards anim-stagger">
-                {asPlayer.map((c) => <CampaignLine key={c.id} campaign={c} open={openId === c.id} onToggleOpen={() => toggleOpen(c.id)} />)}
+                {asPlayer.map((c) => <CampaignLine key={c.id} campaign={c} />)}
               </div>
             </section>
           )}
@@ -208,41 +208,25 @@ function EnvelopeIcon({ open = false }: { open?: boolean }) {
   )
 }
 
-/** A campanha na lista, com (só pro mestre) o botão de envelope que arquiva ou desarquiva. */
-function CampaignLine({ campaign, archivedView = false, busy = false, open = false, onToggleOpen, onToggleArchive, onDelete }: {
-  campaign: CampaignWithRole; archivedView?: boolean; busy?: boolean; open?: boolean; onToggleOpen?: () => void; onToggleArchive?: () => void; onDelete?: () => void
+/** Ações do mestre no menu "⋯" da campanha (arquivar ou desarquivar, excluir). */
+function campaignMenuItems(campaign: CampaignWithRole, archivedView: boolean, onToggleArchive?: () => void, onDelete?: () => void): MenuItem[] {
+  const items: MenuItem[] = []
+  if (onToggleArchive) items.push({ id: 'arquivar', label: archivedView ? 'Desarquivar' : 'Arquivar', icon: <EnvelopeIcon open={archivedView} />, onSelect: onToggleArchive })
+  if (onDelete) items.push({ id: 'excluir', label: `Excluir ${campaign.name}`, icon: <TrashIcon />, danger: true, onSelect: onDelete })
+  return items
+}
+
+/** A campanha na lista: cartão com a capa em destaque no computador; linha no celular. O "⋯" (só o mestre) arquiva e exclui. */
+function CampaignLine({ campaign, archivedView = false, busy = false, onToggleArchive, onDelete }: {
+  campaign: CampaignWithRole; archivedView?: boolean; busy?: boolean; onToggleArchive?: () => void; onDelete?: () => void
 }) {
   const isMaster = campaign.role === 'master'
-  const label = archivedView ? `Desarquivar ${campaign.name}` : `Arquivar ${campaign.name}`
   const phone = useMediaQuery('(max-width: 600px)')
-  if (phone) {
-    return (
-      <MobileCampaignCard
-        campaign={campaign}
-        open={open}
-        onToggle={() => onToggleOpen?.()}
-        archivedView={archivedView}
-        busy={busy}
-        onToggleArchive={isMaster ? onToggleArchive : undefined}
-        onDelete={isMaster ? onDelete : undefined}
-      />
-    )
-  }
-  return (
-    <div className="campaign-line">
-      <CampaignCard campaign={campaign} />
-      {isMaster && onToggleArchive && (
-        <button type="button" className="campaign-line__archive" onClick={onToggleArchive} disabled={busy} title={label} aria-label={label}>
-          <EnvelopeIcon open={archivedView} />
-        </button>
-      )}
-      {isMaster && onDelete && (
-        <button type="button" className="campaign-line__archive campaign-line__delete" onClick={onDelete} disabled={busy} title={`Excluir ${campaign.name}`} aria-label={`Excluir ${campaign.name}`}>
-          <TrashIcon />
-        </button>
-      )}
-    </div>
-  )
+  const items = isMaster && !busy ? campaignMenuItems(campaign, archivedView, onToggleArchive, onDelete) : []
+  const menu = items.length > 0 && <Menu items={items} label={`Mais ações de ${campaign.name}`} />
+  return phone
+    ? <CampaignRow campaign={campaign} menu={menu} />
+    : <CampaignCard campaign={campaign} menu={menu} />
 }
 
 function TrashIcon() {
@@ -256,107 +240,66 @@ function TrashIcon() {
   )
 }
 
-function CampaignCard({ campaign }: { campaign: CampaignWithRole }) {
+/** Computador e tablet: a capa em destaque, com o nome sobre ela (véu escuro, letra clara). */
+function CampaignCard({ campaign, menu }: { campaign: CampaignWithRole; menu: ReactNode }) {
   const sysStatus      = getSystemStatus(campaign.system)
   const sysStatusLabel = STATUS_LABELS[sysStatus]
 
   return (
-    <div className="campaign-card-row">
-      <div
-        className={`campaign-card-row__cover${campaign.cover_url ? '' : ' campaign-card-row__cover--empty'}`}
+    <article className="ccard">
+      <Link to={`/campanhas/${campaign.id}`} className="ccard__cover-link" aria-label={`Entrar em ${campaign.name}`}>
+        <span
+          className={`ccard__cover${campaign.cover_url ? '' : ' ccard__cover--empty'}`}
+          style={campaign.cover_url ? { backgroundImage: `url(${campaign.cover_url})` } : undefined}
+          aria-hidden="true"
+        >
+          {!campaign.cover_url && <span className="ccard__crest">◈</span>}
+        </span>
+        <span className="ccard__over">
+          <span className="ccard__badges">
+            <span className="ccard__badge">{getSystemLabel(campaign.system)}</span>
+            {sysStatusLabel && <span className="ccard__badge">{sysStatusLabel}</span>}
+          </span>
+          <span className="ccard__name">{campaign.name}</span>
+        </span>
+      </Link>
+      <div className="ccard__body">
+        <p className="ccard__meta">
+          <span className={`campaign-card-role campaign-card-role--${campaign.role}`}>{formatRole(campaign.role)}</span>
+          <span className={`campaign-status ${getCampaignStatusClass(campaign.status)}`}>{getCampaignStatusLabel(campaign.status)}</span>
+        </p>
+        {campaign.description
+          ? <p className="ccard__desc">{campaign.description}</p>
+          : <p className="ccard__desc ccard__desc--empty">Sem descrição.</p>}
+        <div className="ccard__actions">
+          <Link to={`/campanhas/${campaign.id}`} className="btn btn-ghost ccard__enter">Entrar</Link>
+          {menu}
+        </div>
+      </div>
+    </article>
+  )
+}
+
+/** Celular: uma linha por campanha (capa pequena, nome, sistema e papel, Abrir e o "⋯"). */
+function CampaignRow({ campaign, menu }: { campaign: CampaignWithRole; menu: ReactNode }) {
+  return (
+    <article className="crow">
+      <span
+        className={`crow__cover${campaign.cover_url ? '' : ' crow__cover--empty'}`}
         style={campaign.cover_url ? { backgroundImage: `url(${campaign.cover_url})` } : undefined}
         aria-hidden="true"
       >
         {!campaign.cover_url && '◈'}
-      </div>
-      <div className="campaign-card-row__info">
-        <span className="campaign-card-row__name">{campaign.name}</span>
-        <div className="campaign-card-row__meta">
-          <span className="badge">{getSystemLabel(campaign.system)}</span>
-          {sysStatusLabel && (
-            <span className={`system-status-badge system-status-badge--${sysStatus}`}>
-              {sysStatusLabel}
-            </span>
-          )}
-          <span className={`campaign-card-role campaign-card-role--${campaign.role}`}>
-            {formatRole(campaign.role)}
-          </span>
-          <span className={`campaign-status ${getCampaignStatusClass(campaign.status)}`}>
-            {getCampaignStatusLabel(campaign.status)}
-          </span>
-        </div>
-        {campaign.description && (
-          <p className="campaign-card-row__desc">{campaign.description}</p>
-        )}
-      </div>
-      <Link
-        to={`/campanhas/${campaign.id}`}
-        className="btn btn-ghost campaign-card-row__enter"
-      >
-        Entrar →
-      </Link>
-    </div>
-  )
-}
-
-/**
- * Celular: o card mostra só o principal (capa, nome inteiro, papel e status). Tocando, ele abre um pouco
- * e mostra o resto (sistema, descrição, capa grande) com o botão Entrar; o mestre também arquiva e exclui por ali.
- */
-function MobileCampaignCard({ campaign, open, onToggle, archivedView, busy, onToggleArchive, onDelete }: {
-  campaign: CampaignWithRole; open: boolean; onToggle: () => void; archivedView: boolean; busy: boolean
-  onToggleArchive?: () => void; onDelete?: () => void
-}) {
-  const sysStatus = getSystemStatus(campaign.system)
-  const sysStatusLabel = STATUS_LABELS[sysStatus]
-  const bodyId = `mcard-${campaign.id}`
-  return (
-    <div className={`mcard${open ? ' mcard--open' : ''}`}>
-      <button type="button" className="mcard__head" onClick={onToggle} aria-expanded={open} aria-controls={bodyId}>
-        <span
-          className={`mcard__cover${campaign.cover_url ? '' : ' mcard__cover--empty'}`}
-          style={campaign.cover_url ? { backgroundImage: `url(${campaign.cover_url})` } : undefined}
-          aria-hidden="true"
-        >
-          {!campaign.cover_url && '◈'}
+      </span>
+      <span className="crow__main">
+        <span className="crow__name">{campaign.name}</span>
+        <span className="crow__meta">
+          {getSystemLabel(campaign.system)} · {formatRole(campaign.role).toLowerCase()}
+          {campaign.status !== 'active' && <> · {getCampaignStatusLabel(campaign.status).toLowerCase()}</>}
         </span>
-        <span className="mcard__main">
-          <span className="mcard__name">{campaign.name}</span>
-          <span className="mcard__sub">
-            <span className={`campaign-card-role campaign-card-role--${campaign.role}`}>{formatRole(campaign.role)}</span>
-            <span className={`campaign-status ${getCampaignStatusClass(campaign.status)}`}>{getCampaignStatusLabel(campaign.status)}</span>
-          </span>
-        </span>
-        <span className="mcard__chev" aria-hidden="true">▾</span>
-      </button>
-
-      <div className="mcard__body" id={bodyId} role="region" aria-label={`Mais sobre ${campaign.name}`}>
-        <div className="mcard__inner">
-          {campaign.cover_url && (
-            <div className="mcard__banner" style={{ backgroundImage: `url(${campaign.cover_url})` }} aria-hidden="true" />
-          )}
-          <div className="mcard__meta">
-            <span className="badge">{getSystemLabel(campaign.system)}</span>
-            {sysStatusLabel && <span className={`system-status-badge system-status-badge--${sysStatus}`}>{sysStatusLabel}</span>}
-          </div>
-          {campaign.description
-            ? <p className="mcard__desc">{campaign.description}</p>
-            : <p className="mcard__desc mcard__desc--empty">Sem descrição.</p>}
-          <div className="mcard__actions">
-            <Link to={`/campanhas/${campaign.id}`} className="btn btn-primary mcard__enter" tabIndex={open ? 0 : -1}>Entrar →</Link>
-            {onToggleArchive && (
-              <button type="button" className="btn btn-ghost mcard__aux" onClick={onToggleArchive} disabled={busy} tabIndex={open ? 0 : -1}>
-                <EnvelopeIcon open={archivedView} /> {archivedView ? 'Desarquivar' : 'Arquivar'}
-              </button>
-            )}
-            {onDelete && (
-              <button type="button" className="btn btn-ghost mcard__aux mcard__aux--danger" onClick={onDelete} disabled={busy} tabIndex={open ? 0 : -1} aria-label={`Excluir ${campaign.name}`}>
-                <TrashIcon /> Excluir
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
+      </span>
+      <Link to={`/campanhas/${campaign.id}`} className="btn btn-ghost btn-sm crow__open">Abrir</Link>
+      {menu}
+    </article>
   )
 }

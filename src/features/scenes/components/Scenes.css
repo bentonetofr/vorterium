@@ -229,3 +229,15 @@
 
 .entry-picker__search { width: 100%; padding: 8px 10px; font: inherit; color: var(--text-primary); background: var(--bg-base); border: 1px solid var(--border-dim); border-radius: 8px; }
 .entry-picker__search:focus { outline: none; border-color: var(--gilded); }
+
+/* ═══ Cena aberta no celular (5.5): nada passa da tela ═══
+   As abas da cena (botões sem quebra) davam a largura mínima ao editor inteiro (814 px a 390).
+   O editor pode encolher, as abas viram uma linha que rola e o lado (salvo + situação) desce. */
+.scene-editor, .scene-editor > * { min-width: 0; }
+.scene-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.scene-tabs::-webkit-scrollbar { display: none; }
+@media (max-width: 900px) {
+  .scene-editor__head { flex-direction: column; align-items: stretch; }
+  .scene-editor__side { justify-content: space-between; flex-wrap: wrap; }
+  .scene-work { grid-template-columns: minmax(0, 1fr); }
+}

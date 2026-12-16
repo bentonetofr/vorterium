@@ -340,3 +340,7 @@
 .tl .mesa-howto summary:hover { color: var(--tl-text); }
 .tl .mesa-howto summary:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 2px; }
 .tl .mesa-howto .mesa-hint { margin: var(--space-1) 0 0; }
+
+/* o palco é sempre escuro (é vídeo): o texto do vazio fica claro nos dois temas */
+.tl .mesa-stage .tl-empty__title { color: #f3eee2; }
+.tl .mesa-stage .tl-empty__text { color: rgba(243, 238, 226, 0.72); }
