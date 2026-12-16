@@ -55,6 +55,8 @@ export function MorePage() {
           <h1 className="tool-page__title">Mais</h1>
         </div>
       </div>
+      {/* Perfil saiu da doca do celular (lá entrou Ferramentas): mora aqui agora */}
+      {renderGroup('Conta', [{ to: '/perfil', icon: '◉', label: 'Perfil', hint: 'Seu nome, sua foto e a sua conta' }])}
       {renderGroup('Ferramentas', TOOL_NAV)}
       {renderGroup('Vorterium', SITE_NAV)}
 

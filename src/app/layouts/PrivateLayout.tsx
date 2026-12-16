@@ -54,6 +54,10 @@ import { Collapse } from '../../shared/components/Collapse'
 import { COMPACT_QUERY, useMediaQuery } from '../../shared/lib/useMediaQuery'
 import { useOpenFloatingPanel } from '../../shared/lib/floatingPanels'
 import { useScrollingDown } from '../../shared/lib/useScrollingDown'
+import { Menu } from '../../shared/components/Menu'
+import { getSystemLabel, formatRole } from '../../shared/utils/campaign'
+import { useFeature } from '../../features/control/siteFeatures'
+import { WIKI_FEATURE } from '../../features/wiki/wikiPure'
 import { useUnseenChangelog } from '../../shared/constants/changelog'
 import { SITE_NAV, TOOL_NAV, pageLabel, type NavItem } from '../navigation'
 import './PrivateLayout.css'
@@ -80,14 +84,40 @@ export function PrivateLayout() {
   )
 }
 
+/** Trilho de ícones (computador): as páginas gerais do site. */
+const RAIL_MAIN = [
+  { to: '/campanhas',     label: 'Campanhas' },
+  { to: '/minhas-fichas', label: 'Minhas fichas' },
+  { to: '/atividade',     label: 'Atividade' },
+] as const
+
+/** Doca do celular fora de uma campanha. Perfil mora no "Mais"; Ferramentas é o botão das ferramentas (dados, chat...). */
 const BOTTOM_NAV_ITEMS = [
   { to: '/campanhas',     label: 'Campanhas' },
   { to: '/minhas-fichas', label: 'Fichas' },
   { to: '/atividade',     label: 'Atividade' },
-  { to: '/perfil',        label: 'Perfil' },
-  // Biblioteca, Meu bestiário, Galeria, Novidades, Ajuda e Feedback.
-  { to: '/mais',          label: 'Mais' },
 ] as const
+
+/** Ícones da doca que não são páginas do site (Sessão, Wiki, Episódios, Ferramentas). */
+function DockIcon({ name }: { name: 'sessao' | 'wiki' | 'episodios' | 'ferramentas' }) {
+  const paths = {
+    sessao: <><rect x="3" y="4.5" width="18" height="12" rx="1.5" /><path d="M8 20h8M12 16.5V20" /></>,
+    wiki: <><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z" /><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z" /></>,
+    episodios: <><rect x="4" y="5" width="16" height="15" rx="1.5" /><path d="M4 9.5h16M8.5 3v4M15.5 3v4" /></>,
+    ferramentas: <><path d="M4 7h16M4 12h16M4 17h16" /></>,
+  }
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {paths[name]}
+    </svg>
+  )
+}
+
+/** Menu da campanha aberto ou recolhido (computador), lembrado neste navegador. */
+const CAMPNAV_KEY = 'vorterium:menu-campanha-recolhido'
+function readCampnavCollapsed(): boolean {
+  try { return localStorage.getItem(CAMPNAV_KEY) === '1' } catch { return false }
+}
 
 /** Páginas que moram dentro do "Mais" no celular (acendem o botão dele). */
 const MORE_PATHS = ['/mais', ...TOOL_NAV.map((i) => i.to), ...SITE_NAV.map((i) => i.to)]
@@ -103,6 +133,19 @@ function PrivateLayoutContent() {
   // conta dev vendo a campanha: só leitura, sem avisos, dados, notas nem jogos (ver shared/lib/observer.ts)
   const observer = useObserver()
   const [mobileCampaignMenuOpen, setMobileCampaignMenuOpen] = useState(false)
+  // menu da campanha (computador): a pessoa pode recolher pra sobrar tela (Sessão, Quadro)
+  const [campnavCollapsed, setCampnavCollapsed] = useState(readCampnavCollapsed)
+  function toggleCampnav() {
+    setCampnavCollapsed((v) => {
+      try { localStorage.setItem(CAMPNAV_KEY, v ? '0' : '1') } catch { /* sem armazenamento: vale até recarregar */ }
+      return !v
+    })
+  }
+  // a doca do celular aparece até 900 px; nela o botão das ferramentas vira um item da doca
+  const docked = useMediaQuery('(max-width: 900px)')
+  const wikiOn = useFeature(WIKI_FEATURE).visible
+  // os botões "do canto" que pouca gente usa (joguinhos, controle, dono) ficam atrás de um "⋯" no computador
+  const [moreFabsOpen, setMoreFabsOpen] = useState(false)
   // celular e tablet: os botões do canto (sino, dado, chat...) ficam recolhidos num só, pra não taparem formulários e botões
   const compact = useMediaQuery(COMPACT_QUERY)
   const [toolsOpen, setToolsOpen] = useState(false)
