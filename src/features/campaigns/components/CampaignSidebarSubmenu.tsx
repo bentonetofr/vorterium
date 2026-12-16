@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import { CAMPAIGN_SECTIONS } from '../campaignSections'
+import { CAMPAIGN_SECTIONS, CAMPAIGN_SECTION_GROUPS, type CampaignSectionGroup } from '../campaignSections'
+import { useAuth } from '../../auth/AuthProvider'
 import { useMesaStream } from '../../mesa/MesaStreamProvider'
 import { useScreenShare } from '../../mesa/screen/ScreenShareProvider'
 import { useCurrentCampaign } from '../CurrentCampaignContext'
@@ -37,6 +39,17 @@ export function CampaignSidebarSubmenu({ campaignId, chatUnread, privateUnread, 
   // As cenas puxam cartões da Wiki e são só do mestre.
   const scenesVisible = useFeature(SCENES_FEATURE).visible && wikiVisible && campaign?.id === campaignId && campaign.role === 'master'
   const notebookLabel = notebooks.length === 1 ? notebooks[0].title : 'Anotações dos jogadores'
+  // Grupos começam abertos; o que a pessoa fecha fica lembrado neste navegador (por conta).
+  const { user } = useAuth()
+  const groupsKey = `vorterium:menu-campanha:${user?.id ?? 'anon'}`
+  const [closed, setClosed] = useState<CampaignSectionGroup[]>(() => readClosedGroups(groupsKey))
+  function toggleGroup(id: CampaignSectionGroup) {
+    setClosed((cur) => {
+      const next = cur.includes(id) ? cur.filter((g) => g !== id) : [...cur, id]
+      try { localStorage.setItem(groupsKey, JSON.stringify(next)) } catch { /* sem armazenamento: vale até recarregar */ }
+      return next
+    })
+  }
   const renderSection = (section: (typeof CAMPAIGN_SECTIONS)[number]) => (
         <NavLink
           key={section.id}
@@ -60,20 +73,53 @@ export function CampaignSidebarSubmenu({ campaignId, chatUnread, privateUnread, 
           )}
         </NavLink>
   )
+  const visible = CAMPAIGN_SECTIONS.filter((s) => (s.id !== 'wiki' || wikiVisible) && (s.id !== 'grafo' || graphVisible) && (s.id !== 'calendario' || calendarVisible) && (s.id !== 'cronos' || cronosVisible) && (s.id !== 'genealogia' || genealogyVisible) && (s.id !== 'cenas' || scenesVisible))
   return (
-    <div className="campaign-submenu anim-stagger">
-      {CAMPAIGN_SECTIONS.filter((s) => s.id !== 'configuracoes' && (s.id !== 'wiki' || wikiVisible) && (s.id !== 'grafo' || graphVisible) && (s.id !== 'calendario' || calendarVisible) && (s.id !== 'cronos' || cronosVisible) && (s.id !== 'genealogia' || genealogyVisible) && (s.id !== 'cenas' || scenesVisible)).map(renderSection)}
-      {notebooks.length > 0 && (
-        <NavLink
-          to={`/campanhas/${campaignId}/anotacoes`}
-          className={({ isActive }) => `campaign-submenu__item${isActive ? ' campaign-submenu__item--active' : ''}`}
-          onClick={onNavigate}
-        >
-          <span className="campaign-submenu__label">{notebookLabel}</span>
-        </NavLink>
-      )}
-      {/* Configurações sempre por último, depois das anotações dos jogadores. */}
-      {CAMPAIGN_SECTIONS.filter((s) => s.id === 'configuracoes').map(renderSection)}
+    <div className="campaign-submenu">
+      {CAMPAIGN_SECTION_GROUPS.map((group) => {
+        const items = visible.filter((s) => s.group === group.id)
+        // Anotações dos jogadores (só o mestre) entram no fim do Registro.
+        const notebookLink = group.id === 'registro' && notebooks.length > 0 && (
+          <NavLink
+            key="anotacoes"
+            to={`/campanhas/${campaignId}/anotacoes`}
+            className={({ isActive }) => `campaign-submenu__item${isActive ? ' campaign-submenu__item--active' : ''}`}
+            onClick={onNavigate}
+          >
+            <span className="campaign-submenu__label">{notebookLabel}</span>
+          </NavLink>
+        )
+        if (items.length === 0 && !notebookLink) return null
+        // Configurações vem por último, sozinha, sem título de grupo.
+        if (group.id === 'config') return <div key={group.id} className="campaign-submenu__tail">{items.map(renderSection)}</div>
+        const open = !closed.includes(group.id)
+        const listId = `campaign-submenu-${group.id}${onNavigate ? '-m' : ''}`
+        return (
+          <div key={group.id} className="campaign-submenu__group">
+            <button
+              type="button"
+              className="campaign-submenu__group-head"
+              aria-expanded={open}
+              aria-controls={listId}
+              onClick={() => toggleGroup(group.id)}
+            >
+              <span>{group.label}</span>
+              <svg className="campaign-submenu__chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            </button>
+            <div id={listId} className="campaign-submenu__items" hidden={!open}>
+              {items.map(renderSection)}
+              {notebookLink}
+            </div>
+          </div>
+        )
+      })}
     </div>
   )
+}
+
+function readClosedGroups(key: string): CampaignSectionGroup[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(key) ?? '[]') as unknown
+    return Array.isArray(raw) ? raw.filter((g): g is CampaignSectionGroup => typeof g === 'string') : []
+  } catch { return [] }
 }

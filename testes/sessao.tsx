@@ -1,6 +1,7 @@
 // Teste do selo de sessão aberta (só no `npm run dev`): /testes/sessao.html
 import { createRoot } from 'react-dom/client'
 import '../src/index.css'
+import '../src/shared/theme/cartografo.css' // variante Cartógrafo (data-palette), por cima dos tokens
 import { SessionLiveBadge } from '../src/features/sessions/components/SessionLiveBadge'
 import { endPromptCopy, setLiveSession } from '../src/features/sessions/services/liveSession'
 import { DialogHost, confirmDialog } from '../src/shared/components/dialogs'

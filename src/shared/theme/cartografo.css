@@ -1,0 +1,171 @@
+/* ═══════════════════════════════════════════════════════════
+   VARIANTE "CARTÓGRAFO" (docs/redesign/proposta.md 13.1; pesquisa.md 11, Direção C)
+   A campanha como mapa de exploração: tinta azul-petróleo, latão como acento,
+   brasa como apoio, Alegreya + Alegreya Sans e curvas de nível no fundo.
+
+   Liga com data-palette="cartografo" no <html> (ThemeProvider.tsx e o script
+   anti-flash do index.html; fica só no localStorage, nada no banco).
+   Escuro e claro continuam independentes: 4 combinações.
+
+   Força de seletor (este arquivo vem ANTES do a11y.css e dos globais):
+   - :root[data-palette]                      (0,2,0) vence :root e [data-theme="light"] do index/refine;
+   - :root[data-palette][data-theme="light"]  (0,3,0);
+   - o alto contraste do a11y.css vem depois e vence nos tokens que ele define;
+     os dois blocos de alto contraste daqui (0,4,0) só trocam o que precisa de
+     valor próprio sobre os fundos petróleo (conferido: cart/check.js, 0 abaixo de 7).
+   Contraste AA dos pares: pesquisa/contraste.js C (0 ✗) + cart/check.js.
+   ═══════════════════════════════════════════════════════════ */
+
+:root[data-palette="cartografo"] {
+  /* Fundos — tinta de mapa, do poço ao mais alto */
+  --bg-void:     #061012;
+  --bg-base:     #0a1619;
+  --bg-surface:  #0f1f23;
+  --bg-elevated: #15292e;
+  --bg-overlay:  #1c343a;
+  --bg-bright:   #254047;
+
+  --border-dim:    rgba(205, 232, 226, 0.08);
+  --border-base:   rgba(205, 232, 226, 0.15);
+  --border-bright: rgba(205, 232, 226, 0.46);
+
+  --text-primary:   #e2ebe8;
+  --text-secondary: #afc1bc;
+  --text-muted:     #94aea8;
+  --text-inverse:   #1d1303;
+
+  /* Latão: o acento único (ação principal, ativo, foco, nome da campanha) */
+  --accent:        #d8aa52;
+  --accent-bright: #ecc67c;
+  --accent-dim:    #a98236;
+  --accent-glow:   rgba(236, 198, 124, 0.12);
+  --accent-hover:  #f2d396;
+  --accent-2:      #ee9068;   /* brasa: "sua vez" */
+  --accent-3:      #c9aef2;   /* tinta violeta: marca do mestre (segredo) */
+  --gilded:        rgba(216, 170, 82, 0.40);
+  --gilded-bright: rgba(216, 170, 82, 1);
+
+  --danger:        #f48a84;
+  --danger-bright: #f7a09a;
+  --warning:       #efb05a;
+  --success:       #8fcf86;
+  --info:          #8cbcef;
+
+  /* Tipografia: Alegreya (títulos, texto de mundo) + Alegreya Sans (interface) */
+  --font-display: 'Vt Emoji Mono', 'Alegreya', 'Fraunces', Georgia, serif;
+  --font-body:    'Vt Emoji Mono', 'Alegreya Sans', 'Figtree', system-ui, sans-serif;
+  --font-label:   'Vt Emoji Mono', 'Alegreya Sans', 'Figtree', system-ui, sans-serif;
+  --font-mono:    'Vt Emoji Mono', 'Alegreya Sans', 'Figtree', system-ui, sans-serif;
+
+  /* Forma: cantos de folha de mapa, um pouco mais secos que os da Noite e Ouro */
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+
+  /* Acabamento (os mesmos nomes do refine.css) */
+  --surface-sheen: none;
+  --surface-edge:  inset 0 1px 0 rgba(205, 232, 226, 0.035);
+  --shadow-card:   0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-float:  0 16px 40px -12px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.32);
+  --tint-active:   rgba(236, 198, 124, 0.11);
+  --tint-hover:    rgba(205, 232, 226, 0.06);
+
+  /* Curvas de nível (textura do fundo da página) */
+  --carto-contours: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='520'%3E%3Cg fill='none' stroke='%23cde8e2' stroke-opacity='.055' stroke-width='1.1'%3E%3Cpath d='M-20 250c70-80 160-100 240-45s170 45 290-35'/%3E%3Cpath d='M-20 285c80-78 170-90 245-35s170 45 285-28'/%3E%3Cpath d='M-20 320c90-72 180-80 250-24s170 45 280-22'/%3E%3Cpath d='M-20 140c100-46 180-34 260 12s160 34 270-22'/%3E%3Cpath d='M-20 104c100-46 190-34 268 12s160 28 262-28'/%3E%3Cpath d='M-20 68c104-44 196-32 276 12s158 24 254-34'/%3E%3Cellipse cx='380' cy='420' rx='64' ry='32'/%3E%3Cellipse cx='380' cy='420' rx='100' ry='54'/%3E%3Cellipse cx='380' cy='420' rx='136' ry='76'/%3E%3Cellipse cx='96' cy='452' rx='40' ry='22'/%3E%3C/g%3E%3C/svg%3E");
+  --carto-glow-1: rgba(216, 170, 82, 0.06);
+  --carto-glow-2: rgba(47, 107, 104, 0.22);
+}
+
+:root[data-palette="cartografo"][data-theme="light"] {
+  /* "Papel de mapa": cinza-esverdeado claro, tinta petróleo */
+  --bg-void:     #e2e3d8;
+  --bg-base:     #efefe6;
+  --bg-surface:  #f7f7f1;
+  --bg-elevated: #fdfdfa;
+  --bg-overlay:  #ffffff;
+  --bg-bright:   #e4e5da;
+
+  --border-dim:    rgba(16, 40, 38, 0.11);
+  --border-base:   rgba(16, 40, 38, 0.20);
+  --border-bright: rgba(16, 40, 38, 0.52);
+
+  --text-primary:   #11201f;
+  --text-secondary: #37484a;
+  --text-muted:     #56676a;
+  --text-inverse:   #fffbf0;
+
+  --accent:        #7a5810;
+  --accent-bright: #6a4c0c;
+  --accent-dim:    #977430;
+  --accent-glow:   rgba(122, 88, 16, 0.10);
+  --accent-hover:  #584009;
+  --accent-2:      #a8441f;
+  --accent-3:      #5d4595;
+  --gilded:        rgba(122, 88, 16, 0.32);
+  --gilded-bright: rgba(122, 88, 16, 0.80);
+
+  --danger:        #ae2c26;
+  --danger-bright: #8c211c;
+  --warning:       #8f5200;
+  --success:       #2c6a33;
+  --info:          #22569f;
+
+  --surface-sheen: none;
+  --surface-edge:  inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  --shadow-card:   0 1px 2px rgba(16, 40, 38, 0.08), 0 8px 24px -14px rgba(16, 40, 38, 0.22);
+  --shadow-float:  0 16px 36px -14px rgba(16, 40, 38, 0.32), 0 2px 6px rgba(16, 40, 38, 0.1);
+  --tint-active:   rgba(122, 88, 16, 0.10);
+  --tint-hover:    rgba(16, 40, 38, 0.06);
+
+  --carto-contours: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='520'%3E%3Cg fill='none' stroke='%23102826' stroke-opacity='.06' stroke-width='1.1'%3E%3Cpath d='M-20 250c70-80 160-100 240-45s170 45 290-35'/%3E%3Cpath d='M-20 285c80-78 170-90 245-35s170 45 285-28'/%3E%3Cpath d='M-20 320c90-72 180-80 250-24s170 45 280-22'/%3E%3Cpath d='M-20 140c100-46 180-34 260 12s160 34 270-22'/%3E%3Cpath d='M-20 104c100-46 190-34 268 12s160 28 262-28'/%3E%3Cpath d='M-20 68c104-44 196-32 276 12s158 24 254-34'/%3E%3Cellipse cx='380' cy='420' rx='64' ry='32'/%3E%3Cellipse cx='380' cy='420' rx='100' ry='54'/%3E%3Cellipse cx='380' cy='420' rx='136' ry='76'/%3E%3Cellipse cx='96' cy='452' rx='40' ry='22'/%3E%3C/g%3E%3C/svg%3E");
+  --carto-glow-1: rgba(255, 255, 255, 0.5);
+  --carto-glow-2: rgba(47, 107, 104, 0.10);
+}
+
+/* Alto contraste por cima da Cartógrafo: o a11y.css (que vem depois) já põe texto, borda e status;
+   aqui só o que precisa de outro valor sobre os fundos petróleo (meta 7:1 no pior fundo). */
+:root[data-palette="cartografo"]:not([data-theme="light"])[data-high-contrast="on"] {
+  --text-muted: #e2d6c4;
+  --accent:     #f8cb72;
+  --accent-2:   #ffc2a6;
+  --accent-3:   #e0ccff;
+  --danger:     #ffc0ba;
+  --danger-bright: #ffc0ba;
+}
+:root[data-palette="cartografo"][data-theme="light"][data-high-contrast="on"] {
+  --accent-2: #7a2a14;
+  --accent-3: #3f2a6e;
+}
+
+/* ── Fundo: curvas de nível + uma luz de latão no alto, petróleo embaixo ── */
+:root[data-palette="cartografo"] body {
+  background-image: var(--carto-contours);
+  background-size: 520px 520px;
+  background-attachment: fixed;
+}
+:root[data-palette="cartografo"] .private-layout::before,
+:root[data-palette="cartografo"][data-theme="light"] .private-layout::before {
+  background:
+    radial-gradient(1100px 640px at 94% -16%, var(--carto-glow-1), transparent 62%),
+    radial-gradient(900px 620px at 2% 114%, var(--carto-glow-2), transparent 60%);
+}
+
+/* ── Marcador do cabeçalho: rosa dos ventos de 4 pontas no lugar do losango ── */
+:root[data-palette="cartografo"] :is(.page__header, .tool-page__header, .my-sheets-page__header, .gact-page__header)::before {
+  width: 13px;
+  height: 13px;
+  left: -3px;
+  bottom: -6px;
+  transform: none;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+:root[data-palette="cartografo"] :is(.page__header, .tool-page__header, .my-sheets-page__header, .gact-page__header)::after {
+  left: 16px;
+}
+
+/* ── Capas como folha de mapa: canto de cima à direita dobrado ── */
+:root[data-palette="cartografo"] :is(.campaign-card-row__cover, .mcard__cover, .mcard__banner, .campaign-area__cover) {
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+}
+
+/* Alegreya tem olho menor que Fraunces: títulos um pouco mais pesados e sem o aperto de letra */
+:root[data-palette="cartografo"] :is(h1, h2, h3, h4, .page__title, .fantasy-title) { letter-spacing: 0; }

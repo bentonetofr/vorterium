@@ -101,7 +101,7 @@ function Volume({ id, label, hint, value, muted, dim, onValue, onMute, onTest }:
 
 export function SettingsPanel({ onClose }: { onClose: () => void }) {
   const s = useSettings()
-  const { theme, setTheme } = useTheme()
+  const { theme, setTheme, palette, setPalette } = useTheme()
   const [tab, setTab] = useState<Tab>('sons')
   const titleId = useId()
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({})
@@ -182,6 +182,19 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                     <button key={v} type="button" role="radio" aria-checked={theme === v} className="cfg-seg__btn" onClick={() => setTheme(v)}>{label}</button>
                   ))}
                 </div>
+              </div>
+              <div className="cfg-block">
+                <span className="cfg-row__label" id="cfg-palette-l">Estilo do site</span>
+                <div className="cfg-seg" role="radiogroup" aria-labelledby="cfg-palette-l">
+                  {([['noite', 'Noite e Ouro'], ['cartografo', 'Cartógrafo']] as const).map(([v, label]) => (
+                    <button key={v} type="button" role="radio" aria-checked={palette === v} className="cfg-seg__btn" onClick={() => setPalette(v)}>{label}</button>
+                  ))}
+                </div>
+                <p className="cfg-row__hint">
+                  {palette === 'cartografo'
+                    ? 'Azul-petróleo, latão e brasa, com letras de livro antigo e curvas de nível no fundo. Vale junto com o modo escuro ou claro e fica guardado só neste navegador.'
+                    : 'Azul-noite com um dourado: o visual padrão do Vorterium. Vale junto com o modo escuro ou claro.'}
+                </p>
               </div>
               <div className="cfg-block">
                 <span className="cfg-row__label" id="cfg-scale-l">Tamanho do texto</span>

@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import '../src/index.css'
+import '../src/shared/theme/cartografo.css' // variante Cartógrafo (data-palette), por cima dos tokens
 import '../src/shared/theme/motion.css'
 import '../src/shared/theme/refine.css'
 import { supabase } from '../src/shared/lib/supabase'

@@ -2,6 +2,7 @@
 // Compara, no seu aparelho, o que o site faz hoje quando vários jogadores rolam ao mesmo tempo (um palco 3D novo para cada rolagem
 // vista) com reaproveitar um palco só. Os números saem em window.__rajada e na tela.
 import '../src/index.css'
+import '../src/shared/theme/cartografo.css' // variante Cartógrafo (data-palette), por cima dos tokens
 
 const N = 5
 const out: string[] = []

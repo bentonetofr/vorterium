@@ -301,7 +301,6 @@
   border-color: var(--tda-blood-glow);
   box-shadow: var(--shadow-md);
 }
-.tda-sheet-tabs .campaign-tab { padding: var(--space-2) var(--space-6); font-size: var(--text-sm); }
 .tda-tab-panel { display: flex; flex-direction: column; gap: var(--space-6); }
 .tda-columns {
   display: grid;
@@ -774,32 +773,7 @@
 .tda-stepper__btn { border-radius: 0; font-family: var(--font-display); }
 .tda-stepper__btn:hover:not(:disabled) { color: var(--bg-void); background: var(--text-primary); border-color: var(--text-primary); }
 
-/* ── Abas: texto solto com sublinhado, como o menu do jogo ── */
-.tda-sheet-tabs {
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid var(--border-base);
-  border-radius: 0;
-  box-shadow: none;
-  padding: 0;
-  gap: var(--space-1);
-}
-.tda-sheet-tabs .campaign-tab {
-  font-family: var(--font-display);
-  font-size: var(--text-md);
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  border-radius: 0;
-  color: var(--text-muted);
-}
-.tda-sheet-tabs .campaign-tab:hover:not(.campaign-tab--active) { background: transparent; color: var(--text-primary); }
-.tda-sheet-tabs .campaign-tab--active { background: transparent; color: var(--text-primary); }
-.tda-sheet-tabs .tab-indicator {
-  background: transparent;
-  box-shadow: none;
-  border-radius: 0;
-  border-bottom: 2px solid var(--text-primary);
-}
+/* ── Abas: pintura no refine.css (proposta 4.3, igual às outras fichas) ── */
 .tda-sheet-tabs .tab-indicator::after { display: none; }
 
 /* ── Cards ── */
@@ -1260,7 +1234,6 @@
   .tda-hero { padding: var(--space-4); }
   .tda-hero__name { font-size: var(--text-2xl); }
   .tda-hero__actions .tda-btn { padding: var(--space-2); }
-  .tda-sheet-tabs .campaign-tab { padding: var(--space-2) var(--space-3); }
   .tda-row { flex-wrap: wrap; }
   .tda-row .tda-row__name { flex-basis: calc(100% - 38px); }
   .tda-row .tda-row__select { flex: 1 1 0; width: auto; }
@@ -1279,5 +1252,4 @@
 
 @media (max-width: 560px) {
   .tda-hero__name { font-size: var(--text-3xl); }
-  .tda-sheet-tabs .campaign-tab { letter-spacing: 0.1em; }
 }

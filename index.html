@@ -6,7 +6,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..600&family=Figtree:ital,wght@0,400..800;1,400..600&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Cinzel:wght@500;600;700&family=Almendra:ital,wght@0,400;0,700;1,400&family=Caveat:wght@500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..600&family=Figtree:ital,wght@0,400..800;1,400..600&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Cinzel:wght@500;600;700&family=Almendra:ital,wght@0,400;0,700;1,400&family=Caveat:wght@500;600&family=Alegreya:ital,wght@0,400..800;1,400..600&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,400&display=swap"
       rel="stylesheet"
     />
     <title>Vorterium</title>
@@ -27,9 +27,11 @@
     -->
     <script>
       (function () {
-        var t = null;
-        try { t = localStorage.getItem('campaign-lab-theme'); } catch (e) {}
+        var t = null, p = null;
+        try { t = localStorage.getItem('campaign-lab-theme'); p = localStorage.getItem('vorterium:palette'); } catch (e) {}
         document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
+        // estilo do site (variante Cartógrafo): só no navegador, ver ThemeProvider.tsx
+        if (p === 'cartografo') document.documentElement.setAttribute('data-palette', 'cartografo');
       })();
     </script>
   </head>
