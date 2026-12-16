@@ -76,342 +76,338 @@
   .fab-panel--fit { height: auto; max-height: max(140px, min(460px, calc(100dvh - var(--bottom-nav-h) - 48px - 140px - var(--fab-toasts-space, 0px)))); }
 }
 
-/* ── Sidebar — desktop ── */
+/* ═══════════════════════════════════════════════════════════
+   CASCA (bloco 2 da repaginação, proposta 13.2 e 8)
+   Computador: trilho fino de ícones (páginas gerais) + menu da campanha
+   agrupado, com a capa e o nome no topo. Celular: barra de cima fina e a
+   doca embaixo (Ferramentas dentro dela; "Mais" abre uma folha).
+   ═══════════════════════════════════════════════════════════ */
+:root {
+  --rail-w: 72px;
+  --campnav-w: 256px;
+  --shell-w: var(--rail-w);
+}
+.private-layout--campnav { --shell-w: calc(var(--rail-w) + var(--campnav-w)); }
+
 .sidebar {
-  width: 256px;
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 100;
+  display: flex;
   min-height: 100vh;
   min-height: 100dvh;
-  background: var(--bg-surface);
-  border-right: 1px solid var(--border-dim);
+  background: transparent;
+}
+
+/* ── Trilho ── */
+.rail {
+  width: var(--rail-w);
+  flex: none;
   display: flex;
   flex-direction: column;
-  flex-shrink: 0;
-  position: fixed;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  z-index: 100;
-}
-
-/* Brand */
-.sidebar__brand {
-  display: flex;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-6) var(--space-5);
-  border-bottom: 1px solid var(--border-dim);
+  gap: var(--space-1);
+  padding: var(--space-4) 0 var(--space-3);
+  background: var(--bg-void);
+  border-right: 1px solid var(--border-dim);
 }
-
-/* .sidebar__brand-icon e .sidebar__brand-name substituídos por AppLogo */
-
-/* Usuário */
-.sidebar__user {
+.rail__mark {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: var(--space-3);
+  color: var(--accent);
+  border-radius: var(--radius-md);
+}
+.rail__mark:hover { color: var(--accent-bright); }
+.rail__nav {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;
+  overflow-x: visible;
+  scrollbar-width: none;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
-  border-bottom: 1px solid var(--border-dim);
+  gap: var(--space-1);
 }
+.rail__nav::-webkit-scrollbar { display: none; }
+.rail__foot { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding-top: var(--space-2); border-top: 1px solid var(--border-dim); width: 100%; }
+.rail__sep { width: 28px; height: 1px; margin: var(--space-2) 0; background: var(--border-dim); flex: none; }
 
-.sidebar__avatar {
+.rail__btn {
   position: relative;
-  width: 38px;
-  height: 38px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: var(--cursor-hand);
+  text-decoration: none;
+  transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease, border-color var(--motion-fast) ease;
+}
+.rail__btn:hover { color: var(--text-primary); background: var(--tint-hover); }
+.rail__btn--active,
+.rail__btn--active:hover {
+  color: var(--accent-bright);
+  background: var(--tint-active);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.rail__btn:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 2px; }
+.rail__dot { position: absolute; top: 9px; right: 9px; width: 7px; height: 7px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px var(--bg-void); }
+/* rótulo que aparece ao passar o mouse ou ao focar pelo teclado (o nome também vai no aria-label) */
+.rail__tip {
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  z-index: 5;
+  padding: 6px 10px;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-float);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: var(--text-ui);
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-4px, -50%);
+  transition: opacity var(--motion-fast) ease, transform var(--motion-fast) ease;
+}
+.rail__btn:hover .rail__tip,
+.rail__btn:focus-visible .rail__tip { opacity: 1; transform: translate(0, -50%); }
+/* o trilho rola na vertical; sem isto o rótulo seria cortado */
+.rail__nav { overflow: visible; }
+
+/* capa da campanha aberta, no alto do trilho */
+.rail__btn--campaign { margin-bottom: var(--space-2); }
+.rail__cover {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated) center / cover no-repeat;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 14%, transparent);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--accent-bright);
+}
+/* conta: avatar redondo no pé do trilho */
+.rail__avatar .sidebar__avatar {
+  position: relative;
+  width: 34px;
+  height: 34px;
   overflow: hidden;
   border-radius: 50%;
-  background: var(--bg-overlay);
-  border: 2px solid var(--gilded);
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--text-inverse);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-md);
+  border: 0;
+  box-shadow: none;
+}
+.rail__avatar .sidebar__avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* engrenagem e sino no molde do trilho (perdem o círculo dourado da versão antiga) */
+.rail .theme-toggle.rail__btn,
+.rail .theme-toggle.rail__btn:hover { width: 44px; height: 44px; border-radius: var(--radius-md); border: 1px solid transparent; background: transparent; box-shadow: none; transform: none; }
+.rail .theme-toggle.rail__btn:hover { background: var(--tint-hover); }
+.rail .theme-toggle__icon { color: var(--text-muted); }
+.rail .theme-toggle.rail__btn:hover .theme-toggle__icon { color: var(--text-primary); }
+.rail .notification-bell {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  animation: none;
+}
+.rail .notification-bell:hover { color: var(--text-primary); background: var(--tint-hover); }
+.rail .notification-bell--open { color: var(--accent-bright); background: var(--tint-active); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+/* a janela das notificações abre ao lado do trilho, embaixo (no canto ela abria acima do dado) */
+.rail .notification-bell__popover.fab-panel {
+  position: fixed;
+  left: calc(var(--rail-w) + var(--space-3));
+  right: auto;
+  bottom: var(--space-4);
+  transform-origin: bottom left;
+}
+
+/* ── Menu da campanha ── */
+.sidebar > .anim-collapse { display: flex; }
+.campnav {
+  width: var(--campnav-w);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border-dim);
+}
+.campnav__head {
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-4) var(--space-4);
+  border-bottom: 1px solid var(--border-dim);
+}
+.campnav__cover {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated) center / cover no-repeat;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 12%, transparent);
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  font-size: var(--text-lg);
+}
+.campnav__titles { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: 2px; }
+.campnav__name {
   font-family: var(--font-display);
   font-size: var(--text-md);
   font-weight: 700;
-  color: var(--accent-bright);
-  flex-shrink: 0;
-  box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.12), 0 3px 10px rgba(0, 0, 0, 0.28);
-}
-
-.sidebar__avatar img {
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: cover;
-  object-position: center;
-}
-
-.sidebar__user-info { min-width: 0; flex: 1; }
-
-.sidebar__user-name {
-  display: block;
-  font-family: var(--font-body);
-  font-size: var(--text-sm);
-  font-weight: 600;
+  line-height: 1.2;
   color: var(--text-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
+.campnav__meta { font-size: var(--text-xs); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.campnav__collapse { flex: none; margin-right: calc(var(--space-2) * -1); }
+.campnav__body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-3) var(--space-3) var(--space-6); }
 
-.sidebar__user-email {
-  display: block;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  letter-spacing: 0.02em;
-}
-
-/* Bloco de usuário como link */
-.sidebar__user--link {
-  text-decoration: none;
-  transition: background var(--transition-fast);
-  cursor: var(--cursor-hand);
-}
-.sidebar__user--link:hover {
-  background: var(--bg-overlay);
-}
-
-/* Nav */
-.sidebar__nav {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: var(--space-4) var(--space-3);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-/* Título dos grupos (Ferramentas, Vorterium). */
-.sidebar__group {
-  margin: var(--space-4) var(--space-4) var(--space-1);
-  font-family: var(--font-label);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--accent-dim);
-  opacity: 0.8;
-}
-
-/* Ponto de "novidade" (Novidades nunca abertas nesta versão). */
-.sidebar__dot,
-.bottom-nav__dot {
-  width: 7px;
-  height: 7px;
-  background: var(--danger-bright);
-  border-radius: 50%;
-  box-shadow: 0 0 6px var(--danger-bright);
-}
-.sidebar__dot { margin-left: auto; }
-.bottom-nav__icon { position: relative; }
-.bottom-nav__dot { position: absolute; top: -2px; right: -6px; }
-
-.sidebar__link {
+/* grupos (Jogar, Mundo, Registro) e itens — no computador e na folha do celular */
+.campaign-submenu { display: flex; flex-direction: column; gap: var(--space-2); }
+.campaign-submenu__group { display: flex; flex-direction: column; }
+.campaign-submenu__group-head {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
+  justify-content: space-between;
+  width: 100%;
+  min-height: 32px;
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
   font-family: var(--font-label);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: var(--cursor-hand);
+}
+.campaign-submenu__group-head:hover { color: var(--text-secondary); }
+.campaign-submenu__group-head:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 1px; }
+.campaign-submenu__chev { transition: transform var(--motion-base) var(--ease-out); }
+.campaign-submenu__group-head[aria-expanded="false"] .campaign-submenu__chev { transform: rotate(-90deg); }
+.campaign-submenu__items { display: flex; flex-direction: column; gap: 2px; }
+.campaign-submenu__items[hidden] { display: none; }
+.campaign-submenu__tail { margin-top: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--border-dim); }
+.campaign-submenu__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 38px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  font-family: var(--font-body);
   font-size: var(--text-sm);
   font-weight: 500;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
-  transition: all var(--transition-fast);
-  border: 1px solid transparent;
+  letter-spacing: 0;
   text-decoration: none;
+  transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease;
 }
-.sidebar__link:hover {
-  color: var(--text-primary);
-  background: var(--bg-overlay);
-  border-color: var(--border-dim);
+.campaign-submenu__item:hover { color: var(--text-primary); background: var(--tint-hover); }
+.campaign-submenu__item--active,
+.campaign-submenu__item--active:hover { color: var(--text-primary); background: var(--bg-elevated); font-weight: 600; box-shadow: inset 2px 0 0 var(--accent); }
+.campaign-submenu__item:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: -2px; }
+.campaign-submenu__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.campaign-submenu__badge {
+  margin-left: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  background: var(--danger);
+  color: var(--text-inverse);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  display: grid;
+  place-items: center;
 }
-.sidebar__link--active {
-  color: var(--accent-bright);
-  background: rgba(255, 193, 116, 0.08);
-  border-color: var(--gilded);
+.campaign-submenu__badge--private { background: var(--accent); }
+/* "ao vivo": ponto verde + palavra, sem pílula */
+.campaign-submenu__live {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--success);
+  font-size: var(--text-xs);
+  font-weight: 600;
 }
+.campaign-submenu__live::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.campaign-submenu__live + .campaign-submenu__badge { margin-left: var(--space-2); }
 
-.sidebar__link-icon { font-size: var(--text-lg); line-height: 1; }
-
-/* Footer do sidebar */
-.sidebar__footer {
-  padding: var(--space-4) var(--space-3);
-  border-top: 1px solid var(--border-dim);
+/* ── Conteúdo ── */
+.private-layout__main {
+  flex: 1;
+  margin-left: var(--shell-w);
+  min-height: 100vh;
+  min-height: 100dvh;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  transition: margin-left var(--motion-base) var(--ease-out);
 }
+.private-layout__page { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 
-.sidebar__signout {
-  width: 100%;
-  font-size: var(--text-xs);
-  padding: var(--space-2) var(--space-4);
-}
-
-/* ── Topbar — mobile ── */
+/* ── Celular: barra de cima ── */
 .topbar {
   display: none;
   flex-direction: column;
   position: sticky;
   top: 0;
   z-index: 100;
-  background: color-mix(in srgb, var(--bg-surface) 85%, transparent);
-  backdrop-filter: blur(12px);
+  background: var(--bg-surface);
   border-bottom: 1px solid var(--border-dim);
 }
-
-.topbar__row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-3) var(--space-5);
-}
-
+.topbar__row { display: flex; align-items: center; justify-content: space-between; padding: var(--space-3) var(--space-5); }
 .topbar__actions { display: flex; align-items: center; gap: var(--space-2); }
-
 .topbar__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   background: none;
   border: none;
   cursor: var(--cursor-hand);
   padding: var(--space-2);
   border-radius: var(--radius-md);
   color: var(--text-muted);
-  font-size: var(--text-md);
-  transition: all var(--transition-fast);
-}
-.topbar__btn:hover { background: var(--bg-overlay); color: var(--text-primary); }
-
-/* ── Campanha atual — barra de topo mobile ── */
-.topbar__campaign-row {
-  position: relative;
-  border-top: 1px solid var(--border-dim);
-}
-.topbar__campaign-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-5);
-  background: none;
-  border: none;
-  cursor: var(--cursor-hand);
-  color: var(--text-primary);
-  font-family: var(--font-label);
   font-size: var(--text-sm);
-  font-weight: 600;
-}
-.topbar__campaign-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.topbar__campaign-chevron {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  flex-shrink: 0;
-}
-/* Seta gira em vez de trocar de caractere. */
-.topbar__campaign-chevron { transition: transform var(--motion-base) var(--ease-spring); }
-.topbar__campaign-toggle[aria-expanded="true"] .topbar__campaign-chevron { transform: rotate(180deg); }
-.topbar__campaign-menu {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  background: var(--bg-elevated);
-  border-bottom: 1px solid var(--border-dim);
-  box-shadow: var(--shadow-lg);
-  padding: var(--space-2);
-  z-index: 101;
-  max-height: 70vh;
-  overflow-y: auto;
 }
 
-/* ── Submenu de seções da campanha — reaproveitado na barra lateral
-   (recuado, com linha guia) e no menu suspenso mobile (sem recuo) ── */
-.sidebar__campaign-submenu {
-  margin: 2px 0 6px 20px;
-  padding-left: 10px;
-  border-left: 1px solid var(--border-dim);
-}
-
-.campaign-submenu {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.campaign-submenu__item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  font-family: var(--font-label);
-  font-size: var(--text-xs);
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
-  text-decoration: none;
-  transition: all var(--transition-fast);
-}
-.campaign-submenu__item:hover { background: var(--bg-overlay); color: var(--text-secondary); }
-.campaign-submenu__item--active { background: var(--bg-surface); color: var(--accent-bright); }
-
-.campaign-submenu__badge {
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  border-radius: 8px;
-  background: var(--danger);
-  color: var(--text-inverse);
-  font-size: 10px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-left: auto;
-}
-.campaign-submenu__live {
-  margin-left: auto;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: rgba(190, 30, 45, 0.9);
-  color: #fff;
-  font-family: var(--font-label);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.campaign-submenu__live + .campaign-submenu__badge { margin-left: var(--space-1); }
-.campaign-submenu__badge--private { background: var(--gilded-bright); color: var(--bg-base); }
-
-/* ── Conteúdo principal ── */
-.private-layout__main {
-  flex: 1;
-  margin-left: 256px;
-  min-height: 100vh;
-  min-height: 100dvh;
-  /* sem isso, um conteúdo largo estica a coluna além da tela (em vez de quebrar ou rolar dentro dela) */
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-/* Envolve cada página pra animar a troca (motion.css: .anim-page). */
-.private-layout__page {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-/* ── Barra de navegação inferior — mobile ── */
+/* ── Celular: a doca ── */
 .bottom-nav {
   display: none;
   position: fixed;
@@ -420,10 +416,8 @@
   bottom: 0;
   z-index: 400;
   height: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px));
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  background: var(--bg-surface);
   border-top: 1px solid var(--border-dim);
 }
 .bottom-nav__link {
@@ -433,119 +427,150 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--text-muted);
+  font: inherit;
   text-decoration: none;
-  transition: color var(--transition-fast);
+  cursor: var(--cursor-hand);
   -webkit-tap-highlight-color: transparent;
+  transition: color var(--motion-fast) ease;
 }
-.bottom-nav__icon { font-size: 1.25rem; line-height: 1; }
+.bottom-nav__icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 30px;
+  border-radius: var(--radius-md);
+  transition: background-color var(--motion-fast) ease, transform 160ms var(--ease-out);
+}
 .bottom-nav__label {
-  font-family: var(--font-label);
-  font-size: 10px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
 }
 .bottom-nav__link--active { color: var(--accent-bright); }
+.bottom-nav__link--active .bottom-nav__icon { background: var(--tint-active); }
+.bottom-nav__link:active .bottom-nav__icon { transform: scale(0.9); }
+.bottom-nav__link:focus-visible { outline: none; }
+.bottom-nav__link:focus-visible .bottom-nav__icon { outline: 2px solid var(--accent-bright); outline-offset: 1px; }
+.bottom-nav__dot { position: absolute; top: 3px; right: 12px; width: 7px; height: 7px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px var(--bg-surface); }
+.bottom-nav__badge {
+  position: absolute;
+  top: -2px;
+  right: 4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-sm);
+  background: var(--danger);
+  color: var(--text-inverse);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
 
-/* ── Responsivo ── */
+/* folha de baixo do "Mais" (dentro de uma campanha) */
+.dock-sheet__scrim { position: fixed; inset: 0; z-index: 398; background: rgba(4, 7, 16, 0.6); }
+[data-theme="light"] .dock-sheet__scrim { background: rgba(40, 30, 15, 0.32); }
+.dock-sheet__scrim[data-state="closing"] { opacity: 0; transition: opacity 160ms ease; }
+.dock-sheet {
+  position: fixed;
+  left: max(var(--space-3), env(safe-area-inset-left, 0px));
+  right: max(var(--space-3), env(safe-area-inset-right, 0px));
+  bottom: calc(var(--bottom-nav-h) + var(--space-2) + env(safe-area-inset-bottom, 0px));
+  z-index: 399;
+  max-height: calc(100dvh - var(--bottom-nav-h) - 96px);
+  overflow-y: auto;
+  padding: 0 var(--space-3) var(--space-3);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-float);
+}
+.dock-sheet .campnav__head { margin: 0 calc(var(--space-3) * -1) var(--space-2); padding: var(--space-4); background: var(--bg-elevated); position: sticky; top: 0; z-index: 1; }
+.dock-sheet .campaign-submenu__item { min-height: 44px; }
+.dock-sheet .campaign-submenu__item--active { background: var(--bg-overlay); }
+.dock-sheet__more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  margin-top: var(--space-2);
+  padding: 0 var(--space-3);
+  border-top: 1px solid var(--border-dim);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+/* ── Computador: os botões do canto que pouca gente usa ficam atrás do "⋯" ── */
+.fab-more { display: contents; }
+.fab-more--closed > * { display: none !important; }
+.fab-more__toggle {
+  width: 40px;
+  height: 40px;
+  margin-right: 8px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border-base);
+  border-radius: 50%;
+  background: var(--bg-overlay);
+  color: var(--text-secondary);
+  box-shadow: var(--shadow-float);
+  cursor: var(--cursor-hand);
+}
+.fab-more__toggle:hover, .fab-more__toggle--open { color: var(--accent-bright); border-color: var(--accent); }
+/* sem nenhum botão escondido atrás dele (conta comum, sem joguinho): o "⋯" some */
+.dice-fab-wrapper:not(:has(.fab-more > *)) .fab-more__toggle { display: none; }
+/* na aba Mesa da Sessão o "Entrar no Vortable" já está na tela: o botão redondo sai (8.3) */
+:root:has(#session-subtabpanel-mesa:not([hidden])) .dice-fab-wrapper:not(.site-tools) .vortable-fab:not(.vortable-fab--leave) { display: none; }
+
+/* ── Até 900 px: barra de cima + doca; o trilho e o menu da campanha saem ── */
 @media (max-width: 900px) {
-  /* Coluna: barra de topo em cima, conteúdo embaixo (em linha, a barra
-     de topo virava uma coluna ao lado e dobrava a largura da página). */
-  .private-layout   { flex-direction: column; }
-  .sidebar          { display: none; }
-  .topbar           { display: flex; }
-  .bottom-nav       { display: flex; }
+  :root { --bottom-nav-h: 64px; }
+  .private-layout { flex-direction: column; }
+  .sidebar { display: none; }
+  .topbar { display: flex; }
+  .bottom-nav { display: flex; }
   .private-layout__main {
     margin-left: 0;
-    /* + 64px: os botões do canto (dado, chat...) não cobrem o fim da página */
-    padding-bottom: calc(var(--bottom-nav-h) + 64px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(var(--bottom-nav-h) + 72px + env(safe-area-inset-bottom, 0px));
   }
-  /* Sino e dado sobem pra ficar acima da barra inferior. */
+  /* as ferramentas (dados, chat...) abrem acima da doca, no canto direito */
   .dice-fab-wrapper { bottom: calc(var(--bottom-nav-h) + var(--space-4) + env(safe-area-inset-bottom, 0px)); }
   .topbar__btn { min-width: 40px; min-height: 40px; }
 }
-
-/* ── Ações do rodapé (tema + sair) ── */
-.sidebar__footer-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
+/* celular deitado: doca de 48 px, ícone e nome lado a lado */
+@media (max-width: 900px) and (max-height: 500px) and (orientation: landscape) {
+  :root { --bottom-nav-h: 48px; }
+  .bottom-nav__link { flex-direction: row; gap: 6px; }
+  .bottom-nav__icon { width: 36px; height: 28px; }
+  .topbar__row { padding-block: var(--space-1); }
+  .dock-sheet { left: auto; width: min(420px, calc(100vw - 2 * var(--space-3))); max-height: calc(100dvh - var(--bottom-nav-h) - 24px); }
 }
-.sidebar__signout {
-  flex: 1;
-  font-size: var(--text-xs);
-  padding: var(--space-2) var(--space-4);
-}
-
-/* ── Links institucionais (sidebar) ── */
-.sidebar__legal {
-  display: flex;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-  padding: var(--space-2) var(--space-1);
+/* texto grande (115–130%): a doca fica só com os ícones, sem cortar palavra */
+@media (max-width: 420px) {
+  :root[style*="font-size: 18"] .bottom-nav__label,
+  :root[style*="font-size: 19"] .bottom-nav__label,
+  :root[style*="font-size: 2"] .bottom-nav__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
-.sidebar__legal-link {
-  font-family: var(--font-mono);
-  font-size: 0.65rem;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
-  text-decoration: none;
-  transition: color var(--transition-fast);
+@media (prefers-reduced-motion: reduce) {
+  .private-layout__main, .rail__tip, .campaign-submenu__chev { transition: none; }
 }
-.sidebar__legal-link:hover { color: var(--accent-bright); }
-
-/* ═══ Movimento — navegação ═══ */
-
-/* Barra lateral: fio dourado que cresce à esquerda do link ativo e ícone
-   que dá um pulinho no hover. */
-.sidebar__link { position: relative; }
-.sidebar__link::before {
-  content: '';
-  position: absolute;
-  left: -1px;
-  top: 22%;
-  bottom: 22%;
-  width: 2px;
-  border-radius: 2px;
-  background: var(--gilded-bright);
-  box-shadow: 0 0 8px var(--gilded);
-  transform: scaleY(0);
-  transition: transform var(--motion-base) var(--ease-spring);
-}
-.sidebar__link--active::before { transform: scaleY(1); }
-.sidebar__link-icon { display: inline-block; transition: transform var(--motion-base) var(--ease-spring); }
-.sidebar__link:hover .sidebar__link-icon { transform: translateX(2px) scale(1.15); }
-.sidebar__link--active .sidebar__link-icon { transform: scale(1.1); }
-.sidebar__avatar { transition: transform var(--motion-base) var(--ease-spring); }
-.sidebar__user--link:hover .sidebar__avatar { transform: scale(1.06) rotate(-3deg); }
-
-/* Submenu da campanha: linha do item ativo. */
-.campaign-submenu__item { position: relative; }
-.campaign-submenu__item--active { box-shadow: inset 2px 0 0 var(--gilded-bright); }
-.campaign-submenu__badge { animation: m-bump 360ms var(--ease-spring) backwards; }
-
-/* Barra inferior (mobile): o fio do ativo abre do centro e o ícone pula. */
-.bottom-nav__link::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 28%;
-  right: 28%;
-  height: 2px;
-  border-radius: 0 0 2px 2px;
-  background: var(--gilded-bright);
-  box-shadow: 0 0 8px var(--gilded);
-  transform: scaleX(0);
-  transition: transform 360ms var(--ease-spring);
-}
-.bottom-nav__link--active::before { transform: scaleX(1); }
-.bottom-nav__icon { transition: transform 360ms var(--ease-spring); }
-.bottom-nav__link--active .bottom-nav__icon { transform: translateY(-2px) scale(1.18); }
-.bottom-nav__link:active .bottom-nav__icon { transform: scale(0.85); transition-duration: 80ms; }
 
 /* Botão de dados aberto: fica "aceso" com um anel. */
 .dice-fab--open {
@@ -566,6 +591,7 @@
   box-shadow: 0 0 0 4px rgba(212, 175, 55, 0.18), 0 6px 18px rgba(0, 0, 0, 0.3);
 }
 .notification-bell:active { transform: scale(0.9); transition-duration: 80ms; }
+
 
 /* ═══ Celular e tablet ═══ */
 
@@ -594,11 +620,6 @@
 /* Celular deitado: pouca altura. A barra de baixo e a de cima encolhem (ícone e nome lado a lado) e a janela do canto
    fica acima da fileira de botões, ocupando a altura que sobra. */
 @media (max-width: 900px) and (max-height: 500px) and (orientation: landscape) {
-  :root { --bottom-nav-h: 46px; }
-  .bottom-nav__link { flex-direction: row; gap: 8px; }
-  .bottom-nav__icon { font-size: 1.1rem; }
-  .topbar__row { padding-block: var(--space-1); }
-  .topbar__campaign-toggle { padding-block: 4px; }
   .dice-fab-wrapper { bottom: calc(var(--bottom-nav-h) + var(--space-2) + env(safe-area-inset-bottom, 0px)); }
   .fab-panel {
     position: fixed;
@@ -651,8 +672,6 @@
 /* recolhido: some tudo menos o botão, os avisos que chegam (dado, mensagem, notificação) */
 .site-tools--folded > :not(.site-tools__toggle):not(.fab-toasts):not(.chat-message-popup__anchor) { display: none; }
 
-/* botão Sair da barra de cima: com o nome escrito (só a setinha ninguém entendia) */
-.topbar__btn { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-label); font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
 
 /* Digitando (teclado aberto no celular): a barra de baixo sai da frente, e os botões e janelas do canto descem pra ocupar o lugar dela */
 @media (max-width: 900px) {
@@ -660,47 +679,6 @@
   :root:has(input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"], [type="color"], [type="file"]):focus, textarea:focus, select:focus, [contenteditable="true"]:focus) .bottom-nav { display: none; }
 }
 
-/* ═══ Movimento — chegada do site ═══ */
-
-/* Ao abrir o site, a barra lateral monta de cima pra baixo: marca, conta
-   e cada link na sua vez. Só na montagem — trocar de página não repete. */
-@keyframes sidebar-item-in { from { opacity: 0; transform: translateX(-14px); } }
-.sidebar__brand { animation: m-reveal-fade 520ms var(--ease-out) backwards; }
-.sidebar__user  { animation: sidebar-item-in 460ms var(--ease-out) 60ms backwards; }
-.sidebar__nav > * { animation: sidebar-item-in 420ms var(--ease-out) backwards; }
-.sidebar__nav > :nth-child(1)  { animation-delay: 100ms; }
-.sidebar__nav > :nth-child(2)  { animation-delay: 135ms; }
-.sidebar__nav > :nth-child(3)  { animation-delay: 170ms; }
-.sidebar__nav > :nth-child(4)  { animation-delay: 205ms; }
-.sidebar__nav > :nth-child(5)  { animation-delay: 240ms; }
-.sidebar__nav > :nth-child(6)  { animation-delay: 275ms; }
-.sidebar__nav > :nth-child(7)  { animation-delay: 310ms; }
-.sidebar__nav > :nth-child(8)  { animation-delay: 345ms; }
-.sidebar__nav > :nth-child(9)  { animation-delay: 380ms; }
-.sidebar__nav > :nth-child(n + 10) { animation-delay: 415ms; }
-/* o submenu da campanha tem a própria animação de abrir (Collapse) */
-.sidebar__nav > .anim-collapse { animation: m-collapse-open 320ms var(--ease-out) both; }
-.sidebar__nav > .anim-collapse[data-state="closing"] { animation: m-collapse-close 240ms var(--ease-in) both; }
-.sidebar__footer { animation: m-reveal-fade 520ms var(--ease-out) 380ms backwards; }
-
-/* Item do submenu da campanha: desliza um tantinho no hover. */
-@media (hover: hover) {
-  .campaign-submenu__item:hover { padding-left: calc(var(--space-3) + 3px); }
-}
-
-/* Ponto de novidade: pulsa uma onda. */
-.sidebar__dot, .bottom-nav__dot { color: var(--danger-bright); animation: m-ping 1.8s var(--ease-out) infinite; }
-
-/* Celular: a barra de cima desce e a de baixo sobe ao abrir o site. */
-@keyframes topbar-in { from { opacity: 0; transform: translateY(-100%); } }
-@keyframes bottom-nav-in { from { opacity: 0; transform: translateY(100%); } }
-.topbar { animation: topbar-in 420ms var(--ease-out) backwards; }
-.bottom-nav { animation: bottom-nav-in 460ms var(--ease-out) 80ms backwards; }
-.bottom-nav__link:nth-child(1) .bottom-nav__icon { animation: m-bump 420ms var(--ease-spring) 260ms backwards; }
-.bottom-nav__link:nth-child(2) .bottom-nav__icon { animation: m-bump 420ms var(--ease-spring) 310ms backwards; }
-.bottom-nav__link:nth-child(3) .bottom-nav__icon { animation: m-bump 420ms var(--ease-spring) 360ms backwards; }
-.bottom-nav__link:nth-child(4) .bottom-nav__icon { animation: m-bump 420ms var(--ease-spring) 410ms backwards; }
-.bottom-nav__link:nth-child(5) .bottom-nav__icon { animation: m-bump 420ms var(--ease-spring) 460ms backwards; }
 
 /* Botões do canto (sino, dado, chat...): nascem com um pulo — ao abrir o
    site, ao entrar numa campanha e ao abrir as ferramentas no celular. */

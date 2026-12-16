@@ -54,12 +54,12 @@ import { Collapse } from '../../shared/components/Collapse'
 import { COMPACT_QUERY, useMediaQuery } from '../../shared/lib/useMediaQuery'
 import { useOpenFloatingPanel } from '../../shared/lib/floatingPanels'
 import { useScrollingDown } from '../../shared/lib/useScrollingDown'
-import { Menu } from '../../shared/components/Menu'
 import { getSystemLabel, formatRole } from '../../shared/utils/campaign'
 import { useFeature } from '../../features/control/siteFeatures'
 import { WIKI_FEATURE } from '../../features/wiki/wikiPure'
 import { useUnseenChangelog } from '../../shared/constants/changelog'
-import { SITE_NAV, TOOL_NAV, pageLabel, type NavItem } from '../navigation'
+import { SITE_NAV, TOOL_NAV, pageLabel } from '../navigation'
+import { SiteRail, CampaignNavHead } from './ShellParts'
 import './PrivateLayout.css'
 
 export function PrivateLayout() {
@@ -83,13 +83,6 @@ export function PrivateLayout() {
     </ActiveChatProvider>
   )
 }
-
-/** Trilho de ícones (computador): as páginas gerais do site. */
-const RAIL_MAIN = [
-  { to: '/campanhas',     label: 'Campanhas' },
-  { to: '/minhas-fichas', label: 'Minhas fichas' },
-  { to: '/atividade',     label: 'Atividade' },
-] as const
 
 /** Doca do celular fora de uma campanha. Perfil mora no "Mais"; Ferramentas é o botão das ferramentas (dados, chat...). */
 const BOTTOM_NAV_ITEMS = [
@@ -158,22 +151,6 @@ function PrivateLayoutContent() {
   const unseenNews = useUnseenChangelog()
   const inMore = MORE_PATHS.some((p) => location.pathname.startsWith(p))
 
-  // Links extras da barra lateral. O de feedback leva junto a página de
-  // onde a pessoa veio, pra dizer onde o problema aconteceu.
-  function renderNavItem(item: NavItem) {
-    return (
-      <NavLink
-        key={item.to}
-        to={item.to}
-        state={item.to === '/feedback' ? { from: pageLabel(location.pathname, campaign?.name) } : undefined}
-        className={({ isActive }) => `sidebar__link ${isActive ? 'sidebar__link--active' : ''}`}
-      >
-        <span className="sidebar__link-icon"><NavIcon to={item.to} /></span>
-        {item.label}
-        {item.to === '/novidades' && unseenNews && <span className="sidebar__dot" aria-label="novidade" />}
-      </NavLink>
-    )
-  }
   // Chave da animação de troca de página: só as duas primeiras partes do
   // caminho — dentro de uma campanha (/campanhas/:id/...) quem anima a
   // troca de seção é o próprio CampaignAreaLayout.
@@ -201,109 +178,57 @@ function PrivateLayoutContent() {
     try { await signOut() } finally { navigate('/login', { replace: true }) }
   }
 
+  const campaignId = campaign?.id
+  const feedbackFrom = pageLabel(location.pathname, campaign?.name)
+  const campnavOpen = !!campaign && !campnavCollapsed
+  const toolsBadge = !toolsOpen && unreadTotal > 0 ? (unreadTotal > 99 ? '99+' : String(unreadTotal)) : null
+  const avatar = user && (
+    <Link to="/perfil" className="rail__btn rail__avatar" aria-label={`Perfil de ${displayName}`}>
+      <span className="sidebar__avatar" aria-hidden="true">
+        <AvatarImage src={avatarUrl} fallback={initial} className="anim-img-swap" />
+      </span>
+      <span className="rail__tip" aria-hidden="true">{displayName}</span>
+    </Link>
+  )
+
   return (
     <>
-    <div className="private-layout">
-      {/* ── Sidebar (desktop) ── */}
+    <div className={`private-layout${campaign ? ' private-layout--campaign' : ''}${campnavOpen ? ' private-layout--campnav' : ''}`}>
+      {/* ── Computador: trilho de ícones + (dentro de uma campanha) o menu da campanha ── */}
       <aside className="sidebar">
-        <div className="sidebar__brand">
-          <AppLogo size="sm" showText />
-        </div>
-
-        {user && (
-          <Link to="/perfil" className="sidebar__user sidebar__user--link">
-            <div className="sidebar__avatar" aria-hidden={avatarUrl ? undefined : true}>
-              <AvatarImage src={avatarUrl} fallback={initial} className="anim-img-swap" />
-            </div>
-            <div className="sidebar__user-info">
-              <span className="sidebar__user-name">{displayName}</span>
-              {user.user_metadata?.display_name && (
-                <span className="sidebar__user-email">{user.email}</span>
-              )}
-            </div>
-          </Link>
-        )}
-
-        <button type="button" className="sidebar__search" onClick={openSearch} aria-label="Buscar no Vorterium (Ctrl+K)">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
-          <span>Buscar</span>
-          <kbd className="cmdk__kbd">Ctrl K</kbd>
-        </button>
-
-        <nav className="sidebar__nav">
-          <NavLink
-            to="/campanhas"
-            className={({ isActive }) =>
-              `sidebar__link ${isActive ? 'sidebar__link--active' : ''}`
-            }
-          >
-            <span className="sidebar__link-icon"><NavIcon to="/campanhas" /></span>
-            Campanhas
-          </NavLink>
-          <Collapse open={!!campaign}>
-            {() => campaign && (
-              <div className="sidebar__campaign-submenu">
-                <CampaignSidebarSubmenu
-                  campaignId={campaign.id}
-                  chatUnread={chatUnread}
-                  privateUnread={privateUnread}
+        <SiteRail
+          unseenNews={unseenNews}
+          feedbackFrom={feedbackFrom}
+          campaign={campaign}
+          campnavOpen={campnavOpen}
+          onToggleCampnav={toggleCampnav}
+          onSearch={openSearch}
+          bell={!compact && !observer ? <NotificationBell /> : null}
+          settings={<SettingsButton className="rail__btn rail__settings" />}
+          avatar={avatar}
+          onSignOut={() => { void handleSignOut() }}
+        />
+        {campaign && (
+          <Collapse open={campnavOpen}>
+            {() => (
+              <nav id="campnav" className="campnav" aria-label={`Menu da campanha ${campaign.name}`}>
+                <CampaignNavHead
+                  name={campaign.name}
+                  cover_url={campaign.cover_url}
+                  system={getSystemLabel(campaign.system)}
+                  role={campaign.observer ? 'só leitura' : campaign.role === 'master' ? 'você é o mestre' : formatRole(campaign.role).toLowerCase()}
+                  onCollapse={toggleCampnav}
                 />
-              </div>
+                <div className="campnav__body">
+                  <CampaignSidebarSubmenu campaignId={campaign.id} chatUnread={chatUnread} privateUnread={privateUnread} />
+                </div>
+              </nav>
             )}
           </Collapse>
-          <NavLink
-            to="/minhas-fichas"
-            className={({ isActive }) =>
-              `sidebar__link ${isActive ? 'sidebar__link--active' : ''}`
-            }
-          >
-            <span className="sidebar__link-icon"><NavIcon to="/minhas-fichas" /></span>
-            Minhas fichas
-          </NavLink>
-          <NavLink
-            to="/atividade"
-            className={({ isActive }) =>
-              `sidebar__link ${isActive ? 'sidebar__link--active' : ''}`
-            }
-          >
-            <span className="sidebar__link-icon"><NavIcon to="/atividade" /></span>
-            Atividade
-          </NavLink>
-          <NavLink
-            to="/perfil"
-            className={({ isActive }) =>
-              `sidebar__link ${isActive ? 'sidebar__link--active' : ''}`
-            }
-          >
-            <span className="sidebar__link-icon"><NavIcon to="/perfil" /></span>
-            Perfil
-          </NavLink>
-
-          <span className="sidebar__group">Ferramentas</span>
-          {TOOL_NAV.map(renderNavItem)}
-
-          <span className="sidebar__group">Vorterium</span>
-          {SITE_NAV.map(renderNavItem)}
-        </nav>
-
-        <div className="sidebar__footer">
-          <div className="sidebar__footer-actions">
-            <SettingsButton />
-            <button className="btn btn-ghost sidebar__signout" onClick={handleSignOut}>
-              Sair
-            </button>
-          </div>
-
-          {/* Links institucionais discretos */}
-          <nav className="sidebar__legal" aria-label="Links institucionais">
-            <Link to="/sobre"       className="sidebar__legal-link">Sobre</Link>
-            <Link to="/termos"      className="sidebar__legal-link">Termos</Link>
-            <Link to="/privacidade" className="sidebar__legal-link">Privacidade</Link>
-          </nav>
-        </div>
+        )}
       </aside>
 
-      {/* ── Topbar (mobile) ── */}
+      {/* ── Celular: barra de cima (marca, busca, configurações). "Sair" mora no Mais. ── */}
       <header className="topbar">
         <div className="topbar__row">
           <AppLogo size="sm" showText />
@@ -312,42 +237,8 @@ function PrivateLayoutContent() {
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
             </button>
             <SettingsButton />
-            <button
-              className="topbar__btn"
-              onClick={handleSignOut}
-              aria-label="Sair da conta"
-              title="Sair da conta"
-            >
-              <span aria-hidden="true">↩</span> Sair
-            </button>
           </div>
         </div>
-
-        {campaign && (
-          <div className="topbar__campaign-row">
-            <button
-              type="button"
-              className="topbar__campaign-toggle"
-              onClick={() => setMobileCampaignMenuOpen((v) => !v)}
-              aria-expanded={mobileCampaignMenuOpen}
-            >
-              <span className="topbar__campaign-name">{campaign.name}</span>
-              <span className="topbar__campaign-chevron" aria-hidden="true">▼</span>
-            </button>
-            <Presence show={mobileCampaignMenuOpen} exitMs={180}>
-              {(state) => (
-                <div className="topbar__campaign-menu anim-drop" data-state={state}>
-                  <CampaignSidebarSubmenu
-                    campaignId={campaign.id}
-                    chatUnread={chatUnread}
-                    privateUnread={privateUnread}
-                    onNavigate={() => setMobileCampaignMenuOpen(false)}
-                  />
-                </div>
-              )}
-            </Presence>
-          </div>
-        )}
       </header>
 
       <main className="private-layout__main">
@@ -360,25 +251,106 @@ function PrivateLayoutContent() {
         </div>
       </main>
 
-      {/* ── Barra de navegação inferior (mobile) — mesmas seções da barra
-          lateral, fixas no rodapé ao alcance do polegar. ── */}
+      {/* ── Celular: a doca. Dentro de uma campanha: Campanhas · Sessão · Wiki · Ferramentas · Mais (o menu da campanha);
+          fora: Campanhas · Fichas · Atividade · Ferramentas · Mais. Os dados continuam na bolinha. ── */}
       <nav className="bottom-nav" aria-label="Navegação principal">
-        {BOTTOM_NAV_ITEMS.map((item) => (
+        {campaignId ? (
+          <>
+            <NavLink to="/campanhas" end className={({ isActive }) => `bottom-nav__link${isActive ? ' bottom-nav__link--active' : ''}`}>
+              <span className="bottom-nav__icon" aria-hidden="true"><NavIcon to="/campanhas" size={22} /></span>
+              <span className="bottom-nav__label">Campanhas</span>
+            </NavLink>
+            <NavLink to={`/campanhas/${campaignId}/mesa-sessao`} className={({ isActive }) => `bottom-nav__link${isActive ? ' bottom-nav__link--active' : ''}`}>
+              <span className="bottom-nav__icon" aria-hidden="true"><DockIcon name="sessao" /></span>
+              <span className="bottom-nav__label">Sessão</span>
+            </NavLink>
+            <NavLink to={`/campanhas/${campaignId}/${wikiOn ? 'wiki' : 'sessoes'}`} className={({ isActive }) => `bottom-nav__link${isActive ? ' bottom-nav__link--active' : ''}`}>
+              <span className="bottom-nav__icon" aria-hidden="true"><DockIcon name={wikiOn ? 'wiki' : 'episodios'} /></span>
+              <span className="bottom-nav__label">{wikiOn ? 'Wiki' : 'Episódios'}</span>
+            </NavLink>
+          </>
+        ) : BOTTOM_NAV_ITEMS.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
-            state={item.to === '/mais' ? { from: pageLabel(location.pathname, campaign?.name) } : undefined}
-            className={({ isActive }) =>
-              `bottom-nav__link${isActive || (item.to === '/mais' && inMore) ? ' bottom-nav__link--active' : ''}`}
+            className={({ isActive }) => `bottom-nav__link${isActive ? ' bottom-nav__link--active' : ''}`}
           >
-            <span className="bottom-nav__icon" aria-hidden="true">
-              <NavIcon to={item.to} size={22} />
-              {item.to === '/mais' && unseenNews && <span className="bottom-nav__dot" aria-label="novidade" />}
-            </span>
+            <span className="bottom-nav__icon" aria-hidden="true"><NavIcon to={item.to} size={22} /></span>
             <span className="bottom-nav__label">{item.label}</span>
           </NavLink>
         ))}
+        {!observer && (
+          <button
+            type="button"
+            className={`bottom-nav__link${toolsOpen ? ' bottom-nav__link--active' : ''}`}
+            onClick={() => setToolsOpen((v) => !v)}
+            aria-expanded={toolsOpen}
+            aria-label={toolsOpen ? 'Fechar as ferramentas' : 'Ferramentas: chat, notificações, Vortable e mais'}
+          >
+            <span className="bottom-nav__icon" aria-hidden="true">
+              <DockIcon name="ferramentas" />
+              {toolsBadge && <span className="bottom-nav__badge">{toolsBadge}</span>}
+            </span>
+            <span className="bottom-nav__label">Ferramentas</span>
+          </button>
+        )}
+        {campaign ? (
+          <button
+            type="button"
+            className={`bottom-nav__link${mobileCampaignMenuOpen ? ' bottom-nav__link--active' : ''}`}
+            onClick={() => setMobileCampaignMenuOpen((v) => !v)}
+            aria-expanded={mobileCampaignMenuOpen}
+            aria-controls="dock-sheet"
+          >
+            <span className="bottom-nav__icon" aria-hidden="true">
+              <NavIcon to="/mais" size={22} />
+              {unseenNews && <span className="bottom-nav__dot" aria-label="novidade" />}
+            </span>
+            <span className="bottom-nav__label">Mais</span>
+          </button>
+        ) : (
+          <NavLink
+            to="/mais"
+            state={{ from: feedbackFrom }}
+            className={({ isActive }) => `bottom-nav__link${isActive || inMore ? ' bottom-nav__link--active' : ''}`}
+          >
+            <span className="bottom-nav__icon" aria-hidden="true">
+              <NavIcon to="/mais" size={22} />
+              {unseenNews && <span className="bottom-nav__dot" aria-label="novidade" />}
+            </span>
+            <span className="bottom-nav__label">Mais</span>
+          </NavLink>
+        )}
       </nav>
+
+      {/* Folha de baixo do "Mais" dentro de uma campanha: o menu da campanha em grupos + o resto do site */}
+      {campaign && (
+        <Presence show={mobileCampaignMenuOpen} exitMs={180}>
+          {(state) => (
+            <>
+              <div className="dock-sheet__scrim anim-fade" data-state={state} onClick={() => setMobileCampaignMenuOpen(false)} aria-hidden="true" />
+              <div id="dock-sheet" className="dock-sheet anim-drop" data-state={state} role="dialog" aria-label={`Menu de ${campaign.name}`}>
+                <CampaignNavHead
+                  name={campaign.name}
+                  cover_url={campaign.cover_url}
+                  system={getSystemLabel(campaign.system)}
+                  role={campaign.observer ? 'só leitura' : campaign.role === 'master' ? 'você é o mestre' : formatRole(campaign.role).toLowerCase()}
+                />
+                <CampaignSidebarSubmenu
+                  campaignId={campaign.id}
+                  chatUnread={chatUnread}
+                  privateUnread={privateUnread}
+                  onNavigate={() => setMobileCampaignMenuOpen(false)}
+                />
+                <Link to="/mais" state={{ from: feedbackFrom }} className="dock-sheet__more" onClick={() => setMobileCampaignMenuOpen(false)}>
+                  Fichas, atividade, perfil e o resto do site
+                  <span aria-hidden="true">›</span>
+                </Link>
+              </div>
+            </>
+          )}
+        </Presence>
+      )}
     </div>
     {!observer && <SettingsSync />}
     {!observer && <SearchPalette />}
@@ -396,7 +368,7 @@ function PrivateLayoutContent() {
     {!observer && <LivroHost />}
     {!observer && <TorreHost />}
     {!observer && <QteOverlay />}
-    <div className={`dice-fab-wrapper${compact ? ` site-tools${toolsFolded ? ' site-tools--folded' : ''}${toolsTucked ? ' site-tools--tucked' : ''}` : ''}`}>
+    <div className={`dice-fab-wrapper${compact ? ` site-tools${toolsFolded ? ' site-tools--folded' : ''}${toolsTucked ? ' site-tools--tucked' : ''}` : ''}${docked ? ' site-tools--docked' : ''}`}>
       {!observer && (
         <FabToasts>
           <MesaLiveNotice />
@@ -405,7 +377,8 @@ function PrivateLayoutContent() {
           <NotificationPopup />
         </FabToasts>
       )}
-      {compact && !panelOpen && (
+      {/* celular: quem abre as ferramentas é o item da doca; tablet com toque (sem doca): o botão redondo de sempre */}
+      {compact && !docked && !panelOpen && (
         <button
           type="button"
           className={`site-tools__toggle${toolsOpen ? ' site-tools__toggle--open' : ''}`}
@@ -418,15 +391,31 @@ function PrivateLayoutContent() {
               <path d="M4 7h16M4 12h16M4 17h16" />
             </svg>
           )}
-          {!toolsOpen && unreadTotal > 0 && <span className="site-tools__badge">{unreadTotal > 99 ? '99+' : unreadTotal}</span>}
+          {toolsBadge && <span className="site-tools__badge">{toolsBadge}</span>}
         </button>
       )}
-      {!observer && <GameDockSlot />}
-      {!observer && <ControlFab />}
-      {/* o botão do dono fica também no modo observador (dono fantasma); pra qualquer outra conta ele nem existe (OwnerToolsFab confere no banco) */}
-      <OwnerToolsFab />
+      {/* computador: joguinhos, controle e ferramentas do dono atrás de um "⋯" (some se não houver nenhum) */}
+      {!compact && (
+        <button
+          type="button"
+          className={`fab-more__toggle${moreFabsOpen ? ' fab-more__toggle--open' : ''}`}
+          onClick={() => setMoreFabsOpen((v) => !v)}
+          aria-expanded={moreFabsOpen}
+          aria-label={moreFabsOpen ? 'Esconder os outros botões' : 'Mais botões: joguinhos e ferramentas'}
+          title={moreFabsOpen ? 'Esconder' : 'Mais'}
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9" /><circle cx="12" cy="12" r="1.9" /><circle cx="19" cy="12" r="1.9" /></svg>
+        </button>
+      )}
+      <div className={`fab-more${!compact && !moreFabsOpen && !panelOpen ? ' fab-more--closed' : ''}`}>
+        {!observer && <GameDockSlot />}
+        {!observer && <ControlFab />}
+        {/* o botão do dono fica também no modo observador (dono fantasma); pra qualquer outra conta ele nem existe (OwnerToolsFab confere no banco) */}
+        <OwnerToolsFab />
+      </div>
       {!observer && <NudgeSync />}
-      {!observer && <NotificationBell />}
+      {/* computador: o sino mora no trilho; celular e tablet: aqui, junto das ferramentas */}
+      {!observer && compact && <NotificationBell />}
       {!observer && <VortableFab mode="enter" />}
       {!observer && <DiceFab />}
       <ChatFab />

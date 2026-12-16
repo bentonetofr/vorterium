@@ -13,7 +13,10 @@ import { getChatUnreadCount, getPrivateUnreadCounts } from '../../chat/services/
 import { useCurrentCampaign } from '../CurrentCampaignContext'
 import { useActiveChat } from '../../chat/ActiveChatContext'
 import { CHAT_MESSAGE_EVENT } from '../../chat/components/ChatMessagePopup'
-import type { TabId, SessionSubTabId } from '../campaignSections'
+import { CAMPAIGN_SECTIONS, type TabId, type SessionSubTabId } from '../campaignSections'
+import { VortableEnterButton } from '../../vortable/components/VortableEnterButton'
+import { useMesaStream } from '../../mesa/MesaStreamProvider'
+import { useScreenShare } from '../../mesa/screen/ScreenShareProvider'
 import { CampaignOverviewPanel }  from '../components/CampaignOverviewPanel'
 import { CampaignMembersPanel }   from '../../members/components/CampaignMembersPanel'
 import { CampaignSessionsPanel }  from '../../sessions/components/CampaignSessionsPanel'
@@ -62,6 +65,10 @@ export function CampaignAreaLayout() {
   const genealogyVisible = useFeature(GENEALOGY_FEATURE).visible && wikiVisible
   const scenesFeature = useFeature(SCENES_FEATURE).visible && wikiVisible
   const chatOpen = campaign != null && activeChatCampaignId === campaign.id
+  // Mesa ou transmissão no ar: o atalho do topo da Visão geral vira "Continuar sessão"
+  const mesaLive = useMesaStream().live
+  const screenLive = useScreenShare().live
+  const liveNow = mesaLive || screenLive
   // Seção atual (visao-geral, membros...) — a troca de seção anima.
   const section = location.pathname.split('/')[3] ?? ''
 
@@ -187,50 +194,74 @@ export function CampaignAreaLayout() {
     )
   }
 
+  const sectionTitle = section === 'anotacoes'
+    ? 'Anotações dos jogadores'
+    : CAMPAIGN_SECTIONS.find((s) => s.id === section)?.label ?? 'Visão geral'
+  const headerMeta = (
+    <div className="campaign-area__header-meta">
+      <span className="badge">{getSystemLabel(campaign.system)}</span>
+      {STATUS_LABELS[getSystemStatus(campaign.system)] && (
+        <span className={`system-status-badge system-status-badge--${getSystemStatus(campaign.system)}`}>
+          {STATUS_LABELS[getSystemStatus(campaign.system)]}
+        </span>
+      )}
+      <span className={`campaign-card-role campaign-card-role--${campaign.role} campaign-area__role`}>
+        {campaign.observer ? 'Observador · só leitura' : formatRole(campaign.role)}
+      </span>
+      <span className={`campaign-status ${getCampaignStatusClass(campaign.status)}`}>
+        {getCampaignStatusLabel(campaign.status)}
+      </span>
+      {!campaign.observer && <SessionLiveBadge campaignId={campaign.id} isMaster={campaign.role === 'master'} />}
+      <FearCounter campaignId={campaign.id} isMaster={campaign.role === 'master' && !campaign.observer} />
+    </div>
+  )
+
   return (
-    <div className={`page campaign-area-page${section === 'quadro' ? ' campaign-area-page--wide' : ''}`}>
+    <div className={`page campaign-area-page campaign-area-page--${section || 'visao-geral'}${section === 'quadro' ? ' campaign-area-page--wide' : ''}`}>
       {/* A pergunta "a sessão acabou?" antes de fechar: só o mestre */}
       {campaign.role === 'master' && !campaign.observer && <SessionEndPrompt campaignId={campaign.id} />}
-      {/* ── Cabeçalho ── */}
-      <header className="page__header campaign-area__page-header animate-fade-up">
-        <div
-          key={campaign.cover_url ?? 'sem-capa'}
-          className={`campaign-area__cover anim-img-swap${campaign.cover_url ? '' : ' campaign-area__cover--empty'}`}
-          style={campaign.cover_url ? { backgroundImage: `url(${campaign.cover_url})` } : undefined}
-          aria-hidden="true"
-        >
-          {!campaign.cover_url && '◈'}
-        </div>
-        <div>
-          <Link to="/campanhas" className="page__back"><span className="page__back-arrow" aria-hidden="true">←</span> Campanhas</Link>
-          <h2 className="page__title">{campaign.name}</h2>
-          <div className="campaign-area__header-meta">
-            <span className="badge">{getSystemLabel(campaign.system)}</span>
-            {STATUS_LABELS[getSystemStatus(campaign.system)] && (
-              <span className={`system-status-badge system-status-badge--${getSystemStatus(campaign.system)}`}>
-                {STATUS_LABELS[getSystemStatus(campaign.system)]}
-              </span>
-            )}
-            <span
-              className={`campaign-card-role campaign-card-role--${campaign.role}`}
-              style={{
-                fontFamily: 'var(--font-label)',
-                fontSize: 'var(--text-xs)',
-                fontWeight: '600',
-                letterSpacing: '0.08em',
-                textTransform: 'uppercase',
-              }}
-            >
-              {campaign.observer ? 'Observador · só leitura' : formatRole(campaign.role)}
-            </span>
-            <span className={`campaign-status ${getCampaignStatusClass(campaign.status)}`}>
-              {getCampaignStatusLabel(campaign.status)}
-            </span>
-            {!campaign.observer && <SessionLiveBadge campaignId={campaign.id} isMaster={campaign.role === 'master'} />}
-            <FearCounter campaignId={campaign.id} isMaster={campaign.role === 'master' && !campaign.observer} />
+      {/* ── Cabeçalho ──
+          Visão geral: a capa grande da campanha, com véu escuro e texto claro, título grande, selos e as duas
+          entradas (Continuar sessão e Entrar no Vortable). Nas outras seções: uma faixa compacta (a capa e o
+          nome já estão no menu da campanha). Os selos de sessão ao vivo e do Medo ficam nos dois. */}
+      {section === 'visao-geral' ? (
+        <header className="page__header campaign-area__page-header campaign-hero animate-fade-up">
+          <div
+            key={campaign.cover_url ?? 'sem-capa'}
+            className={`campaign-hero__art anim-img-swap${campaign.cover_url ? '' : ' campaign-hero__art--empty'}`}
+            style={campaign.cover_url ? { backgroundImage: `url(${campaign.cover_url})` } : undefined}
+            aria-hidden="true"
+          />
+          <div className="campaign-hero__body">
+            <Link to="/campanhas" className="page__back campaign-hero__back"><span className="page__back-arrow" aria-hidden="true">←</span> Campanhas</Link>
+            {headerMeta}
+            <h2 className="page__title campaign-hero__title">{campaign.name}</h2>
+            {campaign.description && <p className="campaign-hero__pitch">{campaign.description}</p>}
+            <div className="campaign-hero__actions">
+              <Link to={`/campanhas/${campaign.id}/mesa-sessao`} className="btn btn-primary btn-lg">
+                {liveNow ? 'Continuar sessão' : 'Abrir a Sessão'}
+              </Link>
+              {!campaign.observer && <VortableEnterButton campaign={campaign} className="btn btn-ghost btn-lg campaign-hero__vortable" />}
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
+      ) : (
+        <header className="page__header campaign-area__page-header campaign-area__page-header--compact animate-fade-up">
+          <div
+            key={campaign.cover_url ?? 'sem-capa'}
+            className={`campaign-area__cover anim-img-swap${campaign.cover_url ? '' : ' campaign-area__cover--empty'}`}
+            style={campaign.cover_url ? { backgroundImage: `url(${campaign.cover_url})` } : undefined}
+            aria-hidden="true"
+          >
+            {!campaign.cover_url && '◈'}
+          </div>
+          <div className="campaign-area__titles">
+            <Link to={`/campanhas/${campaign.id}/visao-geral`} className="campaign-area__kicker">{campaign.name}</Link>
+            <h2 className="page__title campaign-area__section-title">{sectionTitle}</h2>
+          </div>
+          {headerMeta}
+        </header>
+      )}
 
       <div key={section} className="anim-page">
         <Routes>

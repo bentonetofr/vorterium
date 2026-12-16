@@ -92,58 +92,7 @@ p { text-wrap: pretty; }
     radial-gradient(900px 620px at 2% 114%, rgba(132, 86, 0, 0.08), transparent 60%);
 }
 
-/* ── Barra lateral ───────────────────────────────────────── */
-
-.sidebar {
-  background: color-mix(in srgb, var(--bg-surface) 82%, transparent);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  border-right-color: var(--border-dim);
-}
-.sidebar__brand { border-bottom-color: transparent; padding-bottom: var(--space-4); }
-
-/* A conta vira um cartãozinho. */
-.sidebar__user {
-  margin: 0 var(--space-3) var(--space-1);
-  padding: var(--space-3);
-  border: 1px solid var(--border-dim);
-  border-radius: var(--radius-lg);
-  background-color: var(--tint-hover);
-  transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease;
-}
-.sidebar__user--link:hover { background-color: rgba(198, 210, 245, 0.1); border-color: var(--border-base); }
-.sidebar__user-email { letter-spacing: 0; }
-
-.sidebar__link {
-  border-radius: var(--radius-md);
-  padding: 10px var(--space-3);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  letter-spacing: 0;
-  color: var(--text-secondary);
-}
-.sidebar__link:hover { background: var(--tint-hover); border-color: transparent; }
-.sidebar__link--active,
-.sidebar__link--active:hover {
-  color: var(--accent-bright);
-  background: var(--tint-active);
-  border-color: transparent;
-  font-weight: 600;
-}
-.sidebar__link-icon {
-  display: inline-grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  flex: none;
-}
-.nav-icon { display: block; }
-.sidebar__group { opacity: 1; color: var(--text-muted); letter-spacing: 0.06em; margin-left: var(--space-3); }
-.sidebar__footer { border-top-color: var(--border-dim); }
-.sidebar__legal-link { letter-spacing: 0; }
-.campaign-submenu__item { letter-spacing: 0; font-size: var(--text-ui); }
-.campaign-submenu__item:hover { background: var(--tint-hover); }
-.campaign-submenu__item--active { background: var(--tint-active); }
+/* ── Barra lateral: a casca nova (trilho + menu da campanha) mora em PrivateLayout.css ── */
 
 /* ── Superfícies (cartões e painéis do site inteiro) ─────── */
 
@@ -413,12 +362,7 @@ p { text-wrap: pretty; }
 
 @media (max-width: 900px) {
   /* ── Barra de cima ── */
-  .topbar {
-    background: var(--glass-bg);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-    border-bottom-color: var(--border-dim);
-  }
+  .topbar { background: var(--bg-surface); border-bottom-color: var(--border-dim); }
   .topbar__row { padding-block: 6px; min-height: 52px; }
   .topbar .app-logo { gap: var(--space-2); }
   .topbar .app-logo__img { width: 30px; height: 39px; }
@@ -434,39 +378,6 @@ p { text-wrap: pretty; }
     text-transform: none;
   }
 
-  /* campanha atual: um seletor que abre o menu das seções */
-  .topbar__campaign-row { border-top: 0; padding: 0 var(--space-4) var(--space-2); }
-  .topbar__campaign-toggle {
-    padding: 8px 12px;
-    border: 1px solid var(--border-base);
-    border-radius: var(--radius-md);
-    background: rgba(198, 210, 245, 0.05);
-    font-family: var(--font-display);
-    font-size: var(--text-md);
-    letter-spacing: -0.01em;
-    color: var(--text-primary);
-    transition: background var(--motion-fast) ease, border-color var(--motion-fast) ease, transform 160ms var(--ease-spring);
-  }
-  .topbar__campaign-toggle:active { transform: scale(0.985); }
-  .topbar__campaign-toggle[aria-expanded="true"] { border-color: var(--accent-bright); }
-  .topbar__campaign-menu {
-    top: calc(100% + 2px);
-    left: var(--space-3);
-    right: var(--space-3);
-    border: 1px solid var(--border-base);
-    border-radius: var(--radius-xl);
-    background: color-mix(in srgb, var(--bg-elevated) 94%, transparent);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-    box-shadow: var(--shadow-float);
-    padding: var(--space-2);
-  }
-  .topbar__campaign-menu .campaign-submenu__item {
-    padding: var(--space-3) var(--space-4);
-    font-size: var(--text-sm);
-    min-height: 44px;
-  }
-
   /* ── Páginas ── */
   .page { padding: var(--space-5) var(--space-4); gap: var(--space-6); }
   .tool-page, .my-sheets-page, .gact-page { padding: var(--space-5) var(--space-4); }
@@ -477,10 +388,6 @@ p { text-wrap: pretty; }
   /* a doca já leva pra Campanhas: o "← Campanhas" solto no topo sai */
   .page__header:not(.campaign-area__page-header) .page__back { display: none; }
 
-  /* botões do topo da lista de campanhas: lado a lado, o principal maior */
-  .campaigns-header-actions { width: 100%; flex-wrap: nowrap; }
-  .campaigns-header-actions > .btn { flex: 1 1 auto; min-width: 0; padding-inline: var(--space-3); }
-  .campaigns-header-actions > .btn-primary { flex: 1.6 1 auto; }
 
   .campaigns-section__title { font-size: var(--text-xl); }
 
@@ -523,53 +430,6 @@ p { text-wrap: pretty; }
   .site-tools__toggle { transition: transform 320ms var(--ease-out), opacity var(--motion-base) ease, background var(--transition-base), color var(--transition-base); }
   .site-tools--tucked .site-tools__toggle { transform: translateX(22px) scale(0.72); opacity: 0.6; }
   .site-tools--tucked .site-tools__toggle:active { transform: translateX(14px) scale(0.76); opacity: 1; }
-}
-
-/* ── Doca de navegação (em pé; deitado com pouca altura continua barra) ── */
-@media (max-width: 900px) and (not ((max-height: 500px) and (orientation: landscape))) {
-  /* espaço que a doca ocupa embaixo: 60 da doca + folga (a regra do
-     teclado aberto, que zera a altura, é mais forte e continua valendo) */
-  :root { --bottom-nav-h: 72px; }
-  .bottom-nav {
-    left: max(10px, env(safe-area-inset-left, 0px));
-    right: max(10px, env(safe-area-inset-right, 0px));
-    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
-    height: 60px;
-    padding: 0 6px;
-    background: var(--glass-bg);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-    border: 1px solid var(--border-base);
-    border-radius: 18px;
-    box-shadow: var(--shadow-float);
-  }
-  .bottom-nav__link { gap: 3px; }
-  .bottom-nav__icon { display: grid; place-items: center; width: 48px; height: 28px; }
-  .bottom-nav__label { font-size: 10.5px; font-weight: 600; letter-spacing: 0; text-transform: none; }
-
-  /* o destaque do ativo: um bloco chapado atrás do ícone, no lugar do
-     fio de cima */
-  .bottom-nav__link::before {
-    top: 7px;
-    left: 50%;
-    right: auto;
-    width: 48px;
-    height: 28px;
-    margin-left: -24px;
-    border-radius: var(--radius-md);
-    background: var(--tint-active);
-    box-shadow: none;
-    transform: scale(0.6);
-    opacity: 0;
-    transition: transform 360ms var(--ease-spring), opacity var(--motion-base) ease;
-  }
-  .bottom-nav__link--active::before { transform: scale(1); opacity: 1; }
-  .bottom-nav__link--active .bottom-nav__icon { transform: none; }
-  .bottom-nav__link:active .bottom-nav__icon { transform: scale(0.86); }
-  .bottom-nav__dot { top: 1px; right: 8px; }
-
-  /* o conteúdo termina acima da doca e dos botões do canto */
-  .private-layout__main { padding-bottom: calc(var(--bottom-nav-h) + 72px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* ── Cabeçalho da campanha no celular: a capa de fora a fora ──
