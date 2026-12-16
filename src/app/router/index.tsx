@@ -34,6 +34,7 @@ const MorePage           = lazyPage(() => import('../../features/more/pages/More
 const SobrePage       = lazyPage(() => import('../../features/public/pages/SobrePage'), 'SobrePage')
 const TermosPage      = lazyPage(() => import('../../features/public/pages/TermosPage'), 'TermosPage')
 const PrivacidadePage = lazyPage(() => import('../../features/public/pages/PrivacidadePage'), 'PrivacidadePage')
+const CreditosPage    = lazyPage(() => import('../../features/public/pages/CreditosPage'), 'CreditosPage')
 const InvitePage      = lazyPage(() => import('../../features/invites/pages/InvitePage'), 'InvitePage')
 const SecretPage      = lazyPage(() => import('../../shared/components/SecretTab'), 'SecretPage')
 
@@ -62,6 +63,7 @@ export function AppRouter() {
           <Route path="/sobre"       element={<SobrePage />} />
           <Route path="/termos"      element={<TermosPage />} />
           <Route path="/privacidade" element={<PrivacidadePage />} />
+          <Route path="/creditos"    element={<CreditosPage />} />
 
           {/* Convite: acessível a todos; processa auth internamente */}
           <Route path="/convite/:token" element={<InvitePage />} />

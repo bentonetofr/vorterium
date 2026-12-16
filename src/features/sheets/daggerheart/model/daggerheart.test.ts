@@ -317,12 +317,13 @@ describe('ficha rápida', () => {
 })
 
 describe('imagens das cartas de domínio', () => {
-  it('cada uma das 189 cartas tem a sua imagem em public/dh/cartas', async () => {
+  // As imagens das cartas são da Darrington Press e saíram de public/ (guardado/daggerheart-conteudo-licenciado):
+  // sem autorização por escrito elas não podem voltar a ser publicadas. O catálogo (189 cartas em texto) segue.
+  it('o catálogo tem as 189 cartas, e as imagens delas não estão em public/dh/cartas', async () => {
     const files = Object.keys(import.meta.glob('/public/dh/cartas/*.webp'))
     const { DOMAIN_CARDS } = await import('../catalog/domainCards')
     expect(DOMAIN_CARDS).toHaveLength(189)
-    const faltam = DOMAIN_CARDS.filter((c) => !files.includes(`/public/dh/cartas/${c.id}.webp`)).map((c) => c.id)
-    expect(faltam).toEqual([])
+    expect(files).toHaveLength(0)
   })
   it('nenhum nome de carta se repete dentro do mesmo domínio', async () => {
     const { DOMAIN_CARDS } = await import('../catalog/domainCards')

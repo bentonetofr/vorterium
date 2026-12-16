@@ -662,3 +662,20 @@ html.reveal-on .showcase:not([data-revealed]) .showcase__bar::after { transform:
   .showcase__tabs span { padding-inline: 9px; }
   .showcase__roll { left: 10px; }
 }
+
+/* ── Créditos e licenças (/creditos) ───────────────────── */
+.credits-files { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-4); }
+.credits-file { border: 1px solid var(--border-dim); border-radius: var(--radius-md, 8px); padding: var(--space-2) var(--space-4); }
+.credits-file[open] { padding-bottom: var(--space-4); }
+.credits-file__title { cursor: pointer; font-family: var(--font-label); font-size: var(--text-sm); color: var(--text-primary); padding: var(--space-2) 0; }
+.credits-file__text {
+  margin: var(--space-3) 0 0;
+  max-height: 340px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: var(--text-xs);
+  line-height: 1.55;
+  color: var(--text-secondary, var(--text-muted));
+}
+.public-page__links { display: flex; flex-wrap: wrap; gap: var(--space-6); border-top: 1px solid var(--border-dim); padding-top: var(--space-5); }

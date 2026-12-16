@@ -256,6 +256,7 @@ function PrivateLayoutContent() {
             <Link to="/sobre"       className="sidebar__legal-link">Sobre</Link>
             <Link to="/termos"      className="sidebar__legal-link">Termos</Link>
             <Link to="/privacidade" className="sidebar__legal-link">Privacidade</Link>
+            <Link to="/creditos"    className="sidebar__legal-link">Créditos</Link>
           </nav>
         </div>
       </aside>

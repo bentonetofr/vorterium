@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { CampaignSystem } from '../../../shared/constants/systems'
 import { ModalOverlay } from '../../../shared/components/ModalOverlay'
 import { RulebookSlot } from '../RulebookHost'
-import { DAGGERHEART_BOOK } from '../daggerheartBook'
+import { DAGGERHEART_BOOK, DAGGERHEART_BOOK_AVAILABLE } from '../daggerheartBook'
 import type { PageBook } from '../pageBook'
 import { PageReader } from './PageReader'
 import './RulebookPanel.css'
@@ -42,13 +42,16 @@ const RULEBOOKS: Partial<Record<CampaignSystem, Rulebook>> = {
   // O PDF oficial em português (Jambô, 259 MB) é só imagem e não cabe no site. Para ler, as 372 páginas viram imagens AVIF
   // (public/livros/daggerheart) no leitor próprio, que é muito mais fluido e nítido que o leitor de PDF do navegador com
   // páginas desse tamanho; o "Baixar PDF" é uma versão leve (~48 MB, com os marcadores do sumário).
-  daggerheart: {
-    title:    'Livro Básico',
-    subtitle:  'Daggerheart · edição brasileira (Jambô)',
-    viewerUrl: '/livros/daggerheart-livro-basico-leitor.pdf?v=1',
-    url:       '/livros/daggerheart-livro-basico-leitor.pdf',
-    reader:    DAGGERHEART_BOOK,
-  },
+  // Fora do ar enquanto não houver autorização da Jambô/Darrington Press (DAGGERHEART_BOOK_AVAILABLE, em daggerheartBook.ts).
+  ...(DAGGERHEART_BOOK_AVAILABLE ? {
+    daggerheart: {
+      title:    'Livro Básico',
+      subtitle:  'Daggerheart · edição brasileira (Jambô)',
+      viewerUrl: '/livros/daggerheart-livro-basico-leitor.pdf?v=1',
+      url:       '/livros/daggerheart-livro-basico-leitor.pdf',
+      reader:    DAGGERHEART_BOOK,
+    } satisfies Rulebook,
+  } : {}),
 }
 
 // Tela onde o leitor de PDF embutido funciona: larga e com mouse.

@@ -26,6 +26,7 @@ export function PublicLayout() {
           <Link to="/sobre"       className="public-layout__footer-link">Sobre</Link>
           <Link to="/termos"      className="public-layout__footer-link">Termos de uso</Link>
           <Link to="/privacidade" className="public-layout__footer-link">Privacidade</Link>
+          <Link to="/creditos"    className="public-layout__footer-link">Créditos</Link>
           <Link to="/login"       className="public-layout__footer-link">Login</Link>
           <Link to="/cadastro"    className="public-layout__footer-link">Cadastro</Link>
         </nav>

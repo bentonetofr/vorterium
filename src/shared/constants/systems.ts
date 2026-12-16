@@ -110,8 +110,7 @@ export const SYSTEMS_CATALOG: SystemEntry[] = [
     description: 'Fantasia heroica do Livro Básico (Darrington Press): nove classes, domínios e cartas, Dados de Dualidade (2d12) com Esperança e Medo, limiares de dano e ficha no desenho do livro.',
     status:      'available',
     icon:        '⚄',
-    cover:       '/sistemas/capas/daggerheart.webp',
-    coverTitled: true,
+    // Sem `cover`: a capa do livro é da Jambô/Darrington Press e saiu do site (ver guardado/daggerheart-conteudo-licenciado).
     accent:      '240, 170, 90',
     tagline:     'Fantasia heroica de Esperança e Medo.',
     about:       'Aventura heroica do Livro Básico da Darrington Press. Os dois dados de Dualidade contam, a cada rolagem, se a coragem ou o medo toma a cena, e o mestre ganha força com o Medo.',
@@ -140,8 +139,7 @@ export const SYSTEMS_CATALOG: SystemEntry[] = [
       { label: 'Edição', value: '5ª edição' },
       { label: 'Clima', value: 'horror pessoal, mundo moderno' },
     ],
-    cover:       '/sistemas/capas/vampiro.webp',
-    coverTitled: true,
+    // Sem `cover`: a capa oficial é da Paradox/World of Darkness e saiu do site; vale a arte própria acima.
   },
 ]
 

@@ -39,6 +39,14 @@ const TOC: BookTocEntry[] = [
   t(2, 'Cartas de domínio', 328), t(2, 'Ficha de personagem', 343), t(2, 'Fichas adicionais', 344), t(2, 'Mapas em branco', 354), t(2, 'Mapas dos cenários', 357), t(2, 'Índice remissivo', 363),
 ]
 
+/**
+ * As 372 páginas e o PDF do livro são da Jambô/Darrington Press e não podem ser distribuídos sem
+ * autorização: saíram de public/ e estão em guardado/daggerheart-conteudo-licenciado. Enquanto isto for
+ * false, a biblioteca não oferece o livro (senão abriria um leitor vazio). Só volte pra true com a
+ * autorização por escrito e os arquivos de volta em public/livros.
+ */
+export const DAGGERHEART_BOOK_AVAILABLE = false
+
 export const DAGGERHEART_BOOK: PageBook = {
   dir: '/livros/daggerheart',
   ext: 'avif',

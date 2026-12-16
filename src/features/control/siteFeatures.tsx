@@ -45,10 +45,20 @@ export interface SiteFeature {
   onToggle?:   (enabled: boolean, ctx: FeatureContext) => Promise<string | void>
 }
 
-/** Recursos que já foram pro site de vez: sempre ligados, mesmo sem linha no banco (o D&D 5e, no patch 2.0). */
-export const PERMANENT_FEATURES: ReadonlySet<string> = new Set([DND_FEATURE])
+/**
+ * Recursos que já foram pro site de vez: sempre ligados, mesmo sem linha no banco.
+ * Vazio de propósito: o D&D 5e saiu daqui na versão de lançamento público (migration
+ * 20240259) e voltou a ser um recurso guardado, liberado por e-mail pra quem já usava.
+ */
+export const PERMANENT_FEATURES: ReadonlySet<string> = new Set<string>()
 
 export const SITE_FEATURES: SiteFeature[] = [
+  {
+    key: DND_FEATURE,
+    name: 'D&D 5e',
+    description: 'Sistema D&D 5e (regras de 2014, conteúdo do SRD 5.1): ficha completa e automática, criador de personagem, livro de magias, companheiros e dados 3D. Guardado de novo no lançamento público: só o dono e as contas liberadas pelo e-mail (tabela site_feature_access) criam campanha e usam as fichas. Quem já usava ficou liberado pela migration 20240259. Ligar aqui abre o D&D pra todo mundo.',
+    where: 'Criação de campanha, aba Ficha das campanhas de D&D e dados do D&D',
+  },
   {
     key: LIVRO_FEATURE,
     name: 'O Livro Bloqueado',

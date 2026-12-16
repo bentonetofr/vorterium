@@ -88,6 +88,7 @@ export function MorePage() {
         <Link to="/sobre">Sobre</Link>
         <Link to="/termos">Termos</Link>
         <Link to="/privacidade">Privacidade</Link>
+        <Link to="/creditos">Créditos</Link>
       </nav>
     </div>
   )

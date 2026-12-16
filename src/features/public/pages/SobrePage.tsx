@@ -53,6 +53,7 @@ export function SobrePage() {
       <nav style={{ borderTop: '1px solid var(--border-dim)', paddingTop: 'var(--space-5)', display: 'flex', gap: 'var(--space-6)' }}>
         <Link to="/termos" className="landing__link">Termos de uso</Link>
         <Link to="/privacidade" className="landing__link">Privacidade</Link>
+        <Link to="/creditos" className="landing__link">Créditos</Link>
         <Link to="/login" className="landing__link">Entrar</Link>
       </nav>
     </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DAGGERHEART_BOOK } from './daggerheartBook'
+import { DAGGERHEART_BOOK, DAGGERHEART_BOOK_AVAILABLE } from './daggerheartBook'
 import {
   ZOOM_STEPS, clampPage, currentSection, pageAtScroll, pageHeight, pageUrl, pageWidthFor, pagesToLoad, parseSpot, scrollForPage, stepZoom, type PageBook,
 } from './pageBook'
@@ -106,10 +106,17 @@ describe('o livro de DaggerHeart', () => {
     expect(currentSection([], 5)).toBeNull()
   })
 
-  it('as 372 páginas existem em public/livros/daggerheart', () => {
+  // O livro é da Jambô/Darrington Press: sem autorização por escrito, as páginas ficam fora de public/ (ver
+  // guardado/daggerheart-conteudo-licenciado). O teste vigia as duas pontas: não distribuir sem querer, e não ligar
+  // o livro na Biblioteca sem os arquivos.
+  it('livro ligado só se as 372 páginas estiverem em public/; desligado, elas não podem estar', () => {
     const files = Object.keys(import.meta.glob('/public/livros/daggerheart/*.avif'))
-    expect(files).toHaveLength(b.count)
-    expect(files).toContain('/public/livros/daggerheart/p001.avif')
-    expect(files).toContain(`/public/livros/daggerheart/p${b.count}.avif`)
+    if (DAGGERHEART_BOOK_AVAILABLE) {
+      expect(files).toHaveLength(b.count)
+      expect(files).toContain('/public/livros/daggerheart/p001.avif')
+      expect(files).toContain(`/public/livros/daggerheart/p${b.count}.avif`)
+    } else {
+      expect(files).toHaveLength(0)
+    }
   })
 })
