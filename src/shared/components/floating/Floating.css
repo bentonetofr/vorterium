@@ -34,6 +34,8 @@
 .fw__title small { color: var(--text-muted); font-size: var(--text-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fw__mini { display: flex; flex: 1 1 auto; min-width: 0; gap: 8px; margin-left: 4px; font-size: var(--text-xs); color: var(--text-muted); overflow: hidden; white-space: nowrap; }
 .fw__mini .dh-minibars { margin: 0; display: flex; gap: 10px; }
+/* o mesmo resumo da barra recolhida para as fichas de D&D e Altherium */
+.fw__mini .dsc-minibars, .fw__mini .alt-minibars { margin: 0; display: flex; gap: 10px; font-size: var(--text-xs); color: var(--text-secondary); }
 .fw__ctl { margin-left: auto; display: flex; gap: 2px; flex: none; }
 .fw__ctl button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius-md); background: none; color: var(--text-secondary); cursor: pointer; transition: background 0.15s, color 0.15s; }
 .fw__ctl button:hover { background: var(--tint-hover, var(--bg-bright)); color: var(--text-primary); }
