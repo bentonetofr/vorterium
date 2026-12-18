@@ -43,7 +43,6 @@ vi.mock('../../shared/lib/supabase', () => {
   }
 })
 
-import { markForcedRoll } from '../owner/ownerTools'
 import { noteRoll, onUnlock, resetCollection, type UnlockEvent } from './collectionService'
 import { REVEAL_DELAY_MS } from '../dice3d/timing'
 import type { DiceRoll } from '../../shared/types'
@@ -126,14 +125,9 @@ describe('coleção: conferir as conquistas a cada rolagem', () => {
     expect(db.rpc).toEqual([])
   })
 
-  it('um resultado forte concede a argila; rolagem forçada pelo dono não conta', async () => {
-    const forced = d20(20)
-    markForcedRoll(forced.id)
-    db.rolls = [lite(forced)]; db.total = 1
-    await noteRoll(forced)
-    expect(db.rpc).toEqual([])
+  it('um resultado forte concede a argila', async () => {
     const real = d20(20)
-    db.rolls.push(lite(real)); db.total = 2
+    db.rolls = [lite(real)]; db.total = 1
     await noteRoll(real)
     expect(db.rpc.map((c) => c.args.p_skin)).toEqual(['argila'])
   })

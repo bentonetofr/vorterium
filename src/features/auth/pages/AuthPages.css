@@ -338,3 +338,11 @@
 /* Ícone do campo acende quando o campo está em foco. */
 .auth-input-icon { transition: color var(--motion-fast) ease, transform var(--motion-base) var(--ease-spring); }
 .auth-input-wrap:focus-within .auth-input-icon { color: var(--accent-bright); transform: scale(1.15); }
+
+/* Aviso curto embaixo de um campo */
+.auth-hint {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  line-height: 1.4;
+}

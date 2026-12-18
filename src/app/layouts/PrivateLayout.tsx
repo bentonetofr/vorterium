@@ -24,8 +24,6 @@ import { NotificationBell }   from '../../features/activity/components/Notificat
 import { ChatFab }            from '../../features/chat/components/ChatFab'
 import { NotebookFab }        from '../../features/notebook/components/NotebookFab'
 import { ControlFab }         from '../../features/control/ControlFab'
-import { OwnerToolsFab }       from '../../features/owner/OwnerToolsFab'
-import { NudgeSync }           from '../../features/owner/NudgeSync'
 import { LivroHost }          from '../../features/livro/LivroHost'
 import { GameDockSlot } from '../../features/livro/GameDock'
 import { TorreHost }          from '../../features/torre/TorreHost'
@@ -381,9 +379,6 @@ function PrivateLayoutContent() {
       )}
       {!observer && <GameDockSlot />}
       {!observer && <ControlFab />}
-      {/* o botão do dono fica também no modo observador (dono fantasma); pra qualquer outra conta ele nem existe (OwnerToolsFab confere no banco) */}
-      <OwnerToolsFab />
-      {!observer && <NudgeSync />}
       {!observer && <NotificationBell />}
       {!observer && <VortableFab mode="enter" />}
       {!observer && <DiceFab />}

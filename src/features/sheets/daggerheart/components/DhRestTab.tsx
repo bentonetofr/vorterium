@@ -4,8 +4,6 @@ import { hopeSlots, hpSlots, isDown, stressSlots, tierOf } from '../model/derive
 import { rollDie } from '../model/dice'
 import type { DhSheetData } from '../model/types'
 import { rollDieOwner } from '../services/dhRolls'
-import { takeDualityForce } from '../../../owner/ownerTools'
-import { forceDuality } from '../../../owner/dualityForce'
 import { Banner } from './DhUi'
 
 // ────────────────────────────────────────────────────────
@@ -69,11 +67,8 @@ export function DhRestTab({ data, update, canEdit }: Props) {
 
   function deathMove(key: string) {
     if (key === 'risk') {
-      // ferramenta privada do dono: o Arriscar Tudo é um teste de Dualidade, então também sai como ela mandar
-      const force = takeDualityForce()
-      const forced = force ? forceDuality(force) : null
-      const hope = forced?.hope ?? rollDie(12)
-      const fear = forced?.fear ?? rollDie(12)
+      const hope = rollDie(12)
+      const fear = rollDie(12)
       if (hope === fear) {
         update((d) => ({ ...d, hpMarked: 0, stressMarked: 0 }))
         setLog([`Arriscar Tudo: ${hope} e ${fear}, sucesso crítico! Você se levanta e recupera todos os PV e toda a Fadiga.`])

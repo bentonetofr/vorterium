@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../AuthProvider'
 import { processPendingInvite } from '../../invites/services/inviteService'
 import { AppLogo } from '../../../shared/components/AppLogo'
+import { birthProblem } from '../../account/age'
 import './AuthPages.css'
 
 export function RegisterPage() {
@@ -13,6 +14,7 @@ export function RegisterPage() {
   const [email, setEmail]                       = useState('')
   const [password, setPassword]                 = useState('')
   const [confirmPassword, setConfirmPassword]   = useState('')
+  const [birth, setBirth]                       = useState('')
   const [error, setError]                       = useState<string | null>(null)
   const [success, setSuccess]                   = useState<string | null>(null)
   const [submitting, setSubmitting]             = useState(false)
@@ -22,12 +24,14 @@ export function RegisterPage() {
     e.preventDefault()
     setError(null); setSuccess(null)
 
+    const ageError = birthProblem(birth)
+    if (ageError) { setError(ageError); return }
     if (password !== confirmPassword) { setError('As senhas não coincidem.'); return }
     if (password.length < 6)          { setError('A senha deve ter pelo menos 6 caracteres.'); return }
 
     setSubmitting(true)
     try {
-      const { needsConfirmation } = await signUpWithEmail(email, password, displayName)
+      const { needsConfirmation } = await signUpWithEmail(email, password, displayName, true)
       if (needsConfirmation) {
         setSuccess('Conta criada! Verifique seu e-mail para confirmar o cadastro antes de entrar.')
       } else {
@@ -113,6 +117,18 @@ export function RegisterPage() {
                   value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)}
                   disabled={busy} required />
               </div>
+            </div>
+
+            <div className="auth-field">
+              <label className="label" htmlFor="birth">Data de nascimento</label>
+              <div className="auth-input-wrap">
+                <span className="auth-input-icon" aria-hidden="true">🎂</span>
+                <input id="birth" type="date" className="input"
+                  autoComplete="bday" max={new Date().toISOString().slice(0, 10)}
+                  value={birth} onChange={(e) => setBirth(e.target.value)}
+                  disabled={busy} required />
+              </div>
+              <p className="auth-hint">O Vorterium é só para maiores de 18 anos. Usamos a data só para conferir a idade e não a guardamos.</p>
             </div>
 
             <button type="submit" className="btn btn-primary w-full auth-card__submit" disabled={busy}>

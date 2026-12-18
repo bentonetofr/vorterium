@@ -37,7 +37,6 @@ import { CronosPanel }            from '../../chronicle/components/CronosPanel'
 import './CampaignPages.css'
 import { Loader } from '../../../shared/components/Loader'
 import { rememberCampaign } from '../../../shared/lib/lastCampaign'
-import { setGhostLock } from '../../../shared/lib/observer'
 import { visibleInterval } from '../../../shared/lib/visibleInterval'
 
 // ────────────────────────────────────────────────────────
@@ -91,7 +90,7 @@ export function CampaignAreaLayout() {
 
   // Fecha o submenu da barra lateral ao sair da campanha.
   // (sair da campanha também solta a trava do dono fantasma)
-  useEffect(() => () => { setCampaign(null); setGhostLock(false) }, [setCampaign])
+  useEffect(() => () => { setCampaign(null) }, [setCampaign])
 
   // ── Heartbeat de presença — atualiza a cada 60 segundos ──
   useEffect(() => {

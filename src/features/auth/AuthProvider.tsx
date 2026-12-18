@@ -22,7 +22,7 @@ interface AuthContextValue {
   user: User | null
   loading: boolean
   signInWithEmail: (email: string, password: string) => Promise<void>
-  signUpWithEmail: (email: string, password: string, displayName: string) => Promise<SignUpResult>
+  signUpWithEmail: (email: string, password: string, displayName: string, adultDeclared?: boolean) => Promise<SignUpResult>
   signInWithGoogle: () => Promise<void>
   signOut: () => Promise<void>
 }
@@ -71,13 +71,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
   async function signUpWithEmail(
     email: string,
     password: string,
-    displayName: string
+    displayName: string,
+    adultDeclared = false,
   ): Promise<SignUpResult> {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        data: { display_name: displayName },
+        data: { display_name: displayName, ...(adultDeclared ? { adult_declared: true } : {}) },
         emailRedirectTo: `${window.location.origin}/auth/callback`,
       },
     })

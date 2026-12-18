@@ -1,6 +1,5 @@
 import { supabase, uniqueChannel } from '../../../shared/lib/supabase'
 import { logActivity } from '../../activity/services/activityService'
-import { forcedDie, markForcedRoll, resetForceUsed, takeForceUsed } from '../../owner/ownerTools'
 import { noteRoll } from '../../collection/collectionService'
 import { createRevealScope } from '../utils/reveal'
 import { noteArrival } from '../utils/rollClock'
@@ -148,9 +147,7 @@ export function parseDiceFormula(raw: string): ParsedFormula {
 // Roller (gera resultados aleatórios para uma fórmula parseada)
 // ────────────────────────────────────────────────────────
 
-function randomInt(min: number, max: number, bonus = false): number {
-  const forced = forcedDie(min, max, bonus)
-  if (forced !== null) return forced
+function randomInt(min: number, max: number, _bonus = false): number {
   return Math.floor(Math.random() * (max - min + 1)) + min
 }
 
@@ -171,7 +168,6 @@ export interface RollResult {
 
 /** `floor: false` deixa o total abaixo de 1 (testes do D&D). */
 export function rollParsedFormula(parsed: ParsedFormula, opts: { floor?: boolean } = {}): RollResult {
-  resetForceUsed()
   const breakdown: RollBreakdownItem[] = []
   let total = 0
 
@@ -255,7 +251,6 @@ export function rollParsedFormula(parsed: ParsedFormula, opts: { floor?: boolean
     legacyIndividualResults: breakdown.length === 1 && breakdown[0].type !== 'modifier'
       ? (breakdown[0] as { results: number[] }).results
       : null,
-    ...(takeForceUsed() ? { forced: true } : {}),
   }
 }
 
@@ -374,7 +369,6 @@ export async function recordRoll(
 
   if (error) throw new Error('Não foi possível registrar a rolagem.')
   const roll = data as DiceRoll
-  if (rolled.forced) markForcedRoll(roll.id)
   void noteRoll(roll)
   // Rolagem privada não gera rastro na aba Atividade — nem pro autor, nem pro mestre.
   if (!isPrivate) {
@@ -405,7 +399,6 @@ export interface EvensRollResult {
 
 /** Rola a parada (só a sorte — não grava nada). */
 export function rollEvensPool(dice: number): EvensRollResult {
-  resetForceUsed()
   const qty = Math.max(1, Math.min(EVENS_MAX_DICE, Math.floor(dice)))
   const results = Array.from({ length: qty }, () => randomInt(1, 6))
   const bonus: number[] = []
@@ -419,7 +412,7 @@ export function rollEvensPool(dice: number): EvensRollResult {
     if (r === 6) pending += 1
   }
   const evens = [...results, ...bonus].filter((r) => r % 2 === 0).length
-  return { results, bonus, evens, ...(takeForceUsed() ? { forced: true } : {}) }
+  return { results, bonus, evens }
 }
 
 export interface EvensTestOptions {
@@ -473,7 +466,6 @@ export async function rollEvensTest(
 
   if (error) throw new Error('Não foi possível registrar a rolagem.')
   const roll = data as DiceRoll
-  if (pool.forced) markForcedRoll(roll.id)
   void noteRoll(roll)
   if (!isPrivate) {
     logActivity(campaignId, 'dice_rolled', `Teste de pares (${qty}d6): desempenho ${total}.`)

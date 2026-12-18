@@ -1,0 +1,9 @@
+.del-account { display: grid; gap: var(--space-4); }
+.del-account__opt {
+  display: flex; gap: var(--space-3); align-items: flex-start; cursor: pointer;
+  padding: var(--space-4); border: 1px solid var(--border-base); border-radius: 8px; background: var(--bg-surface);
+}
+.del-account__opt.is-on { border-color: var(--accent-bright); }
+.del-account__opt input { margin-top: 4px; }
+.del-account__opt b { display: block; color: var(--text-primary); }
+.del-account__opt small { display: block; margin-top: 2px; color: var(--text-muted); font-size: var(--text-sm); line-height: 1.45; }

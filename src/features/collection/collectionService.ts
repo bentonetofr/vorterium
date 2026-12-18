@@ -1,6 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { supabase, uniqueChannel } from '../../shared/lib/supabase'
-import { isForcedRoll } from '../owner/ownerTools'
 import type { DiceRoll } from '../../shared/types'
 import { ACHIEVEMENTS, satisfied, type Achievement, type History, type RollLite } from './achievements'
 import { getSkin, isCollectionSkin } from '../dice3d/skins'
@@ -124,9 +123,9 @@ const lite = (r: DiceRoll): RollLite => ({
 
 function view(): History {
   const h = history!
-  // só rolagens a partir do corte (a consulta já filtra; aqui é uma segunda trava) e sem as forçadas pelo dono
+  // só rolagens a partir do corte (a consulta já filtra; aqui é uma segunda trava)
   const since = h.rolls.filter((r) => Date.parse(r.created_at) >= START_MS)
-  const rolls = since.filter((r) => !isForcedRoll(r.id))
+  const rolls = since
   return {
     rolls, total: Math.min(h.total, Math.max(since.length, h.total - (h.rolls.length - since.length))), campaigns: new Set(since.map((r) => r.campaign_id)).size,
     owned: store.unlocked.size,

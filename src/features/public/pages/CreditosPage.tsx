@@ -124,6 +124,15 @@ export function CreditosPage() {
         </p>
       </section>
 
+      <section className="public-page__section" id="terra-devastada">
+        <h2 className="public-page__section-title">5. Terra Devastada</h2>
+        <p className="public-page__text">
+          Terra Devastada é um RPG brasileiro de horror e apocalipse zumbi criado por John Bogéa, com cenário de
+          Fabrício Caxias, publicado pela RetroPunk Publicações. A ficha e as regras de dados do Vorterium seguem esse
+          jogo. O Vorterium não é afiliado nem aprovado pelos autores ou pela editora.
+        </p>
+      </section>
+
       <nav className="public-page__links" aria-label="Outras páginas">
         <Link to="/termos" className="landing__link">Termos de uso</Link>
         <Link to="/privacidade" className="landing__link">Privacidade</Link>

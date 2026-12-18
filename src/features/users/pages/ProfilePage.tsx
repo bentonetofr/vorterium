@@ -17,6 +17,7 @@ import { useTheme } from '../../../shared/theme/ThemeProvider'
 import '../../../features/campaigns/pages/CampaignPages.css'
 import './ProfilePage.css'
 import { Loader } from '../../../shared/components/Loader'
+import { DeleteAccountSection } from '../../account/DeleteAccountSection'
 
 function formatProvider(provider: string | null | undefined): string {
   if (!provider) return '-'
@@ -371,6 +372,10 @@ export function ProfilePage() {
               <p className="profile-settings-hint">Tema atual: {theme === 'dark' ? 'Medieval escuro' : 'Pergaminho claro'}. Use o botão de tema na barra lateral para alternar.</p>
             </div>
           </div>
+
+          <hr className="profile-divider" />
+
+          <DeleteAccountSection />
         </div>
       </div>
     </div>

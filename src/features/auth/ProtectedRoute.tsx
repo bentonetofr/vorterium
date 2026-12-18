@@ -4,6 +4,7 @@ import { useAuth } from './AuthProvider'
 import { useIsDeveloper } from '../dev/services/devService'
 import { Loader } from '../../shared/components/Loader'
 import { isCampaignView } from '../../shared/lib/observer'
+import { AdultGate } from '../account/AdultGate'
 
 interface ProtectedRouteProps {
   children: ReactNode
@@ -42,5 +43,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
   // mestre e só leitura (shared/lib/observer.ts). O resto do site dos jogadores continua fechado pra ela.
   if (isDev && !isCampaignView(location.pathname)) return <Navigate to="/dev" replace />
 
-  return <>{children}</>
+  // conta dev só observa (sem perfil de jogador): a confirmação de idade é pra quem usa o site
+  if (isDev) return <>{children}</>
+  return <AdultGate>{children}</AdultGate>
 }
