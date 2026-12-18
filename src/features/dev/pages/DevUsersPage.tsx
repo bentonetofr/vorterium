@@ -1,12 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { getUserMemberships, listUsers, fmtAgo, fmtDateTime } from '../services/devService'
+import { listUsers, fmtAgo, fmtDateTime } from '../services/devService'
 import { DevAvatar, DevState, useLoad } from '../components/DevUi'
-import { getSystemLabel } from '../../../shared/constants/systems'
-import { getCampaignStatusLabel } from '../../../shared/utils/campaign'
 
-// Usuários: lista com busca; clicar abre a pessoa (dados de login e as
-// campanhas em que está, com o papel em cada uma).
+// Usuários: lista com busca; clicar abre a pessoa (dados de login).
 
 export function DevUsersPage() {
   const { data, error, loading } = useLoad(listUsers, [])
@@ -50,10 +47,10 @@ export function DevUsersPage() {
 export function DevUserPage() {
   const { userId } = useParams<{ userId: string }>()
   const { data, error, loading } = useLoad(async () => {
-    const [users, memberships] = await Promise.all([listUsers(), getUserMemberships(userId!)])
+    const users = await listUsers()
     const user = users.find((u) => u.id === userId)
     if (!user) throw new Error('Usuário não encontrado.')
-    return { user, memberships }
+    return { user }
   }, [userId])
 
   return (
@@ -75,20 +72,6 @@ export function DevUserPage() {
               <div><dt>Cadastro</dt><dd>{fmtDateTime(data.user.created_at)}</dd></div>
               <div><dt>Último login</dt><dd>{fmtDateTime(data.user.last_sign_in_at)}</dd></div>
             </dl>
-            <h2 className="dev-panel__title">Campanhas ({data.memberships.length})</h2>
-            {data.memberships.length === 0 ? <p className="dev-muted">Não está em nenhuma campanha.</p> : (
-              <ul className="dev-list">
-                {data.memberships.map((m) => m.campaign && (
-                  <li key={m.campaign.id}>
-                    <Link to={`/dev/campanhas/${m.campaign.id}`} className="dev-list__row">
-                      <span className="dev-list__main">{m.campaign.name}<small>{getSystemLabel(m.campaign.system)} · {getCampaignStatusLabel(m.campaign.status)}</small></span>
-                      <span className={`dev-role dev-role--${m.role}`}>{m.role === 'master' ? 'Mestre' : 'Jogador'}</span>
-                      <span className="dev-muted">desde {fmtAgo(m.created_at)}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
           </>
         )}
       </DevState>

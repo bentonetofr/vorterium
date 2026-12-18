@@ -44,8 +44,6 @@ const DevOverviewPage  = lazyPage(() => import('../../features/dev/pages/DevOver
 const DevFeedbackPage  = lazyPage(() => import('../../features/dev/pages/DevFeedbackPage'), 'DevFeedbackPage')
 const DevUsersPage     = lazyPage(() => import('../../features/dev/pages/DevUsersPage'), 'DevUsersPage')
 const DevUserPage      = lazyPage(() => import('../../features/dev/pages/DevUsersPage'), 'DevUserPage')
-const DevCampaignsPage = lazyPage(() => import('../../features/dev/pages/DevCampaignsPage'), 'DevCampaignsPage')
-const DevCampaignPage  = lazyPage(() => import('../../features/dev/pages/DevCampaignsPage'), 'DevCampaignPage')
 const DevErrorsPage    = lazyPage(() => import('../../features/dev/pages/DevErrorsPage'), 'DevErrorsPage')
 
 export function AppRouter() {
@@ -82,8 +80,6 @@ export function AppRouter() {
           <Route path="/dev/feedback"              element={<DevFeedbackPage />} />
           <Route path="/dev/usuarios"              element={<DevUsersPage />} />
           <Route path="/dev/usuarios/:userId"      element={<DevUserPage />} />
-          <Route path="/dev/campanhas"             element={<DevCampaignsPage />} />
-          <Route path="/dev/campanhas/:campaignId" element={<DevCampaignPage />} />
           <Route path="/dev/erros"                element={<DevErrorsPage />} />
         </Route>
 

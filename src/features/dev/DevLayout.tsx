@@ -13,7 +13,6 @@ const NAV = [
   { to: '/dev',           label: 'Visão geral', end: true },
   { to: '/dev/feedback',  label: 'Feedback' },
   { to: '/dev/usuarios',  label: 'Usuários' },
-  { to: '/dev/campanhas', label: 'Campanhas' },
   { to: '/dev/erros',     label: 'Erros do Vortable' },
 ]
 
