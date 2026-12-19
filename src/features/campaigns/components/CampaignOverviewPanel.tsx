@@ -13,6 +13,7 @@ import { getCampaignTdaSheets } from '../../sheets/terraDevastadaAdaptada/servic
 import { getCampaignVtmSheets } from '../../sheets/vampiro/services/vampiroSheetService'
 import { getCampaignDndSheets } from '../../sheets/dnd/services/dndSheetService'
 import { getCampaignDhSheets } from '../../sheets/daggerheart/services/dhSheetService'
+import { CONDITIONS as DND_CONDITIONS } from '../../sheets/dnd/catalog/conditions.data'
 import {
   getInitiativeParticipants,
   getInitiativeState,
@@ -98,60 +99,92 @@ interface SessionTableCardProps {
   onNavigate: (tab: TabId, sessionSubTab?: SessionSubTabId) => void
 }
 
-type SheetsSummary = { kind: 'master'; count: number } | { kind: 'player'; name: string | null; exists: boolean }
+/** Um personagem do grupo, montado das fichas que a Visão geral já carrega (nenhuma consulta a mais). */
+interface PartyMember {
+  id:     string
+  name:   string
+  sub:    string | null
+  hp:     { cur: number; max: number; label: string } | null
+  conds:  string[]
+}
+
+type SheetsSummary =
+  | { kind: 'master'; count: number; party: PartyMember[] }
+  | { kind: 'player'; name: string | null; exists: boolean; party: PartyMember[] }
+
+const ALTH_RAIZ: Record<string, string> = { berserker: 'Berserker', runaskin: 'Runaskin', pilar: 'Pilar' }
+const joinSub = (...parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(' · ') || null
+const level = (n: number | null | undefined) => (n ? `Nível ${n}` : null)
+const dndCondition = (key: string) => DND_CONDITIONS.find((c) => c.key === key)?.name ?? key
 
 async function loadSheetsSummary(campaign: CampaignWithRole): Promise<SheetsSummary> {
   const isMaster = campaign.role === 'master'
-  if (campaign.system === 'altherium') {
-    // RLS: o mestre recebe todas as fichas da campanha; o jogador só a dele.
-    const sheets = await getCampaignAltheriumSheets(campaign.id)
+  // RLS: o mestre recebe todas as fichas da campanha; o jogador só a dele. NPCs do mestre não entram no grupo.
+  const sum = (count: number, name: string | null, all: PartyMember[], npc: boolean[]): SheetsSummary => {
+    const party = all.filter((_, i) => !npc[i])
     return isMaster
-      ? { kind: 'master', count: sheets.length }
-      : { kind: 'player', exists: sheets.length > 0, name: sheets[0]?.character_name ?? null }
+      ? { kind: 'master', count, party }
+      : { kind: 'player', exists: count > 0, name, party: party.slice(0, 1) }
+  }
+  if (campaign.system === 'altherium') {
+    const sheets = await getCampaignAltheriumSheets(campaign.id)
+    return sum(sheets.length, sheets[0]?.character_name ?? null, sheets.map((s) => ({
+      id: s.id, name: s.character_name || 'Sem nome', sub: joinSub(s.raiz ? ALTH_RAIZ[s.raiz] ?? s.raiz : null, level(s.level)), hp: null, conds: [],
+    })), sheets.map((s) => !!s.is_npc))
   }
   if (campaign.system === 'terra_devastada') {
     const sheets = await getCampaignTdSheets(campaign.id)
-    return isMaster
-      ? { kind: 'master', count: sheets.length }
-      : { kind: 'player', exists: sheets.length > 0, name: sheets[0]?.character_name ?? null }
+    return sum(sheets.length, sheets[0]?.character_name ?? null, sheets.map((s) => ({
+      id: s.id, name: s.character_name || 'Sem nome', sub: s.concept || null, hp: null, conds: (s.conditions ?? []).map((c) => c.name),
+    })), sheets.map((s) => !!s.is_npc))
   }
   if (campaign.system === 'terra_devastada_adaptada') {
     const sheets = await getCampaignTdaSheets(campaign.id)
-    return isMaster
-      ? { kind: 'master', count: sheets.length }
-      : { kind: 'player', exists: sheets.length > 0, name: sheets[0]?.character_name ?? null }
+    return sum(sheets.length, sheets[0]?.character_name ?? null, sheets.map((s) => ({
+      id: s.id, name: s.character_name || 'Sem nome', sub: s.concept || null, hp: { cur: s.health, max: 6, label: 'Vida' }, conds: (s.conditions ?? []).map((c) => c.name),
+    })), sheets.map((s) => !!s.is_npc))
   }
   if (campaign.system === 'vampiro') {
     const sheets = await getCampaignVtmSheets(campaign.id)
-    return isMaster
-      ? { kind: 'master', count: sheets.length }
-      : { kind: 'player', exists: sheets.length > 0, name: sheets[0]?.character_name ?? null }
+    return sum(sheets.length, sheets[0]?.character_name ?? null, sheets.map((s) => ({
+      id: s.id, name: s.character_name || 'Sem nome', sub: s.clan || null, hp: null, conds: [],
+    })), sheets.map((s) => !!s.is_npc))
   }
   if (campaign.system === 'dnd5e') {
     const sheets = await getCampaignDndSheets(campaign.id)
-    return isMaster
-      ? { kind: 'master', count: sheets.length }
-      : { kind: 'player', exists: sheets.length > 0, name: sheets[0]?.character_name ?? null }
+    return sum(sheets.length, sheets[0]?.character_name ?? null, sheets.map((s) => ({
+      id: s.id, name: s.character_name || 'Sem nome',
+      sub: s.class_name ? `${s.class_name}${s.level ? ` ${s.level}` : ''}` : level(s.level),
+      hp: s.hp_max > 0 ? { cur: s.hp_current, max: s.hp_max, label: 'PV' } : null,
+      conds: [...(s.conditions ?? []).map(dndCondition), ...(s.exhaustion ? [`Exaustão ${s.exhaustion}`] : [])],
+    })), sheets.map((s) => !!s.is_npc))
   }
   if (campaign.system === 'daggerheart') {
     // a linha da ficha nasce quando o jogador abre a aba; só conta como criada depois que ele escolheu como montar, deu nome ou escolheu a classe
     const sheets = (await getCampaignDhSheets(campaign.id)).filter((s) => s.data.started || s.data.name.trim() !== '' || s.data.classKey !== null)
-    return isMaster
-      ? { kind: 'master', count: sheets.length }
-      : { kind: 'player', exists: sheets.length > 0, name: sheets[0]?.data.name.trim() || null }
+    return sum(sheets.length, sheets[0]?.data.name.trim() || null, sheets.map((s) => ({
+      id: s.id, name: s.data.name.trim() || 'Sem nome', sub: level(s.data.level), hp: null,
+      conds: s.data.hpMarked > 0 ? [`${s.data.hpMarked} PV marcado${s.data.hpMarked !== 1 ? 's' : ''}`] : [],
+    })), sheets.map((s) => !!(s as { is_npc?: boolean }).is_npc))
   }
-  if (isMaster) return { kind: 'master', count: (await getCampaignSheets(campaign.id)).length }
+  const toMember = (s: { id: string; character_name: string | null; archetype: string | null; level: number; hp_current: number; hp_max: number }): PartyMember => ({
+    id: s.id, name: s.character_name || 'Sem nome', sub: joinSub(s.archetype, level(s.level)),
+    hp: s.hp_max > 0 ? { cur: s.hp_current, max: s.hp_max, label: 'PV' } : null, conds: [],
+  })
+  if (isMaster) {
+    const sheets = await getCampaignSheets(campaign.id)
+    return sum(sheets.length, null, sheets.map(toMember), sheets.map((s) => !!s.is_npc))
+  }
   const mine = await getMySheet(campaign.id)
-  return { kind: 'player', exists: !!mine, name: mine?.character_name ?? null }
+  return sum(mine ? 1 : 0, mine?.character_name ?? null, mine ? [toMember(mine)] : [], [false])
 }
 
-function SessionTableCard({ campaign, onNavigate }: SessionTableCardProps) {
+function SessionTableCard({ campaign, onNavigate, sheets }: SessionTableCardProps & { sheets: SheetsSummary | null }) {
   const { chatUnread } = useCurrentCampaign()
   const mesa = useMesaStream()
   const screen = useScreenShare()
   const [combat, setCombat]             = useState<InitiativeState | null>(null)
   const [participants, setParticipants] = useState<InitiativeParticipant[]>([])
-  const [sheets, setSheets]             = useState<SheetsSummary | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -160,7 +193,6 @@ function SessionTableCard({ campaign, onNavigate }: SessionTableCardProps) {
     }
     getInitiativeState(campaign.id).then((s) => { if (!cancelled) setCombat(s) }).catch(() => {})
     loadParticipants()
-    loadSheetsSummary(campaign).then((s) => { if (!cancelled) setSheets(s) }).catch(() => {})
     const unsubscribe = subscribeToInitiative(campaign.id, loadParticipants, setCombat)
     return () => { cancelled = true; unsubscribe() }
   }, [campaign])
@@ -218,6 +250,71 @@ function SessionTableCard({ campaign, onNavigate }: SessionTableCardProps) {
           : <span>Chat em dia</span>}
       </div>
     </StatCard>
+  )
+}
+
+// ────────────────────────────────────────────────────────
+// PartyCard — "O grupo" (5.2 e 13.2 item 2): nome, classe/nível, PV e condições
+// de cada personagem, com as fichas que a tela já carregou para o painel Sessão.
+// ────────────────────────────────────────────────────────
+
+function hpTone(cur: number, max: number): 'ok' | 'mid' | 'low' {
+  const r = max > 0 ? cur / max : 0
+  return r > 0.5 ? 'ok' : r > 0.25 ? 'mid' : 'low'
+}
+
+function PartyCard({ sheets, isMaster, onNavigate }: {
+  sheets:     SheetsSummary
+  isMaster:   boolean
+  onNavigate: (tab: TabId, sessionSubTab?: SessionSubTabId) => void
+}) {
+  const party = sheets.party
+  const title = isMaster ? 'O grupo' : 'Sua ficha'
+  return (
+    <section className="ov-stat ov-party-card" aria-label={title}>
+      <header className="ov-stat__header">
+        <span className="ov-stat__icon" aria-hidden="true">❖</span>
+        <h3 className="ov-stat__title">{title}</h3>
+        <button className="btn btn-quiet btn-sm ov-stat__action" onClick={() => onNavigate('mesa-sessao', 'ficha')}>
+          {isMaster ? 'Abrir fichas' : 'Abrir ficha'}
+        </button>
+      </header>
+      {party.length === 0 ? (
+        <p className="ov-notes-card__empty">
+          {isMaster ? 'Nenhuma ficha de jogador na mesa ainda.' : 'Você ainda não criou sua ficha.'}
+        </p>
+      ) : (
+        <ul className={`ov-party${party.length === 1 ? ' ov-party--one' : ''}`}>
+          {party.slice(0, 8).map((m) => {
+            const tone = m.hp ? hpTone(m.hp.cur, m.hp.max) : null
+            const pct = m.hp && m.hp.max > 0 ? Math.max(0, Math.min(100, Math.round((m.hp.cur / m.hp.max) * 100))) : 0
+            return (
+              <li key={m.id} className="ov-pc">
+                <div className="ov-pc__top">
+                  <span className="ov-pc__avatar" aria-hidden="true">{m.name.trim().charAt(0).toUpperCase() || '?'}</span>
+                  <span className="ov-pc__id">
+                    <b className="ov-pc__name">{m.name}</b>
+                    {m.sub && <small className="ov-pc__sub">{m.sub}</small>}
+                  </span>
+                </div>
+                {m.hp && (
+                  <div className="ov-pc__hp">
+                    <span className="ov-pc__hp-row"><span>{m.hp.label}</span><span className="num">{m.hp.cur}/{m.hp.max}</span></span>
+                    <span className={`ov-pc__bar ov-pc__bar--${tone}`} role="img" aria-label={`${m.hp.label} ${m.hp.cur} de ${m.hp.max}`}>
+                      <i style={{ width: `${pct}%` }} />
+                    </span>
+                  </div>
+                )}
+                <span className={`ov-pc__cond${m.conds.length ? ' ov-pc__cond--on' : ''}`}>
+                  {m.conds.length ? m.conds.join(', ') : 'Sem condições'}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {party.length > 8 && <p className="ov-stat__more">e mais {party.length - 8}</p>}
+    </section>
   )
 }
 
@@ -355,8 +452,8 @@ function PlayerDashboard({
 
 
 // ────────────────────────────────────────────────────────
-// Painel da campanha (mestre e jogador): faixa de números, Sessão + Episódios + Notas
-// na coluna larga, Membros (e a descrição longa) na estreita. Só dados já carregados.
+// Painel da campanha (mestre e jogador): faixa de números, O grupo + Episódios + Notas
+// na coluna larga, Sessão + Membros (e a descrição longa) na estreita. Só dados já carregados.
 // ────────────────────────────────────────────────────────
 
 function OverviewBoard({ campaign, data, onNavigate, longDescription }: {
@@ -370,6 +467,13 @@ function OverviewBoard({ campaign, data, onNavigate, longDescription }: {
   const players  = data.members.filter((m) => m.role === 'player')
   const next     = data.nextPlannedSession
   const today    = next?.session_date ? daysUntil(next.session_date) === 0 : false
+  // as mesmas fichas que o painel Sessão já buscava, agora lidas uma vez só aqui e mostradas também no "O grupo"
+  const [sheets, setSheets] = useState<SheetsSummary | null>(null)
+  useEffect(() => {
+    let cancelled = false
+    loadSheetsSummary(campaign).then((s) => { if (!cancelled) setSheets(s) }).catch(() => {})
+    return () => { cancelled = true }
+  }, [campaign])
 
   return (
     <div className="ov-dashboard">
@@ -399,7 +503,7 @@ function OverviewBoard({ campaign, data, onNavigate, longDescription }: {
 
       <div className="ov-grid">
         <div className="ov-main anim-stagger">
-          <SessionTableCard campaign={campaign} onNavigate={onNavigate} />
+          {sheets && <PartyCard sheets={sheets} isMaster={isMaster} onNavigate={onNavigate} />}
 
           <StatCard
             icon="✦"
@@ -444,6 +548,8 @@ function OverviewBoard({ campaign, data, onNavigate, longDescription }: {
         </div>
 
         <aside className="ov-side anim-stagger">
+          <SessionTableCard campaign={campaign} onNavigate={onNavigate} sheets={sheets} />
+
           <StatCard
             icon="⚔"
             title="Membros"

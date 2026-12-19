@@ -324,3 +324,87 @@ Outras trocas:
 Etapas 6, 5 e 7 **fechadas** com as pendências listadas em cada uma. Próximo: QA (`docs/redesign/qa.md`).
 Pendências para o QA olhar: TD/TDA e Vampiro sem prévia (só leitura do CSS); `z-index` das camadas altas; hex da D&D/TDA (com o dono);
 pílulas `999px` que viraram `--radius-sm` onde a largura e a altura moram em outra regra (conferir pontos que possam ter ficado quadrados).
+
+# Correções do QA — Rodada 1 (17/12)
+
+Capturas em `scratchpad/redesign/depois/qa1/` (abaixo, só `qa1/`). Scripts em `scratchpad/redesign/qa1s/`.
+
+| Item | Situação | Como | Comprova |
+|---|---|---|---|
+| QA-1-01 | corrigido | `CampaignHub.css`: o bloco `.campaign-hero__body` não redeclara mais token com ele mesmo (`--accent: var(--accent)` era ciclo e ficava vazio). Dentro da capa: `--accent`/`--accent-bright` = `--on-art-accent`, `--text-inverse` = `--art-ink`, `--warning` = `#f0a35a`; na C o `--text-inverse` também vira `--art-ink`. Procurei outros `--x: var(--x)` no `src/`: nenhum. Foco: "Abrir sessão", "Abrir a Sessão" e "Entrar no Vortable" com anel de 2 px `#f5cd7e` (`qa1s/skip.cjs`) | `qa1/app-visao-geral_claro_1440.png`, `qa1/app-visao-geral_claro-C_1440.png`, `qa1/app-visao-geral-inteira_escuro_1440.png` |
+| QA-1-02 | corrigido | `ThemeToggle.css`: no claro o ícone usa `--text-primary` (era `--text-inverse`, creme sobre creme) | `qa1/crop-gear-login-claro.png`, `qa1/login_claro_390.png` |
+| QA-1-03 | corrigido (só CSS) | `DndRollsBook.css`: `[data-theme="light"] .dsh-sheet:is(.dcp, .dcnotice)` devolve os tokens de papel do escuro (`--dsb-*`, `--dsh-ink`, `--dsh-accent`) com especificidade maior que o `[data-theme="light"] .dsh-sheet` do `DndBook.css`. O painel fica palco escuro nos 4 temas, como a ilha de arte já pedia. Nenhum `.ts/.tsx` de dice3d/dice/collection mexido | `qa1/qa-dados-painel_claro_1440.png`, `qa1/qa-dados-painel_claro-C_1440.png`, `qa1/qa-dados-meus_claro-C_1440.png` |
+| QA-1-04 | corrigido | `DaggerheartSheet.css`: `.dh-stats` vira contêiner; entre 37,5 e 62 rem de largura os 6 atributos descem para uma linha inteira (6 colunas). Em rem, acompanha o texto a 130% | `qa1/dh-ficha-janela_claro_1440.png`, `_escuro_1440`, `_escuro-130_1440` |
+| QA-1-05 | corrigido | `DaggerheartSheet.css`: as bolinhas de Proficiência na faixa leem `--dh-on-band` (borda e marcada) | `qa1/dh-ficha-janela_claro_1440.png` |
+| QA-1-06 | corrigido | `PrivateLayout.css`: no computador (≥ 901 px) chat, caderno, documentos e mestre da Altherium saem da fileira deitada e entram na coluna do dado (`position: relative` + `order`), dentro da faixa de `--fab-clearance`. As janelas (`.fab-panel`) não mudaram de lugar. O dado é o mesmo, no mesmo canto. `qa1s/fabs.cjs` (o `fabs.cjs` do QA com `ESCALA`): **nada coberto** em campanhas/visão geral/sessão/membros a 1440/1280/1024/820/390/844, e a 130% em 1440/1280/1024. O único achado a 130% (1280) era o "Gerenciar" vazando do próprio painel: o cabeçalho do painel agora quebra linha | `qa1/app-visao-geral_escuro-130_1280.png` |
+| QA-1-07 | corrigido | `PrivateLayout.tsx`: link "Pular para o conteúdo" como primeira parada, visível no foco; leva o foco ao `<main id="conteudo" tabindex="-1">` sem mexer no endereço. Primeiro Tab depois dele: "Abrir sessão" da capa | `qa1/qa-skip-link_escuro_1440.png` |
+| QA-1-08 | corrigido | `PrivateLayout.tsx`: com a folha do "Mais" aberta, Esc fecha e devolve o foco ao botão "Mais" (mesmo padrão do `ModalOverlay`). Testado a 390: folha aberta 1 → depois do Esc 0, foco em "Mais" | `qa1s/skip.cjs` |
+| QA-1-09 | corrigido | celular deitado: a barra de cima sai ao descer (`useScrollingDown`, que já existia) e volta ao subir; transição só sem movimento reduzido | `qa1/app-visao-geral-rolado_escuro_844.png` |
+| QA-1-10 | corrigido | `CampaignPages.css`: `.agenda__list` com `minmax(min(100%, 240px), 1fr)` e `li { min-width: 0 }`; o título encurta com reticências. `scrollWidth` a 390/130% = 390 | medição em `/campanhas` |
+| QA-1-11 | corrigido | `.dsc-card__player` sem `opacity: .8`; Altherium: os 5 textos com `--accent-dim` e o `small` do chip ligado passam a `--accent`; Lore: no claro os selos usam `--danger`/`--info`/`--success`/`--accent-3` | leitura do CSS (axe não rodado de novo) |
+| QA-1-12 | corrigido | ponto de presença com `role="img"` (Membros e Atividade); títulos de Membros `h4` → `h3` (estilo é por classe); capa da lista de campanhas sem `aria-label`, com "Entrar em" em `.sr-only` antes do texto visível; `aside.sidebar` com `aria-label="Navegação do site"`; rodapé legal do login/cadastro "Termos e privacidade" (era o mesmo nome do rodapé público) | — |
+| QA-1-13 | corrigido | `DndSheet.css` (+ círculo no `DndBook.css`): ficha estreita (contêiner `dsh` ≤ 620 px ou tela ≤ 620 px): menos espaço entre letras nos rótulos do atributo e da salvaguarda, caixa do valor mais justa. Letra continua 12 px. `ficha-abas.html` a 390: `scrollWidth` 525 → **494** (antes da repaginação: 496) | `qa1s/largo.cjs` |
+| QA-1-14 | corrigido | `testes/casca.tsx`: a doca da prévia usa os mesmos desenhos da casca real (tela, livro, ☰) | — |
+| QA-1-15 | corrigido | token novo `--radius-pill: 999px` (só trilho de interruptor, alça e polegar, 4.1) em `.live__switch`, `.dsp-sw` e `.patch__dot.is-on` | — |
+| QA-1-16 | corrigido | Visão geral: painel **"O grupo"** (mestre) / **"Sua ficha"** (jogador) no topo da coluna larga: inicial, nome, classe e nível, PV com barra (verde/laranja/vermelho) e condições, até 8. Montado das fichas que `loadSheetsSummary` **já buscava** para o painel Sessão: a chamada foi levantada para o `OverviewBoard` (uma vez só) e o resultado vai por prop para o painel Sessão. **Nenhum import de serviço novo e nenhuma consulta nova** (o único import novo é o catálogo estático `dnd/catalog/conditions.data` para o nome das condições). NPCs ficam fora do grupo; o número "N fichas na mesa" não mudou. Sessão foi para a coluna estreita, em cima de Membros. A prévia `testes/app.tsx` ganhou classe, PV e condições nas fichas falsas | `qa1/app-visao-geral-inteira_escuro_1440.png`, `_claro_1440`, `_escuro_390`, `-jogador_escuro_1440`, `qa1/crop-grupo_escuro_1440.png` |
+| QA-1-17 | **não feito** | lista de linhas para jogadores e NPCs do mestre DH é reestruturação do `DhGmSection`/cartões; ficou para depois das fichas compactas (pedido novo do dono, que mexe nas mesmas fichas) | — |
+| QA-1-18 | parcial | `Scenes.css`: selo do estado em caixa normal, com sinal antes (○ rascunho, ● pronta, ✓ jogada). Os 47 `<select>` nativos continuam (troca de componente em 47 lugares, fora do tempo desta rodada) | — |
+
+Verificação desta rodada: `npx tsc --noEmit -p .` limpo; `npx vitest run` 138 arquivos, 1764 passando (1 pulado). Console nas capturas: só o erro esperado do banco falso (contagem de notificações).
+
+# Fichas compactas (18–19/12, pedido do dono: só D&D, DaggerHeart e Altherium)
+
+O dono achou a ficha grande e espaçosa depois da repaginação. Pedido: coluna mais estreita à esquerda (espaço livre à direita para
+chat, notificações e janelas da bolinha), densidade de antes, abas mantidas (parte fixa em cima, conteúdo da aba embaixo).
+
+## O que mudou
+- **Largura** (`SheetPanel.css`): na Sessão → aba Ficha, a ficha do jogador (`form.dsh-sheet`, `.dh-sheet`, `form.alth-sheet`) fica com no máximo
+  **840 px**, encostada à esquerda, e o cartão `.sheet-panel` que a envolve acompanha (840 + respiro). Só no `#session-subtabpanel-ficha`:
+  a Visão geral continua larga, a visão do mestre (cartões + janelas) não muda, o painel de ficha do Vortable (SheetFab) e as janelas
+  flutuantes seguem a largura deles. Captura: `scratchpad/redesign/depois/qa1/app-mesa-sessao-ficha-jogador_escuro_1440.png`.
+- **Barra de abas** (`refine.css`, único lugar que pinta `.campaign-tab*`): nas três fichas volta a 38 px (padding 3, aba de 30 px) e letra de 12 px.
+  No toque o alvo continua 44 px.
+- **Botões e campos** (`SheetPanel.css`): dentro das três fichas `.btn` volta a 32 px e `.input`/campos a 32 px de altura mínima (a repaginação
+  subiu para 40 no site todo). No toque, 44.
+- **Rótulos curtos em caixa alta**: token novo `--text-2xs` (11 px, `index.css`). Script `scratchpad/redesign/qa1s/rotulos.py`: toda declaração das
+  fichas que era < 12 px antes da repaginação e virou `--text-xs`, numa regra em caixa alta (na própria regra ou herdada da mesma classe), passa a
+  `--text-2xs`: 107 trocas (D&D 59, DH 26, Altherium 29 — fora os cartões de rolagem `*Dice*`/`*Watch*`, que não mexi). Texto corrido, campos e
+  rótulos em caixa normal continuam em 12 px ou mais.
+- **D&D, faixa dos 7 atributos** ("DESLOCAMENTO", "PROFICIÊNCIA" cortavam a ~890 px): colunas pelo conteúdo (`minmax(min-content, 1fr)`), espaço
+  entre letras 0,04em, "Visão no escuro" sem padding lateral, caixas com 8/6 px de respiro e gap 4 (era 10/8 e 6).
+- **Altherium**: o seletor do topo (Raiz/Gênesis) volta a 32 px pela regra de campos; selos com 3 px de respiro vertical, botões de ação com 11 px
+  em cima e `row-gap` do topo 11 px (os 12 px de letra somavam 1 px em cada um).
+- **DH**: HUD (Vida, Fadiga…) com 4 px de respiro (era 5/6). Atributos: ver QA-1-04 (quando a faixa é estreita os 6 atributos descem para uma linha
+  própria em 6 colunas, para "Conhecimento"/"Compreender" não cortarem).
+- Prévia nova `testes/dh-ficha.html` (a ficha DH do jogador com as abas; `?largura=`, `?tema=claro`, `?palette=cartografo`), também copiada na
+  cópia "antes" do scratchpad para medir.
+
+## Números (prévias, `qa1s/medfichas.cjs`; "antes" = código de `0b01df5b` servido na porta 5175)
+
+| Ficha, coluna | Parte fixa antes → depois | Abas (altura, letra) antes → depois | Aba inicial antes → depois |
+|---|---|---|---|
+| D&D, 840 px | 414 → **411** | 38/12 → 38/12 (pico da repaginação: 50/14) | Personagem 1642 → 1686 |
+| D&D, 1100 px | 411 → **411** (pico: 427) | 38/12 → 38/12 | 1563 → 1592 |
+| Altherium, 840 px | 609 → **609** (pico: 621) | 38/12 → 38/12 | Ficha 1701 → 1696 |
+| Altherium, 1100 px | 577 → **576** (pico: 588) | 38/12 → 38/12 | 1651 → 1645 |
+| DH, 840 px | 87 → **83** (pico: 90) | 44/13 → 38/12 | Ficha 2291 → 2395 |
+| DH, 1100 px | 87 → **83** | 44/13 → 38/12 | 2030 → 2034 |
+
+Medidas completas por aba: `scratchpad/redesign/depois/fichas/medidas.txt`.
+
+## Abas acima de 1,5 tela (1350 px) a 840 px — reportado, não reestruturado
+- **D&D**: Personagem 1686, Atributos e Perícias 1660, Combate 1646, Magias 1475, Características 1981. Já estão em 2 colunas; o que pesa é o conteúdo
+  (cartões de classe, proficiências, características longas). Encurtar mais pede mudar o que aparece (recolher blocos), que é JSX/comportamento.
+- **Altherium**: Ficha 1696, Equipamento 1822, **Triunfos 4841** (a lista de triunfos inteira). Triunfos só cai com filtro/recolhimento por grupo.
+- **DH**: Ficha 2395 e Personagem 2076. Já em 2 colunas; a coluna da esquerda desce muito mais que a da direita por causa da "Habilidade de classe"
+  (texto longo). A diferença de +104 px na Ficha a 840 vem da correção do QA-1-04 (atributos numa linha própria para não cortar). Equilibrar as
+  colunas pede mudar a ordem dos blocos no JSX (mover Habilidade de classe para a direita), que não fiz sem o dono ver.
+
+## Verificado
+- Sem rótulo cortado nem nada saindo da ficha a 840 e a 520 px (`qa1s/cortes.cjs`), fora o que já cortava antes (nomes longos de arma em caixa de
+  largura fixa, perícias da Altherium a 520 — iguais no "antes").
+- Capturas em `scratchpad/redesign/depois/fichas/`: `dnd_`, `alt_`, `dh_` (prévia com coluna de 840), `dh-mestre_`, `mestre-dnd_`, `mestre-alt_`
+  (o mestre abrindo a ficha numa janela) × escuro/claro × A/C × 1440, 1920 (só A) e 390. Olhei D&D (escuro 840, 390, janela claro 1440),
+  Altherium (claro C 1440) e DH (escuro 840). `mestre-fichas.html?sistema=altherium` a 390 vaza 4 px: é o invólucro da própria prévia
+  (`div` com padding e largura 100%), não a ficha.
+- Nada de dados 3D, bolinha, skins, conquistas, animações ou `.ts/.tsx` de dice3d/dice/collection mexido.

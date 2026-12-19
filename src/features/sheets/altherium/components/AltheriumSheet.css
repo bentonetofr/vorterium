@@ -78,7 +78,7 @@
   background: rgba(0, 0, 0, 0.55);
   color: var(--text-primary);
   font-family: var(--font-label);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   opacity: 0;
@@ -163,7 +163,7 @@
 }
 .alth-hero__field-label {
   font-family: var(--font-label);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   font-weight: 700;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -497,11 +497,11 @@
 .alth-section__title {
   flex: 1;
   font-family: var(--font-label);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--accent-dim);
+  color: var(--accent); /* QA-1-11: --accent-dim é filete, não texto (2.1) */
   padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--border-dim);
 }
@@ -602,11 +602,11 @@
 }
 .alth-card__title {
   font-family: var(--font-label);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--accent-dim);
+  color: var(--accent); /* QA-1-11: --accent-dim é filete, não texto (2.1) */
 }
 
 /* ── Tabelas horizontais (atributos) ── */
@@ -630,7 +630,7 @@
 }
 .alth-table__head {
   font-family: var(--font-label);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -666,7 +666,7 @@
 }
 .alth-attr-pop p { margin: 4px 0 0; font-size: var(--text-sm); color: var(--text-secondary); line-height: 1.45; }
 .alth-attr-pop__title { font-family: var(--font-rune); font-size: var(--text-lg); color: var(--accent-bright); }
-.alth-attr-pop__doms span { color: var(--text-muted); font-family: var(--font-label); font-size: var(--text-xs); letter-spacing: 0.08em; text-transform: uppercase; }
+.alth-attr-pop__doms span { color: var(--text-muted); font-family: var(--font-label); font-size: var(--text-2xs); letter-spacing: 0.08em; text-transform: uppercase; }
 .alth-attr-pop__limit { color: var(--text-muted) !important; font-size: var(--text-xs) !important; }
 @media (prefers-reduced-motion: reduce) { .alth-attr-pop { animation: none; } }
 
@@ -877,7 +877,7 @@
 .alth-anatomy__field-input-tag {
   width: 36px;
   font-family: var(--font-label);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -975,7 +975,7 @@
 .alth-dom--active .alth-dom__name { color: var(--alth-mystic); }
 .alth-dom__name small {
   font-family: var(--font-label);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1083,7 +1083,7 @@
   align-items: center;
   gap: var(--space-2);
   font-family: var(--font-label);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1100,7 +1100,7 @@
 .alth-inventory__group { display: flex; flex-direction: column; gap: var(--space-1); }
 .alth-inventory__group-title {
   font-family: var(--font-label);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1133,7 +1133,7 @@
 }
 .alth-inventory__tag {
   font-family: var(--font-label);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--danger-bright);
@@ -1156,7 +1156,7 @@
   font-family: var(--font-label);
   font-size: var(--text-xs);
   letter-spacing: 0.03em;
-  color: var(--accent-dim);
+  color: var(--accent); /* QA-1-11: --accent-dim é filete, não texto (2.1) */
   border: 1px solid var(--border-dim);
   border-radius: var(--radius-sm);
   padding: 0 5px;
@@ -1170,7 +1170,7 @@
   flex-shrink: 0;
   font-family: var(--font-label);
   font-size: var(--text-xs);
-  color: var(--accent-dim);
+  color: var(--accent); /* QA-1-11: --accent-dim é filete, não texto (2.1) */
   white-space: nowrap;
 }
 
@@ -1354,7 +1354,7 @@
 .alth-triumphs__group {
   margin-top: var(--space-2);
   font-family: var(--font-label);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1549,7 +1549,7 @@
 }
 .alth-rune__test span {
   font-family: var(--font-label);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1625,7 +1625,7 @@
     inset: auto 0 0 0;
     height: 30%;
     opacity: 1;
-    font-size: var(--text-xs);
+    font-size: var(--text-2xs);
   }
 }
 
@@ -1756,7 +1756,7 @@
 .alth-radar__dot--top { fill: var(--gilded-bright); filter: drop-shadow(0 0 5px var(--gilded-bright)); }
 .alth-radar__label-name {
   font-family: var(--font-label);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -2123,7 +2123,7 @@
   padding-top: 6px;
 }
 .alth-pcard--joker { color: #6d3fb0; }
-.alth-pcard--joker .alth-pcard__center { font-family: var(--font-label); font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.alth-pcard--joker .alth-pcard__center { font-family: var(--font-label); font-size: var(--text-2xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
 .alth-pcard--miss { filter: saturate(0.6) brightness(0.82); }
 .alth-pcard--hit { box-shadow: 0 0 0 2px var(--accent-bright), 0 0 12px color-mix(in srgb, var(--accent-bright) 55%, transparent); }
 .alth-pcard--instant {
@@ -2292,11 +2292,11 @@
 }
 .alth-genesis__book span {
   font-family: var(--font-label);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--accent-dim);
+  color: var(--accent); /* QA-1-11: --accent-dim é filete, não texto (2.1) */
 }
 .alth-genesis__list { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .alth-genesis__item {
@@ -2339,7 +2339,7 @@
 }
 .alth-test__field { display: flex; flex-direction: column; gap: var(--space-1); }
 .alth-test__label {
-  font-family: var(--font-label); font-size: var(--text-xs); font-weight: 700;
+  font-family: var(--font-label); font-size: var(--text-2xs); font-weight: 700;
   letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted);
 }
 .alth-test__hint { font-size: var(--text-xs); color: var(--text-muted); }
@@ -2489,7 +2489,7 @@
 .alth-icard__name { margin: 0; font-size: var(--text-sm); font-weight: 700; color: var(--text-primary); overflow-wrap: anywhere; }
 .alth-icard__badges { display: flex; flex-wrap: wrap; gap: 5px; }
 .alth-icard__kind, .alth-icard__badge {
-  font-family: var(--font-label); font-size: var(--text-xs); letter-spacing: 0.04em; text-transform: uppercase;
+  font-family: var(--font-label); font-size: var(--text-2xs); letter-spacing: 0.04em; text-transform: uppercase;
   padding: 1px 6px; border-radius: var(--radius-sm); border: 1px solid var(--border-dim); color: var(--text-muted);
 }
 .alth-icard__badge { color: var(--accent-bright); border-color: var(--gilded); }
@@ -2505,7 +2505,7 @@
   color: var(--accent-bright); cursor: var(--cursor-hand, pointer);
 }
 .alth-icard__integrity { display: flex; align-items: center; gap: var(--space-2); }
-.alth-icard__zone { min-width: 52px; font-family: var(--font-label); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+.alth-icard__zone { min-width: 52px; font-family: var(--font-label); font-size: var(--text-2xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
 .alth-icard__takeoff {
   padding: 1px 8px; background: transparent; border: 1px solid var(--border-base); border-radius: var(--radius-sm);
   font-family: var(--font-label); font-size: var(--text-xs); color: var(--text-secondary); cursor: var(--cursor-hand, pointer);
@@ -2592,3 +2592,9 @@
 .alth-notes { font-family: var(--font-quill); font-size: calc(1em + 1px); line-height: 1.5; }
 .alth-attr-pop p:not([class]) { font-size: var(--text-sm); }
 .alth-notes { font-size: var(--text-md); line-height: 1.6; }
+
+/* Fichas compactas (17/12): os selos e os botões de ação do topo ganharam 1 px com a letra de 12 px; o respiro de dentro
+   cede esse pixel para a parte fixa ficar do tamanho de antes da repaginação */
+.alth-badges .alth-badge { padding-block: 3px; }
+.alth-acts--main .alth-act { padding-top: 11px; }
+.alth-hero { row-gap: 11px; }

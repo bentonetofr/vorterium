@@ -78,20 +78,21 @@
   --bg-elevated: rgba(7, 12, 24, 0.66);
   --bg-surface: rgba(7, 12, 24, 0.6);
   --tint-hover: rgba(243, 238, 226, 0.08);
-  --accent: var(--accent);
-  --accent-bright: var(--accent-bright);
+  /* sem "--x: var(--x)": variável que lê a si mesma vira ciclo e fica vazia (QA-1-01) */
+  --accent: var(--on-art-accent);
+  --accent-bright: var(--on-art-accent);
   --accent-hover: #f8d896;
-  --text-inverse: var(--text-inverse);
+  --text-inverse: var(--art-ink);
   --success: #84c98f;
   --danger: #f4867e;
-  --warning: var(--warning);
+  --warning: #f0a35a;
   color: var(--on-art);
 }
 :root[data-palette="cartografo"] .campaign-hero__body {
   --accent: #d8aa52;
   --accent-bright: #ecc67c;
   --accent-hover: #f2d396;
-  --text-inverse: var(--text-inverse);
+  --text-inverse: var(--art-ink);
   --success: #8fcf86;
   --danger: #f48a84;
   --warning: #efb05a;

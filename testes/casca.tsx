@@ -11,6 +11,14 @@ import { createRoot } from 'react-dom/client'
 import '../src/styles' // todo o CSS do site, na ordem do site
 import { AppLogo } from '../src/shared/components/AppLogo'
 import { NavIcon } from '../src/shared/components/NavIcon'
+
+// os mesmos ícones da doca da casca real (DockIcon em PrivateLayout.tsx): tela, livro aberto, calendário e ☰ (QA-1-14)
+const DOCK_PATHS: Record<string, JSX.Element> = {
+  '#sessao': <><rect x="3" y="4.5" width="18" height="12" rx="1.5" /><path d="M8 20h8M12 16.5V20" /></>,
+  '#wiki': <><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z" /><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z" /></>,
+  '#episodios': <><rect x="4" y="5" width="16" height="15" rx="1.5" /><path d="M4 9.5h16M8.5 3v4M15.5 3v4" /></>,
+  '#ferramentas': <><path d="M4 7h16M4 12h16M4 17h16" /></>,
+}
 import { SiteRail, CampaignNavHead } from '../src/app/layouts/ShellParts'
 import { CAMPAIGN_SECTIONS, CAMPAIGN_SECTION_GROUPS } from '../src/features/campaigns/campaignSections'
 import { NewsPage } from '../src/features/news/pages/NewsPage'
@@ -232,7 +240,7 @@ function Casca() {
           {DOCK.map((i) => (
             <a key={i.to} href="#" className={`bottom-nav__link${i.to === (pagina === 'campanha' ? '#sessao' : '/campanhas') ? ' bottom-nav__link--active' : ''}`}>
               <span className="bottom-nav__icon">
-                {i.to.startsWith('#') ? <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg> : <NavIcon to={i.to} size={22} />}
+                {i.to.startsWith('#') ? <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{DOCK_PATHS[i.to] ?? DOCK_PATHS['#ferramentas']}</svg> : <NavIcon to={i.to} size={22} />}
                 {i.to === '#ferramentas' && <span className="bottom-nav__badge">3</span>}
               </span>
               <span className="bottom-nav__label">{i.label}</span>

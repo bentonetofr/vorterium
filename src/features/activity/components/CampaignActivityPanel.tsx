@@ -303,6 +303,7 @@ export function CampaignActivityPanel({ campaignId, userRole }: CampaignActivity
                   <li key={member.user_id} className="presence-item">
                     <span
                       className={`presence-dot ${online ? 'presence-dot--online' : 'presence-dot--offline'}`}
+                      role="img"
                       aria-label={online ? 'online' : 'offline'}
                     />
                     <div className="presence-item__body">

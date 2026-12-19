@@ -22,6 +22,22 @@
   --font-label: var(--dsb-title);
 }
 
+/* Tema claro (QA-1-03): o painel de rolagem é palco, fica escuro nos dois temas (ilha de arte do index.css).
+   Quando ele também leva .dsh-sheet, o "[data-theme=light] .dsh-sheet" do DndBook.css trocava o papel para creme e o texto
+   (que lê os tokens da ilha) sumia. Aqui os tokens do papel voltam aos do escuro, com especificidade maior. Só cor. */
+[data-theme="light"] .dsh-sheet:is(.dcp, .dcnotice) {
+  --dsb-band: #0f0d10;
+  --dsb-paper: #1c1a1e;
+  --dsb-paper2: #26232a;
+  --dsb-field: #131114;
+  --dsb-hover: #302c34;
+  --dsb-ink: #efe6d2;
+  --dsb-soft: #b3a892;
+  --dsb-line: #4f4755;
+  --dsh-ink: #efe6d2;
+  --dsh-accent: #d9363e;
+}
+
 /* ── Cartão do teste ── */
 .dcp {
   background: radial-gradient(ellipse at 50% 0%, rgba(217, 54, 62, 0.10), transparent 60%), linear-gradient(180deg, var(--dsb-paper2), var(--dsb-band));

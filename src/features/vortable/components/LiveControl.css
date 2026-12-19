@@ -197,7 +197,7 @@
 .live__switchrow { display: inline-flex; align-items: center; gap: 7px; font-size: var(--text-sm); font-weight: 600; color: var(--text-secondary); cursor: var(--cursor-hand); user-select: none; }
 .live__switch {
   appearance: none; -webkit-appearance: none; position: relative; flex: none;
-  width: 30px; height: 17px; margin: 0; border-radius: var(--radius-sm); cursor: var(--cursor-hand);
+  width: 30px; height: 17px; margin: 0; border-radius: var(--radius-pill); cursor: var(--cursor-hand);
   background: var(--border-base); transition: background 0.15s;
 }
 .live__switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: var(--radius-round); background: var(--text-secondary); transition: transform 0.15s, background 0.15s; }

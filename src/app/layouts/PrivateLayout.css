@@ -399,6 +399,20 @@
   .private-layout__page { padding-right: var(--fab-clearance); }
   .private-layout__main { padding-bottom: var(--fab-clearance); scroll-padding-bottom: var(--fab-clearance); }
 }
+/* QA-1-06: a fileira deitada (chat, caderno, documentos, mestre da Altherium à esquerda do dado) saía da faixa livre e
+   cobria texto a 1024–1440 e com letra a 130%. No computador todos os botões do canto ficam numa coluna só, em cima do
+   dado, dentro da faixa de --fab-clearance: nada do conteúdo passa embaixo deles em nenhuma altura de rolagem.
+   O dado continua o mesmo, no mesmo canto; as janelas (.fab-panel) continuam abrindo à esquerda da coluna. */
+@media (min-width: 901px) {
+  .dice-fab-wrapper:not(.site-tools) > :is(.chat-fab, .notebook-fab, .docs-fab, .alth-master-fab) {
+    position: relative; right: auto; bottom: auto; margin-right: 6px; flex-shrink: 0;
+  }
+  .dice-fab-wrapper:not(.site-tools) > .fab-toasts { order: -10; }
+  .dice-fab-wrapper:not(.site-tools) > .alth-master-fab { order: -6; }
+  .dice-fab-wrapper:not(.site-tools) > .docs-fab { order: -5; }
+  .dice-fab-wrapper:not(.site-tools) > .notebook-fab { order: -4; }
+  .dice-fab-wrapper:not(.site-tools) > .chat-fab { order: -3; }
+}
 
 /* ── Celular: barra de cima ── */
 .topbar {
@@ -709,3 +723,30 @@
                    .chat-fab__button, .notebook-fab__button, .docs-fab, .alth-master-fab),
 .site-tools__toggle { animation: fab-in 440ms var(--ease-out) backwards; }
 .site-tools__badge { animation: m-bump 360ms var(--ease-spring) backwards; }
+
+/* QA-1-07: "Pular para o conteúdo", primeira parada do Tab. Fica fora da tela até receber o foco. */
+.skip-link {
+  position: fixed;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: 1000;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--accent-bright);
+  color: var(--text-inverse);
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: var(--shadow-float);
+  transform: translateY(calc(-100% - var(--space-6)));
+}
+.skip-link:focus, .skip-link:focus-visible { transform: none; outline: 2px solid var(--text-primary); outline-offset: 2px; }
+/* o <main> recebe o foco só como destino do atalho (tabindex -1): a página não ganha moldura */
+.private-layout__main:focus { outline: none; }
+@media (prefers-reduced-motion: no-preference) { .skip-link { transition: transform var(--motion-fast, 120ms) var(--ease-out, ease-out); } }
+
+/* QA-1-09: celular deitado, a barra de cima some ao descer e volta ao subir (8.2) */
+@media (max-width: 900px) and (max-height: 500px) and (orientation: landscape) {
+  .topbar { transition: transform var(--motion-base, 200ms) var(--ease-out, ease-out); }
+  .topbar--hidden { transform: translateY(-100%); }
+}
+@media (prefers-reduced-motion: reduce) { .topbar { transition: none; } }

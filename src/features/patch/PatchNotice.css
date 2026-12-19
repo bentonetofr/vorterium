@@ -107,7 +107,7 @@
   transition: transform var(--transition-fast), background var(--transition-fast), width var(--transition-fast);
 }
 .patch__dot.is-past { background: color-mix(in srgb, var(--patch-accent) 55%, var(--border-base)); }
-.patch__dot.is-on { width: 24px; border-radius: var(--radius-sm); background: var(--patch-accent); }
+.patch__dot.is-on { width: 24px; border-radius: var(--radius-pill); background: var(--patch-accent); }
 .patch__dot:hover { transform: scale(1.25); }
 .patch__actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .patch__count { font-family: var(--font-label); font-size: var(--text-xs); letter-spacing: 0.12em; color: var(--text-muted); }

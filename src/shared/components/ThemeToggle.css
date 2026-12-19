@@ -50,7 +50,7 @@
 }
 
 [data-theme="light"] .theme-toggle__icon {
-  color: var(--text-inverse);
+  color: var(--text-primary);
   filter: none;
 }
 

@@ -298,6 +298,11 @@ p { text-wrap: pretty; }
 .td-sheet-tabs .campaign-tab,
 .tda-sheet-tabs .campaign-tab { padding: 0 var(--space-5); font-size: var(--text-sm); }
 .dh-tabs .dh-tabs__level .campaign-tab__label { color: inherit; }
+/* Fichas compactas (pedido do dono, 17/12): a barra de abas das fichas de D&D, DH e Altherium volta a ~38 px e letra de 12 px,
+   como antes da repaginação. No toque o alvo continua 44 px (regra de pointer: coarse abaixo). */
+:is(.dsh-tabs, .dh-tabs, .alth-sheet-tabs).campaign-tabs { padding: 3px; gap: 1px; scroll-padding-inline: 3px; }
+:is(.dsh-tabs, .dh-tabs, .alth-sheet-tabs).campaign-tabs > .campaign-tab { min-height: 30px; padding: 0 var(--space-3); font-size: var(--text-xs); }
+@media (pointer: coarse) { :is(.dsh-tabs, .dh-tabs, .alth-sheet-tabs).campaign-tabs > .campaign-tab { min-height: 44px; } }
 
 /* Celular: sempre UMA linha que rola de lado, com as setas e a aba ativa à vista (TabVisible.tsx); sem grade de 2 linhas */
 @media (max-width: 640px) {

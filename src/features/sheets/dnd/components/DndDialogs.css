@@ -44,7 +44,7 @@
 .dsh-sheet .dimp__card--center { padding: var(--space-8) 0; }
 .dsh-sheet .dimp__section, .dsh-sheet .dimp__step {
   align-self: flex-start; padding: 0; background: none; border: 0; border-radius: 0;
-  font-family: var(--dsb-title); font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dsb-soft);
+  font-family: var(--dsb-title); font-size: var(--text-2xs); font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dsb-soft);
 }
 .dsh-sheet .dimp__title { font-family: var(--dsb-text); font-size: 26px; font-weight: 600; line-height: 1.2; color: var(--dsb-ink); }
 .dsh-sheet .dimp__body { font-family: var(--dsb-text); font-size: 17px; line-height: 1.5; color: var(--dsb-soft); }
@@ -114,12 +114,12 @@
 .dsh-sheet .dsh-auto__head { background: var(--dsb-band); border-bottom: 1px solid var(--dsb-line); }
 .dsh-sheet .dsh-auto__title, .dsh-sheet .dsh-book__title, .dsh-sheet .dsh-book__detail-title { font-family: var(--dsb-title); font-size: 24px; font-weight: 700; letter-spacing: 0.04em; color: var(--dsb-ink); }
 .dsh-sheet .dsh-auto__lead { font-family: var(--dsb-text); font-size: 16px; color: var(--dsb-soft); }
-.dsh-sheet .dsh-auto__group-title { font-family: var(--dsb-title); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.16em; color: var(--dsb-soft); }
+.dsh-sheet .dsh-auto__group-title { font-family: var(--dsb-title); font-size: var(--text-2xs); font-weight: 700; letter-spacing: 0.16em; color: var(--dsb-soft); }
 .dsh-sheet .dsh-auto__item { border-bottom-color: var(--dsb-line); }
 .dsh-sheet .dsh-auto__text strong { font-family: var(--dsb-title); font-size: 15px; font-weight: 700; letter-spacing: 0.03em; color: var(--dsb-ink); }
 .dsh-sheet .dsh-auto__text span { font-family: var(--dsb-text); font-size: 15px; color: var(--dsb-soft); }
 .dsh-sheet .dsh-auto__choice { background: var(--dsb-field); border: 1.5px solid var(--dsb-line); border-radius: var(--radius-lg); }
-.dsh-sheet .dsh-auto__choice button { font-family: var(--dsb-title); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dsb-soft); }
+.dsh-sheet .dsh-auto__choice button { font-family: var(--dsb-title); font-size: var(--text-2xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dsb-soft); }
 .dsh-sheet .dsh-auto__choice button.is-on { color: #fff; background: var(--dimp-accent); box-shadow: none; }
 .dsh-sheet .dsh-auto__choice button.is-on.is-manual { color: #2a2115; background: var(--dsb-gold); box-shadow: none; }
 .dsh-sheet .dsh-auto__foot { background: var(--dsb-band); border-top: 1px solid var(--dsb-line); }

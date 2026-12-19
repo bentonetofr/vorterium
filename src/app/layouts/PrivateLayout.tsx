@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { Outlet, NavLink, Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../features/auth/AuthProvider'
 import { SettingsButton } from '../../features/settings/SettingsButton'
@@ -146,6 +146,9 @@ function PrivateLayoutContent() {
   const toolsFolded = compact && !toolsOpen && !panelOpen
   // lendo (descendo a página) com as ferramentas fechadas: o botão encolhe pro canto e para de tapar o conteúdo
   const toolsTucked = useScrollingDown(toolsFolded) && toolsFolded
+  // celular deitado (8.2): a barra de cima sai ao descer a página e volta ao subir; topo + doca fixos comiam 1/4 da altura
+  const lyingPhone = useMediaQuery('(max-width: 900px) and (max-height: 500px) and (orientation: landscape)')
+  const topbarHidden = useScrollingDown(lyingPhone) && lyingPhone
   const unreadTotal = chatUnread + privateUnread
   const location = useLocation()
   const unseenNews = useUnseenChangelog()
@@ -165,6 +168,27 @@ function PrivateLayoutContent() {
 
   // Menu da campanha (mobile) fecha sozinho ao sair da campanha.
   useEffect(() => { if (!campaign) setMobileCampaignMenuOpen(false) }, [campaign])
+
+  // Folha do "Mais": Esc fecha e o foco volta para o botão que abriu (o mesmo jeito dos outros diálogos do site).
+  const moreBtnRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!mobileCampaignMenuOpen) return
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      e.preventDefault()
+      setMobileCampaignMenuOpen(false)
+      moreBtnRef.current?.focus()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [mobileCampaignMenuOpen])
+
+  // "Pular para o conteúdo" (WCAG 2.4.1): leva o foco ao <main>, sem mexer no endereço.
+  const mainRef = useRef<HTMLElement>(null)
+  function skipToContent(e: React.MouseEvent<HTMLAnchorElement>) {
+    e.preventDefault()
+    mainRef.current?.focus()
+  }
 
   const displayName =
     (user?.user_metadata?.display_name as string | undefined) ??
@@ -194,8 +218,9 @@ function PrivateLayoutContent() {
   return (
     <>
     <div className={`private-layout${campaign ? ' private-layout--campaign' : ''}${campnavOpen ? ' private-layout--campnav' : ''}`}>
+      <a href="#conteudo" className="skip-link" onClick={skipToContent}>Pular para o conteúdo</a>
       {/* ── Computador: trilho de ícones + (dentro de uma campanha) o menu da campanha ── */}
-      <aside className="sidebar">
+      <aside className="sidebar" aria-label="Navegação do site">
         <SiteRail
           unseenNews={unseenNews}
           feedbackFrom={feedbackFrom}
@@ -229,7 +254,7 @@ function PrivateLayoutContent() {
       </aside>
 
       {/* ── Celular: barra de cima (marca, busca, configurações). "Sair" mora no Mais. ── */}
-      <header className="topbar">
+      <header className={`topbar${topbarHidden ? ' topbar--hidden' : ''}`}>
         <div className="topbar__row">
           <AppLogo size="sm" showText />
           <div className="topbar__actions">
@@ -241,7 +266,7 @@ function PrivateLayoutContent() {
         </div>
       </header>
 
-      <main className="private-layout__main">
+      <main id="conteudo" ref={mainRef} tabIndex={-1} className="private-layout__main">
         {observer && <ObserverGuard ghost={!!campaign?.ghost} />}
         <div key={pageKey} className="private-layout__page anim-page">
           {/* a página chega sob demanda; enquanto isso a barra lateral fica no lugar */}
@@ -298,6 +323,7 @@ function PrivateLayoutContent() {
           <button
             type="button"
             className={`bottom-nav__link${mobileCampaignMenuOpen ? ' bottom-nav__link--active' : ''}`}
+            ref={moreBtnRef}
             onClick={() => setMobileCampaignMenuOpen((v) => !v)}
             aria-expanded={mobileCampaignMenuOpen}
             aria-controls="dock-sheet"

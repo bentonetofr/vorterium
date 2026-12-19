@@ -247,7 +247,8 @@ function CampaignCard({ campaign, menu }: { campaign: CampaignWithRole; menu: Re
 
   return (
     <article className="ccard">
-      <Link to={`/campanhas/${campaign.id}`} className="ccard__cover-link" aria-label={`Entrar em ${campaign.name}`}>
+      <Link to={`/campanhas/${campaign.id}`} className="ccard__cover-link">
+        <span className="sr-only">Entrar em </span>
         <span
           className={`ccard__cover${campaign.cover_url ? '' : ' ccard__cover--empty'}`}
           style={campaign.cover_url ? { backgroundImage: `url(${campaign.cover_url})` } : undefined}

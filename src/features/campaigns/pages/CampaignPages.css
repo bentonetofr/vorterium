@@ -739,12 +739,14 @@
 }
 .agenda__list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
   gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
+/* QA-1-10: o título longo encurta com reticências em vez de alargar a coluna (texto a 130%, 390 px) */
+.agenda__list > li { min-width: 0; }
 .agenda__item {
   display: flex;
   align-items: center;
@@ -786,7 +788,7 @@
   .resume-card__name { font-size: var(--text-xl); white-space: normal; }
   .resume-card__actions { flex: 1 1 100%; flex-direction: row; }
   .resume-card__actions .btn { flex: 1 1 0; }
-  .agenda__list { grid-template-columns: 1fr; }
+  .agenda__list { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ═══ Primeiros passos (conta nova, sem campanha) ═══ */

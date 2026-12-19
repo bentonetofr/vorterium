@@ -10,7 +10,11 @@
 .scene-card { display: flex; flex-direction: column; justify-content: space-between; background: var(--bg-surface); border: 1px solid var(--border-dim); border-radius: var(--radius-lg); overflow: hidden; transition: border-color var(--transition-fast); }
 .scene-card:hover { border-color: var(--gilded); }
 .scene-card__open { display: flex; flex-direction: column; gap: 6px; padding: 16px; text-align: left; background: none; border: 0; cursor: pointer; color: inherit; min-height: 92px; font: inherit; }
-.scene-card__status { font-family: var(--font-label); font-size: var(--text-xs); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
+/* QA-1-18: selo em caixa normal com um sinal antes da palavra (4.4); a cor não é o único sinal */
+.scene-card__status { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-label); font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.02em; color: var(--text-muted); }
+.scene-card__status::before { content: '○'; font-size: 0.9em; line-height: 1; }
+.scene-card--pronta .scene-card__status::before { content: '●'; }
+.scene-card--jogada .scene-card__status::before { content: '✓'; }
 .scene-card--pronta .scene-card__status { color: var(--success); }
 .scene-card--jogada .scene-card__status { color: var(--accent-bright); }
 .scene-card__name { font-family: var(--font-display); font-size: 18px; font-weight: 600; line-height: 1.25; color: var(--text-primary); overflow-wrap: anywhere; }

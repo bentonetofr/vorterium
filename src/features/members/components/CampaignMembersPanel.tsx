@@ -193,7 +193,7 @@ function MemberSection({
 }: MemberSectionProps) {
   return (
     <div className="members-section">
-      <h4 className="members-section__title">{title}</h4>
+      <h3 className="members-section__title">{title}</h3>
       {members.length === 0 ? (
         <p className="members-section__empty">{emptyMessage ?? 'Nenhum membro.'}</p>
       ) : (
@@ -264,12 +264,12 @@ function MembersPresenceCard({ campaignId }: { campaignId: string }) {
       <div className="members-block__header">
         <span className="members-block__icon" aria-hidden="true">◉</span>
         <div className="members-block__header-text">
-          <h4 className="members-block__title">
+          <h3 className="members-block__title">
             Membros online
             {onlineCount > 0 && (
               <span className="members-presence__badge">{onlineCount}</span>
             )}
-          </h4>
+          </h3>
           <p className="members-block__desc">Quem está na campanha agora.</p>
         </div>
       </div>
@@ -284,6 +284,7 @@ function MembersPresenceCard({ campaignId }: { campaignId: string }) {
             <li key={member.user_id} className="members-presence-item">
               <span
                 className={`members-presence-dot ${online ? 'members-presence-dot--online' : 'members-presence-dot--offline'}`}
+                role="img"
                 aria-label={online ? 'online' : 'offline'}
               />
               <span className="members-presence-item__name">
@@ -368,7 +369,7 @@ function InviteCard({ campaignId }: { campaignId: string }) {
       <div className="members-block__header">
         <span className="members-block__icon" aria-hidden="true">⬡</span>
         <div className="members-block__header-text">
-          <h4 className="members-block__title">Convite por link</h4>
+          <h3 className="members-block__title">Convite por link</h3>
           <p className="members-block__desc">
             Compartilhe o link para que jogadores entrem diretamente na campanha.
           </p>
@@ -479,7 +480,7 @@ function AddPlayerForm({
       <div className="members-block__header">
         <span className="members-block__icon" aria-hidden="true">⊕</span>
         <div className="members-block__header-text">
-          <h4 className="members-block__title">Adicionar jogador</h4>
+          <h3 className="members-block__title">Adicionar jogador</h3>
           <p className="members-block__desc">
             O jogador precisa ter uma conta no Vorterium.
           </p>

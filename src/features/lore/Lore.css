@@ -115,6 +115,11 @@
 .lore-badge--doc { color: #7db4f0; }
 .lore-badge--txt { color: #8fd6a8; }
 .lore-badge--img { color: #d9a8f0; }
+/* QA-1-11: no claro as cores acima ficam claras demais sobre o papel; os tokens do tema passam de 4.5:1 */
+[data-theme="light"] .lore-badge--pdf { color: var(--danger); }
+[data-theme="light"] .lore-badge--doc { color: var(--info); }
+[data-theme="light"] .lore-badge--txt { color: var(--success); }
+[data-theme="light"] .lore-badge--img { color: var(--accent-3); }
 
 /* Leitor de arquivo (janela) */
 .lore-viewer {

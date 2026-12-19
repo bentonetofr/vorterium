@@ -532,3 +532,20 @@
 
 /* Botão "Exportar TXT" no topo de cada ficha */
 .sheet-export-row { display: flex; justify-content: flex-end; margin-bottom: var(--space-2); }
+
+/* ═══ Fichas compactas (pedido do dono, 17/12): D&D, DaggerHeart e Altherium ═══
+   A repaginação subiu botões e campos para 40 px no site todo; dentro das três fichas eles voltam à altura de antes
+   (32 px), para a ficha caber com pouca rolagem. No toque o alvo continua 44 px. */
+:is(form.dsh-sheet, .dh-sheet, form.alth-sheet) .btn:not(.btn-lg) { --btn-h: 32px; }
+:is(form.dsh-sheet, .dh-sheet, form.alth-sheet) :is(.input, .form-field input, .form-field select) { min-height: 32px; }
+@media (pointer: coarse) {
+  :is(form.dsh-sheet, .dh-sheet, form.alth-sheet) .btn:not(.btn-lg) { --btn-h: 44px; }
+  :is(form.dsh-sheet, .dh-sheet, form.alth-sheet) :is(.input, .form-field input, .form-field select) { min-height: 44px; }
+}
+
+/* Coluna da ficha na Sessão (aba Ficha): estreita e encostada à esquerda, até 840 px, para sobrar espaço à direita para
+   o chat, as notificações e as janelas da bolinha, que abrem desse lado e não devem cobrir a ficha. Só aqui: o painel de
+   ficha do Vortable (SheetFab) e as janelas flutuantes seguem a largura deles. */
+#session-subtabpanel-ficha :is(form.dsh-sheet, .dh-sheet, form.alth-sheet) { max-width: 840px; margin-inline: 0 auto; }
+/* o cartão que envolve a ficha do jogador acompanha a coluna (840 + o respiro de 24 px de cada lado), também à esquerda */
+#session-subtabpanel-ficha > .sheet-panel:has(:is(form.dsh-sheet, .dh-sheet, form.alth-sheet)) { max-width: calc(840px + 2 * var(--space-6) + 2px); margin-inline: 0 auto; }

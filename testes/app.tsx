@@ -72,7 +72,11 @@ seedFakeDb({
   ],
   campaign_presence: ['u-eu', 'u-2', 'u-3'].map((u) => ({ campaign_id: 'c1', user_id: u, last_seen_at: ago(0.2) })),
   campaign_notes: [{ id: 'n1', campaign_id: 'c1', title: 'Quem envenenou o Barão Ulric?', updated_at: ago(140), created_at: ago(900) }],
-  dnd_character_sheets: ['Thaela', 'Borin', 'Mirela', 'Kael'].map((name, i) => ({ id: `d${i}`, campaign_id: 'c1', user_id: `u-${i + 1}`, character_name: name, is_npc: false, data: {}, created_at: ago(9000), updated_at: ago(30) })),
+  // classe, nível, PV e condições: o painel "O grupo" da Visão geral lê isso das fichas que já carrega
+  dnd_character_sheets: ([
+    ['Thaela', 'Patrulheira', 31, 38, []], ['Borin', 'Clérigo', 22, 40, ['poisoned']],
+    ['Mirela', 'Ladina', 27, 27, []], ['Kael', 'Mago', 9, 24, ['frightened']],
+  ] as const).map(([name, cls, hp, max, conds], i) => ({ id: `d${i}`, campaign_id: 'c1', user_id: `u-${i + 1}`, character_name: name, class_name: cls, level: 6, hp_current: hp, hp_max: max, hp_temp: 0, conditions: [...conds], exhaustion: 0, is_npc: false, data: {}, created_at: ago(9000), updated_at: ago(30) })),
 })
 
 ;(async () => {

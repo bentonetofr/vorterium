@@ -1,8 +1,8 @@
 /* ═══════════════════════════════════════════════════════
    Visão geral = painel da campanha (proposta 5.2 e 13.2 item 2)
    Embaixo da capa grande (CampaignHub.css): a faixa de números e, no
-   computador, duas colunas (8/4): Sessão, Episódios e Notas na larga;
-   Membros (e a descrição longa) na estreita. Só dados que a tela já carrega.
+   computador, duas colunas (8/4): O grupo, Episódios e Notas na larga;
+   Sessão, Membros (e a descrição longa) na estreita. Só dados que a tela já carrega.
    ═══════════════════════════════════════════════════════ */
 
 .overview { display: flex; flex-direction: column; gap: var(--space-5); }
@@ -68,7 +68,8 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
 }
-.ov-stat__header { display: flex; align-items: center; gap: var(--space-3); min-height: 32px; }
+.ov-stat__header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); min-height: 32px; }
+.ov-stat__title { min-width: 0; }
 .ov-stat__icon { color: var(--accent); font-size: var(--text-lg); line-height: 1; }
 .ov-stat__title {
   margin: 0;
@@ -132,6 +133,63 @@
   color: var(--text-secondary);
 }
 .ov-table-badge--combat { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 55%, transparent); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+
+/* O grupo (QA-1-16; tela de exemplo A, "O grupo"): um bloco por personagem, chapado (sem borda nem sombra: não é cartão
+   dentro de cartão), com a inicial, classe e nível, PV com barra e as condições. */
+.ov-party {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--space-3);
+}
+.ov-party--one { grid-template-columns: minmax(0, 22rem); }
+.ov-pc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  background: var(--bg-elevated);
+  border-radius: var(--radius-md);
+}
+.ov-pc__top { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.ov-pc__avatar {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--text-inverse);
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+.ov-pc:nth-child(4n + 2) .ov-pc__avatar { background: var(--accent-2, var(--info)); }
+.ov-pc:nth-child(4n + 3) .ov-pc__avatar { background: var(--success); }
+.ov-pc:nth-child(4n + 4) .ov-pc__avatar { background: var(--accent-3, var(--warning)); }
+.ov-pc__id { display: flex; flex-direction: column; min-width: 0; }
+.ov-pc__name { font-size: var(--text-md); font-weight: 700; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-pc__sub { font-size: var(--text-sm); color: var(--text-muted); overflow-wrap: anywhere; }
+/* bloco estreito (4 no painel a 1440): a classe e o nível descem para baixo da inicial, em linha inteira, em vez de quebrar "Patrulheira / 6" */
+.ov-pc { container-type: inline-size; }
+@container (max-width: 11rem) {
+  .ov-pc__top { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-3); row-gap: 2px; }
+  .ov-pc__id { display: contents; }
+  .ov-pc__name { align-self: center; }
+  .ov-pc__sub { grid-column: 1 / -1; }
+}
+.ov-pc__hp { display: flex; flex-direction: column; gap: 6px; }
+.ov-pc__hp-row { display: flex; justify-content: space-between; gap: var(--space-2); font-size: var(--text-sm); color: var(--text-secondary); }
+.ov-pc__hp-row .num { color: var(--text-primary); font-weight: 600; }
+.ov-pc__bar { display: block; height: 6px; overflow: hidden; border-radius: var(--radius-sm); background: var(--bg-bright); }
+.ov-pc__bar > i { display: block; height: 100%; background: var(--success); }
+.ov-pc__bar--mid > i { background: var(--warning); }
+.ov-pc__bar--low > i { background: var(--danger); }
+.ov-pc__cond { font-size: var(--text-xs); color: var(--text-muted); }
+.ov-pc__cond--on { color: var(--warning); font-weight: 600; }
 
 /* Notas: a última nota em texto de leitura */
 .ov-notes-card__body { display: flex; flex-direction: column; gap: var(--space-2); }
