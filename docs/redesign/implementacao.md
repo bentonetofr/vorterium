@@ -408,3 +408,5 @@ Medidas completas por aba: `scratchpad/redesign/depois/fichas/medidas.txt`.
   Altherium (claro C 1440) e DH (escuro 840). `mestre-fichas.html?sistema=altherium` a 390 vaza 4 px: é o invólucro da própria prévia
   (`div` com padding e largura 100%), não a ficha.
 - Nada de dados 3D, bolinha, skins, conquistas, animações ou `.ts/.tsx` de dice3d/dice/collection mexido.
+- Fim (19/12): `npx tsc --noEmit -p .` limpo; `npx vitest run` 138 arquivos, 1764 passando (1 pulado); `npm run build` passou (só o aviso de
+  pedaços > 500 kB de sempre). `git diff` não lista nada em dice3d/dice/collection. Nada commitado.
