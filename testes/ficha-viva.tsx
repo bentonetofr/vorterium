@@ -14,6 +14,7 @@ import '../src/shared/theme/motion.css'
 import '../src/shared/theme/refine.css'
 import '../src/features/sheets/components/SheetPanel.css'
 import '../src/features/campaigns/pages/CampaignPages.css'
+import '../src/shared/components/Disclosure.css'
 import '../src/shared/theme/touch.css'
 import { cls, details, feature, makeData, makeSheet, resource } from '../src/features/sheets/dnd/components/fixtures'
 import { DndSheetForm } from '../src/features/sheets/dnd/components/DndSheetForm'
@@ -24,6 +25,7 @@ const params = new URLSearchParams(location.search)
 const width = Number(params.get('largura')) || undefined
 // `?tema=claro` abre no tema claro
 if (params.get('tema') === 'claro') document.documentElement.setAttribute('data-theme', 'light')
+if (params.get('palette')) document.documentElement.setAttribute('data-palette', params.get('palette')!)
 
 const example = details()
 // `?vazia=1`: ficha nova, como recém-criada no site (sem classes, itens nem magias)

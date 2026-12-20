@@ -16,6 +16,7 @@ import '../src/shared/theme/motion.css'
 import '../src/shared/theme/refine.css'
 import '../src/features/sheets/components/SheetPanel.css'
 import '../src/features/campaigns/pages/CampaignPages.css'
+import '../src/shared/components/Disclosure.css'
 import '../src/shared/theme/touch.css'
 import '../src/features/sheets/altherium/components/AltheriumSheet.css'
 import { AltheriumSceneBar } from '../src/features/sheets/altherium/components/AltheriumSceneBar'
@@ -43,6 +44,9 @@ const MINI_ROLLS = [
   { id: 'm3', user_id: 'u2', result: 26, formula: null, is_private: false, roll_label: 'Ataque: espada longa', roll_context: { kind: 'attack', natural: 20, dc: 14, outcome: 'success' }, roll_breakdown: [{ type: 'sum', notation: '1d20', sides: 20, results: [20], subtotal: 20 }, { type: 'modifier', value: 6 }] },
 ] as unknown as DiceRoll[]
 const width = Number(params.get('largura')) || undefined
+// `?tema=claro` e `?palette=cartografo` trocam o visual
+if (params.get('tema') === 'claro') document.documentElement.setAttribute('data-theme', 'light')
+if (params.get('palette')) document.documentElement.setAttribute('data-palette', params.get('palette')!)
 const raiz = (params.get('raiz') ?? 'berserker') as AltheriumSheet['raiz']
 const now = new Date().toISOString()
 

@@ -82,14 +82,17 @@ export function DhPersonTab({ data, update, canEdit }: Props) {
             <Inline value={data.ancestryName} onChange={(v) => set({ ancestryName: v })} disabled={!canEdit} maxLength={120} aria-label="Nome da herança" />
           </label>
         </div>
-        {data.ancestry2Key && <p className="dh-hint">Ancestralidade mista: a 1ª habilidade vem de {a1?.name} e a 2ª de {ancestry(data.ancestry2Key)?.name}.</p>}
-        {a1 && <p className="dh-hint">{a1.description}</p>}
-        {comm && (
-          <>
-            <p className="dh-hint">{comm.description}</p>
-            <p className="dh-hint">Personagens dessa comunidade costumam ser: {comm.traits.join(', ').toLowerCase()}.</p>
-          </>
-        )}
+        <details className="dh-sub">
+          <summary>Sobre a herança e a comunidade</summary>
+          {data.ancestry2Key && <p className="dh-hint">Ancestralidade mista: a 1ª habilidade vem de {a1?.name} e a 2ª de {ancestry(data.ancestry2Key)?.name}.</p>}
+          {a1 && <p className="dh-hint">{a1.description}</p>}
+          {comm && (
+            <>
+              <p className="dh-hint">{comm.description}</p>
+              <p className="dh-hint">Personagens dessa comunidade costumam ser: {comm.traits.join(', ').toLowerCase()}.</p>
+            </>
+          )}
+        </details>
       </section>
 
       <section className="dh-box">
@@ -106,31 +109,36 @@ export function DhPersonTab({ data, update, canEdit }: Props) {
 
       {cls && (
         <>
-          <section className="dh-box">
-            <Banner>Perguntas de Origem</Banner>
-            <p className="dh-hint">Responda a quaisquer das perguntas, ou crie as suas.</p>
-            {cls.background.map((q, i) => (
-              <label key={q} className="dh-qa">{q}
-                <Inline multiline rows={3} maxLength={2000} value={data.background[i] ?? ''} disabled={!canEdit} aria-label={q} onChange={(v) => update((d) => { const b = [...d.background]; b[i] = v; return { ...d, background: b } })} />
-              </label>
-            ))}
-          </section>
-          <section className="dh-box">
-            <Banner>Vínculos</Banner>
-            <p className="dh-hint">Faça uma das perguntas a outro jogador para o personagem dele responder, ou invente a sua.</p>
-            {cls.connections.map((q, i) => (
-              <label key={q} className="dh-qa">{q}
-                <Inline multiline rows={2} maxLength={2000} value={data.connections[i] ?? ''} disabled={!canEdit} aria-label={q} onChange={(v) => update((d) => { const b = [...d.connections]; b[i] = v; return { ...d, connections: b } })} />
-              </label>
-            ))}
-          </section>
+          <div className="dh-pair">
+            <section className="dh-box">
+              <Banner>Perguntas de Origem</Banner>
+              <p className="dh-hint">Responda a quaisquer das perguntas, ou crie as suas.</p>
+              {cls.background.map((q, i) => (
+                <label key={q} className="dh-qa">{q}
+                  <Inline multiline rows={3} maxLength={2000} value={data.background[i] ?? ''} disabled={!canEdit} aria-label={q} onChange={(v) => update((d) => { const b = [...d.background]; b[i] = v; return { ...d, background: b } })} />
+                </label>
+              ))}
+            </section>
+            <section className="dh-box">
+              <Banner>Vínculos</Banner>
+              <p className="dh-hint">Faça uma das perguntas a outro jogador para o personagem dele responder, ou invente a sua.</p>
+              {cls.connections.map((q, i) => (
+                <label key={q} className="dh-qa">{q}
+                  <Inline multiline rows={2} maxLength={2000} value={data.connections[i] ?? ''} disabled={!canEdit} aria-label={q} onChange={(v) => update((d) => { const b = [...d.connections]; b[i] = v; return { ...d, connections: b } })} />
+                </label>
+              ))}
+            </section>
+          </div>
         </>
       )}
 
       <section className="dh-box">
         <Banner>Ideias de Experiência</Banner>
-        <p className="dh-hint">Específicas, sem dar magias nem habilidades. Dá para acrescentar uma marca de mundo, como “Assassino da Sindicato Safira”.</p>
-        {EXPERIENCE_EXAMPLES.map((g) => <p key={g.label} className="dh-hint"><strong>{g.label}:</strong> {g.items.join(', ')}.</p>)}
+        <details className="dh-sub">
+          <summary>Ver ideias</summary>
+          <p className="dh-hint">Específicas, sem dar magias nem habilidades. Dá para acrescentar uma marca de mundo, como “Assassino da Sindicato Safira”.</p>
+          {EXPERIENCE_EXAMPLES.map((g) => <p key={g.label} className="dh-hint"><strong>{g.label}:</strong> {g.items.join(', ')}.</p>)}
+        </details>
       </section>
     </div>
   )

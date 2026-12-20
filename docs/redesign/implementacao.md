@@ -410,3 +410,52 @@ Medidas completas por aba: `scratchpad/redesign/depois/fichas/medidas.txt`.
 - Nada de dados 3D, bolinha, skins, conquistas, animações ou `.ts/.tsx` de dice3d/dice/collection mexido.
 - Fim (19/12): `npx tsc --noEmit -p .` limpo; `npx vitest run` 138 arquivos, 1764 passando (1 pulado); `npm run build` passou (só o aviso de
   pedaços > 500 kB de sempre). `git diff` não lista nada em dice3d/dice/collection. Nada commitado.
+
+# Abas longas (19/12, pedido do dono: "a ficha não pode ter muito scroll")
+
+Medido com `scratchpad/redesign/abas-longas/med.cjs` (o mesmo método de `medfichas.cjs`: altura total da ficha a 840 px de coluna, aba por aba;
+`PAGS`/`EXTRA` escolhem a prévia e `&raiz=`). Antes = números da seção "Fichas compactas". Só D&D, Altherium e DaggerHeart.
+
+**Componente novo:** `src/shared/components/Disclosure.tsx` + `Disclosure.css` (entrou em `src/styles.ts`; as prévias `altherium-viva.tsx` e
+`ficha-viva.tsx` importam o CSS à mão). Linha-botão (título em caixa alta de 12 px, contagem à direita, seta CSS), `aria-expanded` + `aria-controls`,
+foco visível, alvo de 44 px no toque, abre/fecha com `Collapse` (estado local `useState`, `defaultOpen` opcional). Sem pílula/degradê/vidro.
+As prévias `altherium-viva` e `ficha-viva` ganharam `?palette=` (e a Altherium `?tema=claro`) para a conferência.
+
+## Altherium (a 840 px)
+| Aba | Antes | Depois | O que mudou |
+|---|---|---|---|
+| Triunfos (Berserker, 0 escolhidos) | 4841 | **976** | "Disponíveis" (44 cartões) atrás de "Escolher triunfos · 44 disponíveis"; "Seus triunfos" e "Recentes" ficam à vista |
+| Triunfos (Pilar) | 5436 | **1187** | 4 faixas de combinações recolhidas (cabeçalho com leque + "N triunfos"), "Regras das cartas" recolhida; "Recentes", modo de cartas e baralho à vista |
+| Triunfos (Runaskin) | 1509 | 1509 | já curta: 3 triunfos da trilha + runas do jogador, tudo de uso em jogo |
+| Equipamento | 1822 | **1630** | Anatomia compacta: cada zona em 2 linhas (nome · DB · peça / Extra e Dano), bonecos de 180 px; encaixe por `container query` (vale para a janela de 520 px, que antes empilhava boneco/zonas/boneco com ~120 px de vazio) |
+
+Arquivos: `AltheriumTriumphsPanel.tsx`, `AltheriumPilarTriumphs.tsx` (só apresentação: wrappers/ordem), `AltheriumSheet.css`.
+
+## DaggerHeart (a 840 px)
+| Aba | Antes | Depois | O que mudou |
+|---|---|---|---|
+| Ficha | 2395 | **1791** | Colunas reequilibradas. Esquerda (vida e recursos): Dano e Saúde, Esperança, Experiência, Marcadores, Ouro, Armas de Reserva. Direita (equipamento e habilidades): Armas Ativas, Armadura Ativa, Inventário, Habilidade de Classe. As 2 armas de reserva ficam lado a lado (`.dh-reserve`). A subclasse (Primordialista) na Habilidade de Classe passa a vir fechada (`<details>` já existente; a Herança já vinha fechada); os textos da classe continuam abertos |
+| Personagem | 2076 | **1424** | Perguntas de Origem e Vínculos lado a lado (`.dh-pair`, 1 coluna abaixo de 640 px e na janela estreita); "Ideias de Experiência" (lista de consulta) e as descrições de herança/comunidade recolhidas em `<details class="dh-sub">` |
+
+Arquivos: `DhSheetMain.tsx` (só reordem dos blocos), `DhPersonTab.tsx`, `DaggerheartSheet.css`.
+
+## D&D (a 840 px)
+| Aba | Antes | Depois | O que mudou |
+|---|---|---|---|
+| Características | 1981 | **1408** | As 3 anotações (Traços raciais, de antecedente, de classe) viram um bloco "Traços e anotações": recolhido quando vazias, aberto se alguma tiver texto (`defaultOpen`); cartões de "Para usar" em 3 colunas (mín. 230 px) em vez de 2. Cada característica já era linha com prévia que abre ao clicar (isso não mudou) |
+| Personagem, Atributos e Perícias, Combate, Magias | 1686 / 1660 / 1646 / 1475 | iguais | Não mexi: o grid 2×2 alinha as linhas, então encurtar um cartão sem mexer no vizinho não ganha altura, e o conteúdo é o que se usa jogando (classes e níveis, perícias, ataques, espaços). Só dá para ganhar com recolher "Regras de PV" + "Abrigo dos Fiéis" + a faixa de adicionar proficiência, cerca de 110 px |
+
+Arquivos: `DndCaracteristicasTab.tsx`, `DndFeaturesPanel.css`. Teste ajustado: `render.test.tsx` (Características) esperava os 3 títulos das anotações no HTML estático; agora
+as anotações vêm recolhidas por padrão, então o teste confere "Traços e anotações".
+
+## Verificado
+- Medidas finais: `scratchpad/redesign/abas-longas/final-840.txt` (mesmo método). Capturas 840 e 390 × escuro/claro/C em `scratchpad/redesign/abas-longas/`
+  (`alt-triunfos*`, `alt-triunfos-pilar*`, `alt-equip*`, `dh-ficha*`, `dh-pers*`, `dnd-carac*`, mais `inter_*` com os blocos abertos). Olhei Berserker (claro), Pilar (escuro, fechado e aberto), Runaskin, Equipamento (840 e 520), DH Ficha (C) e Personagem (claro), D&D Características (claro) e Equipamento 390 (claro).
+- Teclado: Enter no botão abre/fecha, `aria-expanded` muda, foco visível (conferido com Playwright). Sem `pageerror` novo; os avisos de WebSocket são o Supabase falso das prévias.
+- `cortes.cjs` a 840 e 520: nada cortado a mais que antes (só os casos já conhecidos). Sem rolagem horizontal a 390.
+- `npx tsc --noEmit -p .` limpo; `npx vitest run` 138 arquivos, 1764 passando (1 pulado); `npm run build` passou. Nada em dice3d/dice/collection mexido. Nada commitado.
+
+## Pendente / não encurtado
+- Altherium Equipamento 1630 (meta era recolher o navegador de itens, que não existe: "Adicionar item" já é janela). A parte fixa da ficha tem ~700 px; sobra a anatomia (agora ~420) e "Meus itens", ambos de uso em jogo.
+- Altherium Ficha 1696, Combate 1182, Lore 1348: fora do pedido. Runaskin Triunfos 1509 (só 3 triunfos da trilha + runas do jogador).
+- D&D Personagem, Atributos e Perícias, Combate, Magias: ver tabela acima.

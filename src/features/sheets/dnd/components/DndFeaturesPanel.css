@@ -63,7 +63,7 @@
 .dfp-addwrap.is-open .dfp-addwrap__in { overflow: visible; transition: overflow 0s 380ms; }
 
 /* ── Para usar: cartões ── */
-.dfp-use { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dfp-use { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .dfp-uc {
   display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 14px 16px; background: var(--dsb-paper2);
   border: 1.5px solid var(--dsb-line); border-top: 4px solid var(--dfp-c); border-radius: var(--radius-lg);

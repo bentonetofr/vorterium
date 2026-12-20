@@ -2,6 +2,7 @@ import { useContext, useState, type ReactNode } from 'react'
 import type { AltheriumRaiz } from '../constants/altherium'
 import { AltheriumRecentTriumphs } from './AltheriumRecentTriumphs'
 import { TriumphUnit } from './triumphUnit'
+import { Disclosure } from '../../../../shared/components/Disclosure'
 import {
   BERSERKER_TRIUMPHS,
   byName,
@@ -143,7 +144,7 @@ export function AltheriumTriumphsPanel({
 
       <h5 className="alth-triumphs__group">Seus triunfos</h5>
       {owned.length === 0
-        ? <p className="alth-triumphs__empty">Nenhum triunfo escolhido ainda. Adicione abaixo.</p>
+        ? <p className="alth-triumphs__empty">Nenhum triunfo escolhido ainda. Abra “Escolher triunfos” abaixo.</p>
         : (
           <div className="alth-triumphs__grid">
             {owned.map((t) => (
@@ -161,21 +162,24 @@ export function AltheriumTriumphsPanel({
           </div>
         )}
 
-      {!allOwned && <h5 className="alth-triumphs__group">Disponíveis</h5>}
-      {!allOwned && <div className="alth-triumphs__grid">
-        {available.map((t) => (
-          <BerserkerTriumphCard key={t.id} triumph={t}>
-            <button
-              type="button" className="alth-triumph__btn alth-triumph__btn--add"
-              disabled={disabled || full}
-              title={full ? 'Limite de triunfos atingido' : undefined}
-              onClick={() => onChange([...triumphIds, t.id])}
-            >
-              Adicionar
-            </button>
-          </BerserkerTriumphCard>
-        ))}
-      </div>}
+      {!allOwned && (
+        <Disclosure title="Escolher triunfos" meta={`${available.length} disponíveis`}>
+          <div className="alth-triumphs__grid">
+            {available.map((t) => (
+              <BerserkerTriumphCard key={t.id} triumph={t}>
+                <button
+                  type="button" className="alth-triumph__btn alth-triumph__btn--add"
+                  disabled={disabled || full}
+                  title={full ? 'Limite de triunfos atingido' : undefined}
+                  onClick={() => onChange([...triumphIds, t.id])}
+                >
+                  Adicionar
+                </button>
+              </BerserkerTriumphCard>
+            ))}
+          </div>
+        </Disclosure>
+      )}
     </section>
   )
 }

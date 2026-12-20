@@ -17,6 +17,7 @@
 import './shared/components/MagicParticles.css'
 import './shared/components/ThemeToggle.css'
 import './shared/components/ModalOverlay.css'
+import './shared/components/Disclosure.css'
 import './features/settings/Settings.css'
 import './app/layouts/PublicLayout.css'
 import './features/dev/Observer.css'

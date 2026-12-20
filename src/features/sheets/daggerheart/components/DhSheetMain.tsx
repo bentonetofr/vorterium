@@ -235,7 +235,7 @@ export function DhSheetMain({ data, update, target, canEdit, onOpenTab }: Props)
       {notice && <p className="dh-notice" role="status" onClick={() => setNotice(null)}>{notice}</p>}
 
       <div className="dh-cols">
-        {/* ═══ coluna da esquerda ═══ */}
+        {/* ═══ coluna da esquerda: vida e recursos ═══ */}
         <div className="dh-col">
           <section className="dh-box">
             <Banner>Dano e Saúde</Banner>
@@ -275,12 +275,6 @@ export function DhSheetMain({ data, update, target, canEdit, onOpenTab }: Props)
           </section>
 
           <section className="dh-box">
-            <Banner>Marcadores</Banner>
-            {!ed && data.counters.length === 0 && <p className="dh-empty">Nenhum marcador.</p>}
-            <DhCounters counters={data.counters} canEdit={ed} label="Marcadores do personagem" onChange={(counters) => update((d) => ({ ...d, counters }))} />
-          </section>
-
-          <section className="dh-box">
             <Banner right={ed && data.experiences.length < 12 ? <button type="button" className="dh-link" onClick={() => update((d) => ({ ...d, experiences: [...d.experiences, { id: Math.random().toString(36).slice(2, 10), name: '', mod: 2 }] }))}>+ Experiência</button> : null}>Experiência</Banner>
             <ul className="dh-exps">
               {data.experiences.map((e) => (
@@ -295,6 +289,12 @@ export function DhSheetMain({ data, update, target, canEdit, onOpenTab }: Props)
           </section>
 
           <section className="dh-box">
+            <Banner>Marcadores</Banner>
+            {!ed && data.counters.length === 0 && <p className="dh-empty">Nenhum marcador.</p>}
+            <DhCounters counters={data.counters} canEdit={ed} label="Marcadores do personagem" onChange={(counters) => update((d) => ({ ...d, counters }))} />
+          </section>
+
+          <section className="dh-box">
             <Banner>Ouro</Banner>
             <div className="dh-gold">
               <div><Slots open={9} total={9} marked={data.gold.handfuls} shape="dot" label="Punhados" onChange={ed ? (n) => set('gold', { ...data.gold, handfuls: n }) : undefined} /><small>Punhados</small></div>
@@ -305,41 +305,24 @@ export function DhSheetMain({ data, update, target, canEdit, onOpenTab }: Props)
           </section>
 
           <section className="dh-box">
-            <Banner>Habilidade de Classe</Banner>
-            {cls && cls.features.map((f) => <div key={f.name} className="dh-feature"><h4>{f.name}</h4><RuleText text={f.text} /></div>)}
-            <ClassTrackers data={data} update={update} target={target} canEdit={ed} spellValue={spell ? traitValue(data, spell) : 0} />
-            {sub && (
-              <details className="dh-sub" open>
-                <summary>{sub.name} <small>(carta {subclassStage(data)} de 3)</small></summary>
-                {sub.spellcast && <p className="dh-hint">Atributo de conjuração: {TRAIT_INFO[sub.spellcast].label}</p>}
-                {sub.foundation.map((f) => <div key={f.name} className="dh-feature"><h4>{f.name}</h4><RuleText text={f.text} /></div>)}
-                {subclassStage(data) >= 2 && sub.specialization.map((f) => <div key={f.name} className="dh-feature dh-feature--up"><h4>{f.name} <small>especialização</small></h4><RuleText text={f.text} /></div>)}
-                {subclassStage(data) >= 3 && sub.mastery.map((f) => <div key={f.name} className="dh-feature dh-feature--up"><h4>{f.name} <small>maestria</small></h4><RuleText text={f.text} /></div>)}
-              </details>
-            )}
-            {(() => {
-              const mc = multiclassPick(data)
-              const mcls = mc ? dhClass(mc.classKey) : null
-              if (!mc || !mcls) return null
-              return (
-                <details className="dh-sub">
-                  <summary>Multiclasse: {mcls.name}</summary>
-                  {mcls.features.map((f) => <div key={f.name} className="dh-feature"><h4>{f.name}</h4><RuleText text={f.text} /></div>)}
-                  {mcls.subclasses.find((x) => x.key === mc.subclassKey)?.foundation.map((f) => <div key={f.name} className="dh-feature"><h4>{f.name}</h4><RuleText text={f.text} /></div>)}
-                </details>
-              )
-            })()}
-            {ancestryFeatures(data).length > 0 && (
-              <details className="dh-sub">
-                <summary>Herança</summary>
-                {ancestryFeatures(data).map((f) => <div key={f.name} className="dh-feature"><h4>{f.name} <small>{f.from}</small></h4><RuleText text={f.text} /></div>)}
-                {(() => { const c = community(data.communityKey); return c ? <div className="dh-feature"><h4>{c.feature.name} <small>{c.name}</small></h4><RuleText text={c.feature.text} /></div> : null })()}
-              </details>
-            )}
+            <Banner>Armas de Reserva</Banner>
+            <p className="dh-hint">Armas que você carrega sem usar: não dão os benefícios delas.</p>
+            <div className="dh-reserve">
+              {([0, 1] as const).map((i) => (
+                <div key={i} className="dh-weapon dh-weapon--inv">
+                  {data.inventoryWeapons[i] ? (
+                    <>
+                      <WeaponLine w={data.inventoryWeapons[i]!} />
+                      {ed && <div className="dh-actions"><button type="button" className="dh-link" onClick={() => equipFromInventory(i)}>Equipar</button><button type="button" className="dh-link" onClick={() => weaponSet(i === 0 ? 'inv0' : 'inv1', null)}>Descartar</button></div>}
+                    </>
+                  ) : ed ? <button type="button" className="dh-link" onClick={() => setPicker({ kind: 'weapon', where: i === 0 ? 'inv0' : 'inv1' })}>+ Guardar arma</button> : <span className="dh-empty">Vazio</span>}
+                </div>
+              ))}
+            </div>
           </section>
         </div>
 
-        {/* ═══ coluna da direita ═══ */}
+        {/* ═══ coluna da direita: equipamento e habilidades ═══ */}
         <div className="dh-col">
           <section className="dh-box">
             <Banner right={<span className="dh-prof" title="Proficiência: quantos dados de dano da arma você rola"><i>Proficiência</i><Slots open={6} total={6} marked={prof} shape="dot" label="Proficiência" /></span>}>Armas Ativas</Banner>
@@ -381,18 +364,37 @@ export function DhSheetMain({ data, update, target, canEdit, onOpenTab }: Props)
           </section>
 
           <section className="dh-box">
-            <Banner>Armas de Reserva</Banner>
-            <p className="dh-hint">Armas que você carrega sem usar: não dão os benefícios delas.</p>
-            {([0, 1] as const).map((i) => (
-              <div key={i} className="dh-weapon dh-weapon--inv">
-                {data.inventoryWeapons[i] ? (
-                  <>
-                    <WeaponLine w={data.inventoryWeapons[i]!} />
-                    {ed && <div className="dh-actions"><button type="button" className="dh-link" onClick={() => equipFromInventory(i)}>Equipar</button><button type="button" className="dh-link" onClick={() => weaponSet(i === 0 ? 'inv0' : 'inv1', null)}>Descartar</button></div>}
-                  </>
-                ) : ed ? <button type="button" className="dh-link" onClick={() => setPicker({ kind: 'weapon', where: i === 0 ? 'inv0' : 'inv1' })}>+ Guardar arma</button> : <span className="dh-empty">Vazio</span>}
-              </div>
-            ))}
+            <Banner>Habilidade de Classe</Banner>
+            {cls && cls.features.map((f) => <div key={f.name} className="dh-feature"><h4>{f.name}</h4><RuleText text={f.text} /></div>)}
+            <ClassTrackers data={data} update={update} target={target} canEdit={ed} spellValue={spell ? traitValue(data, spell) : 0} />
+            {sub && (
+              <details className="dh-sub">
+                <summary>{sub.name} <small>(carta {subclassStage(data)} de 3)</small></summary>
+                {sub.spellcast && <p className="dh-hint">Atributo de conjuração: {TRAIT_INFO[sub.spellcast].label}</p>}
+                {sub.foundation.map((f) => <div key={f.name} className="dh-feature"><h4>{f.name}</h4><RuleText text={f.text} /></div>)}
+                {subclassStage(data) >= 2 && sub.specialization.map((f) => <div key={f.name} className="dh-feature dh-feature--up"><h4>{f.name} <small>especialização</small></h4><RuleText text={f.text} /></div>)}
+                {subclassStage(data) >= 3 && sub.mastery.map((f) => <div key={f.name} className="dh-feature dh-feature--up"><h4>{f.name} <small>maestria</small></h4><RuleText text={f.text} /></div>)}
+              </details>
+            )}
+            {(() => {
+              const mc = multiclassPick(data)
+              const mcls = mc ? dhClass(mc.classKey) : null
+              if (!mc || !mcls) return null
+              return (
+                <details className="dh-sub">
+                  <summary>Multiclasse: {mcls.name}</summary>
+                  {mcls.features.map((f) => <div key={f.name} className="dh-feature"><h4>{f.name}</h4><RuleText text={f.text} /></div>)}
+                  {mcls.subclasses.find((x) => x.key === mc.subclassKey)?.foundation.map((f) => <div key={f.name} className="dh-feature"><h4>{f.name}</h4><RuleText text={f.text} /></div>)}
+                </details>
+              )
+            })()}
+            {ancestryFeatures(data).length > 0 && (
+              <details className="dh-sub">
+                <summary>Herança</summary>
+                {ancestryFeatures(data).map((f) => <div key={f.name} className="dh-feature"><h4>{f.name} <small>{f.from}</small></h4><RuleText text={f.text} /></div>)}
+                {(() => { const c = community(data.communityKey); return c ? <div className="dh-feature"><h4>{c.feature.name} <small>{c.name}</small></h4><RuleText text={c.feature.text} /></div> : null })()}
+              </details>
+            )}
           </section>
         </div>
       </div>

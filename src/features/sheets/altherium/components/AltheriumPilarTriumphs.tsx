@@ -2,6 +2,7 @@ import { useRef, useState, type CSSProperties } from 'react'
 import { AltheriumRecentTriumphs } from './AltheriumRecentTriumphs'
 import { ModalOverlay } from '../../../../shared/components/ModalOverlay'
 import { Presence } from '../../../../shared/components/Presence'
+import { Disclosure } from '../../../../shared/components/Disclosure'
 import { AltheriumDiceModal, formulaOutcome } from './AltheriumDiceModal'
 import { PILAR_TRIUMPHS, TRIUMPH_ACTION_LABELS, type PilarTriumphDef } from '../constants/altheriumTriumphs'
 import {
@@ -138,15 +139,17 @@ export function AltheriumPilarTriumphs({
         </div>
       </div>
 
-      <ul className="alth-triumphs__rules">
-        <li>
-          O número de cada triunfo é quantas <strong>combinações de naipe</strong> ele precisa. Escolha um naipe e
-          puxe cartas uma a uma até juntar essa quantidade. <strong>Toda carta puxada gasta 1 carta.</strong>
-        </li>
-        <li><strong>Carta do naipe:</strong> 1 combinação. <strong>Ás do naipe:</strong> 2.</li>
-        <li><strong>Coringa:</strong> vale como qualquer carta. <strong>Ás de espadas:</strong> sucesso instantâneo.</li>
-        <li>Dá pra desistir a qualquer momento; se desistir ou as cartas acabarem, o triunfo falha e as cartas puxadas se perdem.</li>
-      </ul>
+      <Disclosure title="Regras das cartas">
+        <ul className="alth-triumphs__rules">
+          <li>
+            O número de cada triunfo é quantas <strong>combinações de naipe</strong> ele precisa. Escolha um naipe e
+            puxe cartas uma a uma até juntar essa quantidade. <strong>Toda carta puxada gasta 1 carta.</strong>
+          </li>
+          <li><strong>Carta do naipe:</strong> 1 combinação. <strong>Ás do naipe:</strong> 2.</li>
+          <li><strong>Coringa:</strong> vale como qualquer carta. <strong>Ás de espadas:</strong> sucesso instantâneo.</li>
+          <li>Dá pra desistir a qualquer momento; se desistir ou as cartas acabarem, o triunfo falha e as cartas puxadas se perdem.</li>
+        </ul>
+      </Disclosure>
 
       {mode === 'virtual' && (
         <p className="alth-pilar-deck">
@@ -168,22 +171,27 @@ export function AltheriumPilarTriumphs({
       </AltheriumRecentTriumphs>
 
       {PILAR_TIERS.map(({ cost, list }) => (
-      <div key={cost} className="alth-pilar-tier" data-tier={cost}>
-        <div className="alth-pilar-tier__head">
-          <span className="alth-pilar-tier__cards" aria-hidden="true">
-            {TIER_SUITS.slice(0, cost).map((suit, i) => (
-              <span key={i} className={`alth-pilar-tier__card${suit === '♥' || suit === '♦' ? ' alth-pilar-tier__card--red' : ''}`} style={{ '--i': i, '--n': cost } as CSSProperties}>
-                {suit}
+        <Disclosure
+          key={cost}
+          className="alth-pilar-tier"
+          title={(
+            <>
+              <span className="alth-pilar-tier__cards" aria-hidden="true">
+                {TIER_SUITS.slice(0, cost).map((suit, i) => (
+                  <span key={i} className={`alth-pilar-tier__card${suit === '♥' || suit === '♦' ? ' alth-pilar-tier__card--red' : ''}`} style={{ '--i': i, '--n': cost } as CSSProperties}>
+                    {suit}
+                  </span>
+                ))}
               </span>
-            ))}
-          </span>
-          <h5 className="alth-pilar-tier__title">{plural(cost, 'combinação', 'combinações')}</h5>
-          <span className="alth-pilar-tier__count">{plural(list.length, 'triunfo', 'triunfos')}</span>
-        </div>
-      <div className="alth-triumphs__grid">
-        {list.map((t) => renderTriumph(t))}
-      </div>
-      </div>
+              <span className="alth-pilar-tier__title">{plural(cost, 'combinação', 'combinações')}</span>
+            </>
+          )}
+          meta={plural(list.length, 'triunfo', 'triunfos')}
+        >
+          <div className="alth-triumphs__grid">
+            {list.map((t) => renderTriumph(t))}
+          </div>
+        </Disclosure>
       ))}
 
       <Presence show={using !== null} exitMs={220}>

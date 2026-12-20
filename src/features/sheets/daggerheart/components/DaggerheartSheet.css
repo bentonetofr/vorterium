@@ -178,6 +178,10 @@ textarea.dh-inline:hover:not(:disabled), textarea.dh-inline:focus { border-color
 .dh-feature--up { border-left: 3px solid var(--dh-hope); padding-left: 8px; }
 .dh-rule-text p { margin: 3px 0; font-size: 13.5px; }
 .dh-rule-text ul { margin: 3px 0 3px 18px; padding: 0; font-size: 13.5px; }
+.dh-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.dh-pair > .dh-box { margin-bottom: 0; }
+@media (max-width: 640px) { .dh-pair { grid-template-columns: 1fr; } }
+.fw-w640 .dh-pair { grid-template-columns: 1fr; }
 .dh-sub { margin-top: 10px; border-top: 1px solid var(--dh-line); padding-top: 6px; }
 .dh-sub summary { cursor: pointer; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; font-size: 12.5px; }
 .dh-tracker { margin: 10px 0; padding: 8px 10px; background: var(--dh-paper-2); border-radius: var(--radius-sm); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
@@ -211,6 +215,8 @@ textarea.dh-inline:hover:not(:disabled), textarea.dh-inline:focus { border-color
 .dh-weapon { padding: 8px 0; border-bottom: 1px solid var(--dh-line); }
 .dh-weapon:last-child { border-bottom: 0; }
 .dh-weapon h4 { margin: 0 0 4px; text-transform: uppercase; font-size: var(--text-2xs); letter-spacing: 0.08em; color: var(--dh-ink-soft); }
+.dh-reserve { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+.dh-reserve .dh-weapon { border-bottom: 0; }
 .dh-weaponline { display: grid; gap: 1px; font-size: 13.5px; }
 .dh-weaponline b { font-size: 15px; }
 .dh-weaponline em { color: var(--dh-ink-soft); font-size: 12.5px; }

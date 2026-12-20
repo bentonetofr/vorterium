@@ -698,10 +698,11 @@
   gap: var(--space-5);
   flex-wrap: wrap;
   justify-content: center;
+  container-type: inline-size; /* o encaixe depende da largura do painel (coluna ou janela), não da tela */
 }
 
 .alth-body {
-  width: 220px;
+  width: 180px;
   height: auto;
   flex-shrink: 0;
   touch-action: none;
@@ -831,18 +832,21 @@
 .alth-anatomy__fields {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  width: 260px;
+  gap: var(--space-1);
+  width: 360px;
   max-width: 100%;
 }
+/* Cada zona em 2 linhas: nome · DB · peça vestida / caixas Extra e Dano. */
 .alth-anatomy__field {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--space-1) var(--space-3);
   padding: var(--space-2) 0;
   border-bottom: 1px solid var(--border-dim);
 }
+.alth-anatomy__field-inputs { flex-basis: 100%; }
 .alth-anatomy__field:last-child { border-bottom: none; }
 .alth-anatomy__field .label { margin-bottom: 0; }
 /* DB da parte (calculado das peças vestidas) e a peça que está ali. */
@@ -1667,6 +1671,11 @@
   .alth-anatomy__fields { width: 100%; min-width: 0; order: 3; }
 
 }
+/* Mesma regra pela largura do painel: coluna estreita ou janela flutuante de 520 px. */
+@container (max-width: 640px) {
+  .alth-anatomy__fields { width: 100%; min-width: 0; order: 3; }
+  .alth-body { width: calc(50% - var(--space-3) / 2); max-width: 150px; }
+}
 
 /* ═══════════════════════════════════════════════════════
    Movimento da ficha
@@ -2211,7 +2220,10 @@
    Uma cor só (o dourado da ficha): a separação já está nos cabeçalhos com
    N cartinhas em leque. Acima de tudo, "Recentes". */
 .alth-pilar-tier { --tier: var(--gilded-bright); display: flex; flex-direction: column; gap: var(--space-3); }
-.alth-pilar-tier + .alth-pilar-tier { margin-top: var(--space-4); }
+.alth-pilar-tier + .alth-pilar-tier { margin-top: var(--space-2); }
+/* Cada faixa é um Disclosure: o título leva o leque de cartas + "N combinações". */
+.alth-pilar-tier > .disclosure__trigger { padding-block: 2px; }
+.alth-pilar-tier .disclosure__title { display: flex; align-items: center; gap: var(--space-3); padding-left: 6px; }
 
 .alth-pilar-tier__head {
   display: flex;
