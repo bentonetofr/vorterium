@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useFeature } from '../../../control/siteFeatures'
 import { NpcSection } from '../../components/NpcSection'
 import { Loader } from '../../../../shared/components/Loader'
+import { FloatingWindow } from '../../../../shared/components/floating/FloatingWindow'
+import { FloatingProvider, useFloatingStore, useOpenIds } from '../../../../shared/components/floating/FloatingProvider'
 import type { DndCharacterClass, DndCharacterSheet, DndCharacterSheetUpdateInput } from '../../../../shared/types'
 import { getClass, getRace, getSubrace } from '../catalog'
 import { DND_FEATURE } from '../constants/dnd'
@@ -22,7 +24,9 @@ import './DndCards.css'
 // ────────────────────────────────────────────────────────
 // Ficha de D&D 5e na campanha: o jogador vê e edita a sua; o mestre vê os
 // cards da mesa (ao vivo) e abre a ficha de cada um; NPCs do mestre na seção
-// de baixo. Mesmo molde das fichas de Altherium, Terra Devastada e Vampiro.
+// de baixo. As fichas dos outros (jogadores e NPCs) abrem em janelas flutuantes
+// que arrastam, recolhem e minimizam (várias ao mesmo tempo), como na ficha de
+// DaggerHeart, em vez de esticar a página. A do próprio jogador fica na página.
 // ────────────────────────────────────────────────────────
 
 interface DndSheetPanelProps {
@@ -36,6 +40,7 @@ export function DndSheetPanel({ campaignId, userRole }: DndSheetPanelProps) {
   // 20240203000000 e 20240209000000).
   const feature = useFeature(DND_FEATURE)
   return (
+    <FloatingProvider scope={campaignId}>
     <section className="sheet-panel dsc">
       <header className="sheet-panel__header">
         <div className="sheet-panel__title-row">
@@ -52,6 +57,7 @@ export function DndSheetPanel({ campaignId, userRole }: DndSheetPanelProps) {
             table="dnd_character_sheets"
             campaignId={campaignId}
             userRole={userRole}
+            floating
             summary={(s) => ({
               line:     [getClass(s.class_key ?? '')?.name ?? s.class_name, `nível ${s.level}`].filter(Boolean).join(' · '),
               portrait: s.portrait_url,
@@ -64,6 +70,7 @@ export function DndSheetPanel({ campaignId, userRole }: DndSheetPanelProps) {
         )}
       </div>
     </section>
+    </FloatingProvider>
   )
 }
 
@@ -135,20 +142,15 @@ function PlayerView({ campaignId }: { campaignId: string }) {
 
 // ── Mestre: cards da mesa + ficha aberta ────────────────
 
+const WIN = 'dnd:'
+
 function MasterView({ campaignId }: { campaignId: string }) {
   const [sheets, setSheets]   = useState<DndSheetWithProfile[]>([])
   const [classes, setClasses] = useState<DndCharacterClass[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError]     = useState<string | null>(null)
-  // Cópia tirada ao selecionar: os cards seguem o Realtime; o editor só muda
-  // com os saves do próprio mestre (se o jogador salvar, aparece o aviso).
-  const [editing, setEditing] = useState<DndSheetWithProfile | null>(null)
-  const formRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!editing || !window.matchMedia('(max-width: 768px)').matches) return
-    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [editing?.id])
+  const fw = useFloatingStore()
+  const openIds = useOpenIds(WIN)
 
   const loadClasses = useCallback(async (ids: string[]) => {
     setClasses(await listDndClassesForSheets(ids))
@@ -183,15 +185,17 @@ function MasterView({ campaignId }: { campaignId: string }) {
 
   function handleSheetUpdated(updated: DndCharacterSheet) {
     setSheets((prev) => prev.map((s) => (s.id === updated.id ? { ...s, ...updated } : s)))
-    setEditing((prev) => (prev && prev.id === updated.id ? { ...prev, ...updated } : prev))
   }
+
+  // uma ficha que sumiu leva a janela junto (só depois de carregar, para não fechar o que foi lembrado)
+  useEffect(() => {
+    if (loading) return
+    for (const wid of openIds) if (!sheets.some((s) => `${WIN}${s.id}` === wid)) fw.close(wid)
+  }, [loading, sheets, openIds, fw])
 
   if (loading) return <div className="sheet-loading"><Loader small /></div>
   if (error) return <div className="sheet-feedback sheet-feedback--error" role="alert">{error}</div>
   if (sheets.length === 0) return <p className="sheet-empty">Nenhum jogador criou ficha de D&amp;D ainda.</p>
-
-  const latest = editing ? sheets.find((s) => s.id === editing.id) ?? null : null
-  const outdated = !!(latest && editing && Date.parse(latest.updated_at) > Date.parse(editing.updated_at))
 
   return (
     <div className="sheets-list-wrapper">
@@ -204,27 +208,59 @@ function MasterView({ campaignId }: { campaignId: string }) {
           <DndPlayerCard
             key={s.id} sheet={s} ownerLabel={s.profile?.display_name ?? 'Jogador removido'}
             rows={classes.filter((c) => c.sheet_id === s.id)}
-            active={editing?.id === s.id} onOpen={() => setEditing(s)}
+            active={openIds.includes(`${WIN}${s.id}`)} onOpen={() => fw.open(`${WIN}${s.id}`)}
           />
         ))}
       </div>
 
-      {editing ? (
-        <div className="sheets-list__form" ref={formRef}>
-          {outdated && latest && (
-            <div className="sheet-outdated" role="status">
-              <span>O jogador atualizou a ficha. Recarregar?</span>
-              <button type="button" className="btn btn-ghost sheet-outdated__btn" onClick={() => setEditing(latest)}>Recarregar</button>
-            </div>
-          )}
-          <div key={editing.id} className="anim-page">
-            <SheetEditor sheet={editing} ownerName={editing.profile?.display_name ?? 'Jogador removido'} onSheetUpdated={handleSheetUpdated} />
-          </div>
-        </div>
-      ) : (
-        <p className="sheet-empty sheet-empty--hint">Selecione um jogador acima para ver e editar a ficha.</p>
-      )}
+      {openIds.map((wid) => {
+        const live = sheets.find((x) => `${WIN}${x.id}` === wid)
+        if (!live) return null
+        return (
+          <PlayerWindow
+            key={wid} winId={wid} live={live}
+            rows={classes.filter((c) => c.sheet_id === live.id)}
+            onSheetUpdated={handleSheetUpdated}
+          />
+        )
+      })}
+      {openIds.length === 0 && <p className="sheet-empty sheet-empty--hint">Clique num jogador para abrir a ficha numa janela. Dá para arrastar, recolher e abrir várias ao mesmo tempo.</p>}
     </div>
+  )
+}
+
+/**
+ * A ficha de um jogador numa janela do mestre. A janela guarda uma cópia tirada ao abrir: os cards seguem o Realtime, mas o
+ * editor só muda com os saves do próprio mestre. Se o jogador salvar nesse meio tempo, aparece o aviso para recarregar em
+ * vez de trocar a ficha por baixo das edições do mestre.
+ */
+function PlayerWindow({ winId, live, rows, onSheetUpdated }: {
+  winId: string; live: DndSheetWithProfile; rows: DndCharacterClass[]; onSheetUpdated: (s: DndCharacterSheet) => void
+}) {
+  const [snap, setSnap] = useState<DndSheetWithProfile>(live)
+  const outdated = Date.parse(live.updated_at) > Date.parse(snap.updated_at)
+  const owner = live.profile?.display_name ?? 'Jogador removido'
+  const name = live.character_name?.trim() || 'Sem nome'
+  const cls = classLine(rows, live.class_name, classNamesOf(live.choices))
+  const hp = Math.max(0, Math.min(Math.max(1, live.hp_max), live.hp_current))
+  return (
+    <FloatingWindow
+      id={winId} title={name} subtitle={`${cls === 'Sem classe' ? 'Sem classe' : cls} · Nível ${live.level} · ${owner}`}
+      avatar={live.portrait_url ? <img src={live.portrait_url} alt="" /> : name.charAt(0).toUpperCase()}
+      badge={`PV ${hp}/${Math.max(1, live.hp_max)}`}
+      mini={<div className="dsc-minibars"><span>PV {hp}/{Math.max(1, live.hp_max)}</span><span>CA {live.armor_class}</span><span>Nível {live.level}</span></div>}
+    >
+      {outdated && (
+        <div className="sheet-outdated" role="status">
+          <span>O jogador atualizou a ficha. Recarregar?</span>
+          <button type="button" className="btn btn-ghost sheet-outdated__btn" onClick={() => setSnap(live)}>Recarregar</button>
+        </div>
+      )}
+      <SheetEditor
+        sheet={snap} ownerName={owner}
+        onSheetUpdated={(u) => { setSnap((p) => ({ ...p, ...u })); onSheetUpdated(u) }}
+      />
+    </FloatingWindow>
   )
 }
 

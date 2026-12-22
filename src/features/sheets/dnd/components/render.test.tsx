@@ -591,7 +591,7 @@ describe('abas', () => {
   it('Características: recursos, importação do catálogo e características da ficha', () => {
     const html = renderToStaticMarkup(<DndCaracteristicasTab ctx={makeCtx()} />)
     expect(html).toContain('Fúria')
-    for (const t of ['Nome', 'Recarga', 'Restante', 'Total', 'Traços raciais', 'Traços de antecedente', 'Características de classe']) expect(html).toContain(t)
+    for (const t of ['Nome', 'Recarga', 'Restante', 'Total', 'Traços e anotações']) expect(html).toContain(t) // as 3 anotações ficam recolhidas (Disclosure) quando vazias
     expect(html).toContain('Retomar o Fôlego')
     expect(html).toContain('Cicatriz de guerra')
     expect(html).toContain('Trazer do catálogo')

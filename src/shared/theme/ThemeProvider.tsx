@@ -7,12 +7,23 @@ import { supabase } from '../lib/supabase'
 
 export type Theme = 'dark' | 'light'
 
+/**
+ * Estilo do site (docs/redesign/proposta.md 13.1): "noite" é o Noite e Ouro (padrão); "cartografo" é a variante
+ * Cartógrafo (azul-petróleo, latão e brasa, Alegreya). Independe do escuro/claro. Fica só neste navegador
+ * (localStorage), nunca no banco; vai para o <html> como data-palette, que o shared/theme/cartografo.css lê.
+ */
+export type Palette = 'noite' | 'cartografo'
+
 const STORAGE_KEY = 'campaign-lab-theme'
+/** Mesmo nome lido pelo script anti-flash do index.html. */
+export const PALETTE_STORAGE_KEY = 'vorterium:palette'
 
 interface ThemeContextValue {
   theme: Theme
   toggleTheme: () => void
   setTheme: (theme: Theme) => void
+  palette: Palette
+  setPalette: (palette: Palette) => void
 }
 
 // ────────────────────────────────────────────────────────
@@ -23,6 +34,8 @@ const ThemeContext = createContext<ThemeContextValue>({
   theme: 'dark',
   toggleTheme: () => {},
   setTheme: () => {},
+  palette: 'noite',
+  setPalette: () => {},
 })
 
 // ────────────────────────────────────────────────────────
@@ -42,6 +55,24 @@ function readSavedTheme(): string | null {
 
 function saveTheme(theme: Theme) {
   try { localStorage.setItem(STORAGE_KEY, theme) } catch { /* sem armazenamento */ }
+}
+
+function readSavedPalette(): Palette {
+  try { return localStorage.getItem(PALETTE_STORAGE_KEY) === 'cartografo' ? 'cartografo' : 'noite' } catch { return 'noite' }
+}
+
+function savePalette(palette: Palette) {
+  try {
+    if (palette === 'noite') localStorage.removeItem(PALETTE_STORAGE_KEY)
+    else localStorage.setItem(PALETTE_STORAGE_KEY, palette)
+  } catch { /* sem armazenamento: vale só até recarregar */ }
+}
+
+/** Marca o <html>: sem atributo = Noite e Ouro. */
+function writePalette(palette: Palette) {
+  const root = document.documentElement
+  if (palette === 'cartografo') root.setAttribute('data-palette', 'cartografo')
+  else root.removeAttribute('data-palette')
 }
 
 // ── Troca animada: o tema novo abre num círculo a partir do último clique ──
@@ -68,10 +99,15 @@ let switchPending = false
 
 /** Aplica o tema no <html> com a animação de círculo, quando dá. */
 function applyThemeAnimated(theme: Theme): void {
+  applyAnimated(() => document.documentElement.setAttribute('data-theme', theme))
+}
+
+/** Troca algo no <html> (tema ou estilo) com a animação de círculo, quando dá. */
+function applyAnimated(write: () => void): void {
   const root = document.documentElement
   const doc = document as ViewTransitionDocument
   if (!doc.startViewTransition || motionReduced() || document.visibilityState !== 'visible') {
-    root.setAttribute('data-theme', theme)
+    write()
     return
   }
   const x = lastPointer?.x ?? window.innerWidth / 2
@@ -86,11 +122,11 @@ function applyThemeAnimated(theme: Theme): void {
   try {
     doc.startViewTransition(() => {
       switchPending = false
-      root.setAttribute('data-theme', theme)
+      write()
     }).finished.then(done, done)
   } catch {
     switchPending = false
-    root.setAttribute('data-theme', theme)
+    write()
     done()
   }
 }
@@ -108,6 +144,19 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
     applyThemeAnimated(value)
     setThemeState(value)
   }, [])
+
+  // Estilo do site: só neste navegador (nada no banco).
+  const [palette, setPaletteState] = useState<Palette>(readSavedPalette)
+  const paletteRef = useRef(palette)
+  paletteRef.current = palette
+  const setPalette = useCallback((next: Palette) => {
+    if (next === paletteRef.current) return
+    paletteRef.current = next
+    savePalette(next)
+    applyAnimated(() => writePalette(next))
+    setPaletteState(next)
+  }, [])
+  useEffect(() => { if (!switchPending) writePalette(palette) }, [palette])
 
   const [accountReady, setAccountReady] = useState(false)
 
@@ -156,7 +205,7 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
   }
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, setTheme }}>
+    <ThemeContext.Provider value={{ theme, toggleTheme, setTheme, palette, setPalette }}>
       {children}
     </ThemeContext.Provider>
   )

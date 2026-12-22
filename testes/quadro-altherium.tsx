@@ -3,6 +3,7 @@
 import { Fragment, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import '../src/index.css'
+import '../src/shared/theme/cartografo.css' // variante Cartógrafo (data-palette), por cima dos tokens
 import '../src/features/board/components/Board.css'
 import { BoardItemView, ConnectorView, ConnectorLabel } from '../src/features/board/components/BoardItemView'
 import type { BoardItem } from '../src/features/board/services/boardService'

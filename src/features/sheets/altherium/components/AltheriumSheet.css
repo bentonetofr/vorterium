@@ -4,13 +4,15 @@
    ═══════════════════════════════════════════════════════ */
 
 .alth-sheet {
-  --alth-mystic:      #5eead4;
-  --alth-mystic-dim:  rgba(94, 234, 212, 0.14);
-  --alth-mystic-glow: rgba(94, 234, 212, 0.25);
-  --alth-vitality-glow: rgba(255, 180, 171, 0.3);
+  /* tokens locais derivados dos globais (proposta 6): o tom frio da energia mística é o verdete do site,
+     que passa AA nos dois temas (o ciano cravado sumia no claro) */
+  --alth-mystic:      var(--accent-2);
+  --alth-mystic-dim:  color-mix(in srgb, var(--accent-2) 14%, transparent);
+  --alth-mystic-glow: color-mix(in srgb, var(--accent-2) 25%, transparent);
+  --alth-vitality-glow: color-mix(in srgb, var(--danger) 30%, transparent);
   /* Recurso dos triunfos (FV, PR, Cartas). */
-  --alth-resource:      #54ff9f;
-  --alth-resource-glow: rgba(84, 255, 159, 0.3);
+  --alth-resource:      var(--success);
+  --alth-resource-glow: color-mix(in srgb, var(--success) 30%, transparent);
 
   display: flex;
   flex-direction: column;
@@ -53,7 +55,7 @@
   position: relative;
   width: 64px;
   height: 64px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   border: 2px solid var(--gilded-bright);
   background: var(--bg-elevated);
   overflow: hidden;
@@ -76,7 +78,7 @@
   background: rgba(0, 0, 0, 0.55);
   color: var(--text-primary);
   font-family: var(--font-label);
-  font-size: 10px;
+  font-size: var(--text-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   opacity: 0;
@@ -97,7 +99,7 @@
   height: 22px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   border: 1px solid var(--border-bright);
   background: var(--bg-void);
   color: var(--text-primary);
@@ -117,7 +119,7 @@
   transform: translateX(-50%);
   margin: var(--space-1) 0 0;
   width: 110px;
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--danger-bright);
   text-align: center;
   z-index: 2;
@@ -161,7 +163,7 @@
 }
 .alth-hero__field-label {
   font-family: var(--font-label);
-  font-size: 10px;
+  font-size: var(--text-2xs);
   font-weight: 700;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -341,12 +343,12 @@
   pointer-events: none;
   font-family: var(--font-label);
   font-weight: 700;
-  /* Branco com contorno escuro: lê sobre o preenchimento (claro) e sobre o fundo da barra, nos dois temas. */
-  color: #fff;
-  text-shadow: 0 0 2px rgba(0, 0, 0, 0.95), 0 0 4px rgba(0, 0, 0, 0.7), 0 1px 2px rgba(0, 0, 0, 0.9);
+  /* letra clara sobre véu escuro (princípio 8): lê sobre o preenchimento e sobre o fundo da barra, nos dois temas */
+  color: var(--on-art);
 }
+.alth-vital__sigla, .alth-vital__values { padding: 1px 6px; border-radius: var(--radius-sm); background: var(--art-veil); }
 .alth-vital__sigla { font-size: var(--text-sm); letter-spacing: 0.06em; text-transform: uppercase; }
-.alth-vital__values { display: inline-flex; align-items: baseline; gap: 2px; pointer-events: auto; }
+.alth-vital__values { display: inline-flex; align-items: baseline; gap: 2px; pointer-events: auto; font-variant-numeric: tabular-nums; }
 .alth-vital__input {
   width: 2.6em;
   padding: 0;
@@ -355,8 +357,7 @@
   background: transparent;
   font: inherit;
   font-size: var(--text-sm);
-  color: inherit;
-  text-shadow: inherit;
+  color: var(--on-art);
   -moz-appearance: textfield;
 }
 .alth-vital__input--max { width: 2.2em; text-align: left; font-weight: 500; opacity: 0.85; }
@@ -434,13 +435,13 @@
 .alth-vital-bar__bar {
   width: 100%;
   height: 9px;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--bg-void);
   overflow: hidden;
 }
 .alth-vital-bar__bar-fill {
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   transition: width 480ms var(--ease-out);
 }
 .alth-vital-bar--vitality .alth-vital-bar__bar-fill { background: var(--danger); box-shadow: 0 0 8px var(--alth-vitality-glow); }
@@ -472,7 +473,7 @@
   height: 20px;
   transform: translate(-50%, -50%);
   background: #fff;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 0 6px rgba(255, 255, 255, 0.45);
   pointer-events: none;
   transition: height var(--transition-fast), width var(--transition-fast);
@@ -496,11 +497,11 @@
 .alth-section__title {
   flex: 1;
   font-family: var(--font-label);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--accent-dim);
+  color: var(--accent); /* QA-1-11: --accent-dim é filete, não texto (2.1) */
   padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--border-dim);
 }
@@ -546,17 +547,9 @@
    reaproveita .campaign-tabs/.campaign-tab (mesmo visual das sub-abas
    da Mesa da Sessão), sem CSS de tamanho próprio. ── */
 .alth-sheet-tabs {
-  align-self: stretch;
-  position: relative;
-  /* Seis abas: ocupam a largura toda e, se faltar lugar, quebram em duas linhas (nada fica cortado). */
-  flex-wrap: wrap;
-  overflow: visible;
-}
-.alth-sheet-tabs .campaign-tab {
-  flex: 1 1 auto;
-  justify-content: center;
-  padding: var(--space-2) var(--space-3);
-  white-space: nowrap;
+  align-self: flex-start;
+  max-width: 100%;
+  /* (pintura e tamanho das abas: refine.css; no celular, uma linha que rola, proposta 4.3) */
 }
 
 .alth-tab-panel {
@@ -609,11 +602,11 @@
 }
 .alth-card__title {
   font-family: var(--font-label);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--accent-dim);
+  color: var(--accent); /* QA-1-11: --accent-dim é filete, não texto (2.1) */
 }
 
 /* ── Tabelas horizontais (atributos) ── */
@@ -637,7 +630,7 @@
 }
 .alth-table__head {
   font-family: var(--font-label);
-  font-size: 10px;
+  font-size: var(--text-2xs);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -673,7 +666,7 @@
 }
 .alth-attr-pop p { margin: 4px 0 0; font-size: var(--text-sm); color: var(--text-secondary); line-height: 1.45; }
 .alth-attr-pop__title { font-family: var(--font-rune); font-size: var(--text-lg); color: var(--accent-bright); }
-.alth-attr-pop__doms span { color: var(--text-muted); font-family: var(--font-label); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+.alth-attr-pop__doms span { color: var(--text-muted); font-family: var(--font-label); font-size: var(--text-2xs); letter-spacing: 0.08em; text-transform: uppercase; }
 .alth-attr-pop__limit { color: var(--text-muted) !important; font-size: var(--text-xs) !important; }
 @media (prefers-reduced-motion: reduce) { .alth-attr-pop { animation: none; } }
 
@@ -692,7 +685,7 @@
   text-align: center;
   font-family: var(--font-rune); font-size: 28px; font-weight: 700;
   color: var(--accent-bright);
-  background: transparent; border: none; border-radius: 50%;
+  background: transparent; border: none; border-radius: var(--radius-round);
   -moz-appearance: textfield;
 }
 .alth-ring__input::-webkit-inner-spin-button,
@@ -705,10 +698,11 @@
   gap: var(--space-5);
   flex-wrap: wrap;
   justify-content: center;
+  container-type: inline-size; /* o encaixe depende da largura do painel (coluna ou janela), não da tela */
 }
 
 .alth-body {
-  width: 220px;
+  width: 180px;
   height: auto;
   flex-shrink: 0;
   touch-action: none;
@@ -767,7 +761,7 @@
 
 /* Runaskin: runas brilhando em verde-água, pulsando devagar. */
 .alth-body__rune {
-  fill: #5eead4;
+  fill: var(--alth-mystic);
   font-family: 'Segoe UI Historic', 'Segoe UI Symbol', 'Noto Sans Runic', serif;
   font-weight: 700;
   pointer-events: none;
@@ -838,18 +832,21 @@
 .alth-anatomy__fields {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  width: 260px;
+  gap: var(--space-1);
+  width: 360px;
   max-width: 100%;
 }
+/* Cada zona em 2 linhas: nome · DB · peça vestida / caixas Extra e Dano. */
 .alth-anatomy__field {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--space-1) var(--space-3);
   padding: var(--space-2) 0;
   border-bottom: 1px solid var(--border-dim);
 }
+.alth-anatomy__field-inputs { flex-basis: 100%; }
 .alth-anatomy__field:last-child { border-bottom: none; }
 .alth-anatomy__field .label { margin-bottom: 0; }
 /* DB da parte (calculado das peças vestidas) e a peça que está ali. */
@@ -861,7 +858,7 @@
   line-height: 1;
 }
 .alth-anatomy__piece {
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--text-muted);
   text-align: center;
 }
@@ -884,7 +881,7 @@
 .alth-anatomy__field-input-tag {
   width: 36px;
   font-family: var(--font-label);
-  font-size: 10px;
+  font-size: var(--text-2xs);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -966,7 +963,7 @@
   border-radius: var(--radius-md);
 }
 .alth-dom--active { background: var(--alth-mystic-dim); border-color: rgba(94, 234, 212, 0.3); }
-.alth-dom--disadv { background: rgba(255, 138, 125, 0.07); }
+.alth-dom--disadv { background: color-mix(in srgb, var(--danger) 7%, transparent); }
 .alth-dom__name {
   display: flex;
   align-items: baseline;
@@ -982,7 +979,7 @@
 .alth-dom--active .alth-dom__name { color: var(--alth-mystic); }
 .alth-dom__name small {
   font-family: var(--font-label);
-  font-size: 10px;
+  font-size: var(--text-2xs);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1009,7 +1006,7 @@
 .alth-dom__disadv {
   margin-left: 4px;
   font-family: var(--font-label);
-  font-size: 9px;
+  font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.04em;
 }
@@ -1090,13 +1087,13 @@
   align-items: center;
   gap: var(--space-2);
   font-family: var(--font-label);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-muted);
 }
-.alth-save-status--saved   { color: #6fcf8e; }
+.alth-save-status--saved   { color: var(--success); }
 .alth-save-status--pending { color: var(--text-secondary); }
 .alth-save-status--saving  { color: var(--accent-bright); }
 .alth-save-status--error   { color: var(--danger-bright); }
@@ -1107,7 +1104,7 @@
 .alth-inventory__group { display: flex; flex-direction: column; gap: var(--space-1); }
 .alth-inventory__group-title {
   font-family: var(--font-label);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1140,7 +1137,7 @@
 }
 .alth-inventory__tag {
   font-family: var(--font-label);
-  font-size: 10px;
+  font-size: var(--text-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--danger-bright);
@@ -1161,23 +1158,23 @@
 }
 .alth-inventory__prop {
   font-family: var(--font-label);
-  font-size: 10px;
+  font-size: var(--text-xs);
   letter-spacing: 0.03em;
-  color: var(--accent-dim);
+  color: var(--accent); /* QA-1-11: --accent-dim é filete, não texto (2.1) */
   border: 1px solid var(--border-dim);
   border-radius: var(--radius-sm);
   padding: 0 5px;
   cursor: help;
 }
 .alth-inventory__repair {
-  font-size: 10px;
+  font-size: var(--text-xs);
   color: var(--text-muted);
 }
 .alth-inventory__price {
   flex-shrink: 0;
   font-family: var(--font-label);
   font-size: var(--text-xs);
-  color: var(--accent-dim);
+  color: var(--accent); /* QA-1-11: --accent-dim é filete, não texto (2.1) */
   white-space: nowrap;
 }
 
@@ -1188,12 +1185,12 @@
   height: 24px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: transparent;
   font-size: var(--text-md);
   line-height: 1;
   cursor: var(--cursor-hand);
-  transition: all var(--transition-fast);
+  transition: color var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast), opacity var(--transition-fast), transform var(--transition-fast);
 }
 .alth-inventory__add {
   border: 1px solid var(--gilded);
@@ -1225,7 +1222,7 @@
   letter-spacing: 0.04em;
   color: var(--accent-bright);
   cursor: var(--cursor-hand);
-  transition: all var(--transition-fast), transform 160ms var(--ease-spring);
+  transition: color var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast), opacity var(--transition-fast), transform 160ms var(--ease-spring);
 }
 .alth-inventory__custom-btn:hover:not(:disabled) {
   background: var(--accent-glow);
@@ -1239,7 +1236,7 @@
   display: inline-block;
   margin-right: var(--space-2);
   padding: 0 5px;
-  font-size: 9px;
+  font-size: var(--text-xs);
   vertical-align: 1px;
   color: var(--accent-bright);
   border-color: var(--gilded);
@@ -1250,14 +1247,14 @@
   height: 24px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: transparent;
   border: 1px solid var(--border-dim);
   color: var(--text-muted);
   font-size: var(--text-sm);
   line-height: 1;
   cursor: var(--cursor-hand);
-  transition: all var(--transition-fast);
+  transition: color var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast), opacity var(--transition-fast), transform var(--transition-fast);
 }
 .alth-inventory__edit:hover:not(:disabled) { color: var(--accent-bright); border-color: var(--gilded); }
 .alth-inventory__edit:disabled { opacity: 0.4; cursor: not-allowed; }
@@ -1330,7 +1327,7 @@
 .alth-inventory__zone-hint { font-size: var(--text-xs); color: var(--text-muted); }
 .alth-inventory__zone-btn,
 .alth-inventory__zone-cancel {
-  font-size: 11px;
+  font-size: var(--text-xs);
   padding: 2px 8px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-base);
@@ -1361,7 +1358,7 @@
 .alth-triumphs__group {
   margin-top: var(--space-2);
   font-family: var(--font-label);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1414,7 +1411,7 @@
   font-size: var(--text-sm);
   font-weight: 700;
   color: var(--gilded-bright);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
 }
 .alth-triumph__desc {
   flex: 1;
@@ -1426,11 +1423,11 @@
 .alth-triumph__chip {
   padding: 2px var(--space-2);
   font-family: var(--font-label);
-  font-size: 11px;
+  font-size: var(--text-xs);
   letter-spacing: 0.04em;
   color: var(--text-muted);
   border: 1px solid var(--border-dim);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
 }
 .alth-triumph__actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
 .alth-triumph__btn {
@@ -1443,7 +1440,7 @@
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
   cursor: var(--cursor-hand);
-  transition: all var(--transition-fast);
+  transition: color var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast), opacity var(--transition-fast), transform var(--transition-fast);
 }
 .alth-triumph__btn--use,
 .alth-triumph__btn--add { color: var(--accent-bright); border-color: var(--gilded); }
@@ -1556,7 +1553,7 @@
 }
 .alth-rune__test span {
   font-family: var(--font-label);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1632,7 +1629,7 @@
     inset: auto 0 0 0;
     height: 30%;
     opacity: 1;
-    font-size: 9px;
+    font-size: var(--text-2xs);
   }
 }
 
@@ -1663,19 +1660,6 @@
   .alth-hero__tools { grid-column: 1 / -1; grid-row: 3; width: 100%; margin-left: 0; justify-content: flex-end; }
   .alth-ficha { grid-template-columns: minmax(0, 1fr); }
 
-  /* Abas da ficha em duas linhas (3 em cima, 3 embaixo), sem cortar
-     nenhum nome: grade de 6 colunas, cada aba ocupa 2. */
-  .alth-sheet-tabs {
-    align-self: stretch;
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-  .alth-sheet-tabs .campaign-tab { grid-column: span 2; }
-  .alth-sheet-tabs .campaign-tab {
-    justify-content: center;
-    min-height: 40px;
-    padding: var(--space-2) var(--space-3);
-  }
 
   .alth-dom { gap: var(--space-2); padding-left: var(--space-2); }
   .alth-dom__name small { display: none; }
@@ -1686,6 +1670,11 @@
   .alth-body { width: calc(50% - var(--space-3) / 2); max-width: 150px; }
   .alth-anatomy__fields { width: 100%; min-width: 0; order: 3; }
 
+}
+/* Mesma regra pela largura do painel: coluna estreita ou janela flutuante de 520 px. */
+@container (max-width: 640px) {
+  .alth-anatomy__fields { width: 100%; min-width: 0; order: 3; }
+  .alth-body { width: calc(50% - var(--space-3) / 2); max-width: 150px; }
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -1706,7 +1695,7 @@
 }
 
 /* "Usar": afunda no clique; a mensagem de uso entra com um pulo. */
-.alth-triumph__btn { transition: all var(--transition-fast), transform 160ms var(--ease-spring); }
+.alth-triumph__btn { transition: color var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast), opacity var(--transition-fast), transform 160ms var(--ease-spring); }
 .alth-triumph__btn:active:not(:disabled) { transform: scale(0.92); }
 .alth-triumphs__used { animation: m-bump 420ms var(--ease-spring) backwards; transform-origin: left center; }
 
@@ -1725,8 +1714,8 @@
   to   { opacity: 1; transform: none; }
 }
 @keyframes alth-radar-glow {
-  0%, 100% { filter: drop-shadow(0 0 4px rgba(212, 175, 55, 0.35)); }
-  50%      { filter: drop-shadow(0 0 12px rgba(212, 175, 55, 0.6)); }
+  0%, 100% { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--accent-bright) 35%, transparent)); }
+  50%      { filter: drop-shadow(0 0 12px color-mix(in srgb, var(--accent-bright) 60%, transparent)); }
 }
 .alth-radar {
   display: flex;
@@ -1758,7 +1747,7 @@
 .alth-radar__axis { stroke: var(--border-base); stroke-width: 1; opacity: 0.7; }
 .alth-radar__tick {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: var(--text-xs);
   fill: var(--text-muted);
   opacity: 0.8;
 }
@@ -1776,7 +1765,7 @@
 .alth-radar__dot--top { fill: var(--gilded-bright); filter: drop-shadow(0 0 5px var(--gilded-bright)); }
 .alth-radar__label-name {
   font-family: var(--font-label);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1901,7 +1890,7 @@
   left: 14px;
   right: 14px;
   height: 2px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   background: linear-gradient(90deg, transparent, var(--gilded-bright), transparent);
   opacity: 0.7;
 }
@@ -1912,26 +1901,26 @@
   border-color: color-mix(in srgb, var(--gilded-bright) 70%, transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 221, 184, 0.12),
-    0 0 18px rgba(212, 175, 55, 0.12),
+    0 0 18px color-mix(in srgb, var(--accent-bright) 12%, transparent),
     0 4px 14px rgba(0, 0, 0, 0.22);
 }
 .alth-triumph--owned::before { opacity: 1; }
 @media (hover: hover) {
   .alth-triumph:hover {
     border-color: var(--gilded-bright);
-    box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.25), 0 0 22px rgba(212, 175, 55, 0.16), 0 10px 24px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-bright) 25%, transparent), 0 0 22px color-mix(in srgb, var(--accent-bright) 16%, transparent), 0 10px 24px rgba(0, 0, 0, 0.3);
   }
 }
 
-.alth-triumph__name { text-shadow: 0 0 14px rgba(255, 193, 116, 0.25); }
+.alth-triumph__name { text-shadow: 0 0 14px color-mix(in srgb, var(--accent-bright) 25%, transparent); }
 .alth-triumph__cost {
   padding: 2px 10px;
   font-size: var(--text-xs);
   letter-spacing: 0.04em;
   color: var(--accent-bright);
-  background: rgba(212, 175, 55, 0.14);
+  background: color-mix(in srgb, var(--accent-bright) 14%, transparent);
   border: 1px solid var(--gilded);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
 }
 .alth-triumph__desc { color: var(--text-primary); }
 .alth-triumph__chip {
@@ -1950,11 +1939,11 @@
 .alth-triumph__btn--use:hover:not(:disabled) {
   background: #ffd49e;
   border-color: rgba(255, 221, 184, 0.7);
-  box-shadow: 0 0 14px rgba(255, 193, 116, 0.35);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent-bright) 35%, transparent);
 }
 .alth-triumph__btn--add {
   border-color: var(--gilded-bright);
-  background: rgba(212, 175, 55, 0.08);
+  background: color-mix(in srgb, var(--accent-bright) 8%, transparent);
 }
 
 /* Runas: mesma vivacidade, na cor da trilha. */
@@ -2002,11 +1991,11 @@
   font-weight: 700;
   cursor: var(--cursor-hand);
   transition: background var(--transition-fast), color var(--transition-fast);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
 }
 .alth-pilar-mode__btn:hover:not(:disabled) { color: var(--text-primary); }
 .alth-pilar-mode__btn--active {
-  background: rgba(212, 175, 55, 0.18);
+  background: color-mix(in srgb, var(--accent-bright) 18%, transparent);
   color: var(--accent-bright);
   box-shadow: inset 0 0 0 1px var(--gilded);
 }
@@ -2023,9 +2012,9 @@
 .alth-pilar-deck__stack {
   width: 22px;
   height: 30px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background:
-    repeating-linear-gradient(45deg, rgba(212, 175, 55, 0.35) 0 3px, transparent 3px 6px),
+    repeating-linear-gradient(45deg, color-mix(in srgb, var(--accent-bright) 35%, transparent) 0 3px, transparent 3px 6px),
     #3a1d1d;
   border: 1px solid var(--gilded);
   box-shadow: 2px 2px 0 -1px #3a1d1d, 2px 2px 0 0 var(--gilded), 4px 4px 0 -1px #3a1d1d, 4px 4px 0 0 var(--gilded);
@@ -2076,11 +2065,11 @@
 .alth-pilar-suit__symbol { font-size: 30px; line-height: 1; }
 .alth-pilar-suit__label { font-family: var(--font-label); font-size: var(--text-xs); color: var(--text-secondary); }
 .alth-pilar-suit--red .alth-pilar-suit__symbol,
-.alth-pilar-red { color: #ff6b6b; }
+.alth-pilar-red { color: var(--danger); }
 .alth-pilar-suit--active {
   border-color: var(--accent-bright);
-  background: rgba(212, 175, 55, 0.14);
-  box-shadow: 0 0 0 1px var(--accent-bright), 0 0 14px rgba(255, 193, 116, 0.25);
+  background: color-mix(in srgb, var(--accent-bright) 14%, transparent);
+  box-shadow: 0 0 0 1px var(--accent-bright), 0 0 14px color-mix(in srgb, var(--accent-bright) 25%, transparent);
 }
 
 .alth-pilar-spent { display: flex; flex-direction: column; gap: var(--space-2); max-width: 220px; }
@@ -2107,7 +2096,7 @@
   background:
     radial-gradient(ellipse at center, rgba(40, 90, 60, 0.45), rgba(10, 30, 20, 0.85)),
     #0c2016;
-  border: 1px solid rgba(212, 175, 55, 0.25);
+  border: 1px solid color-mix(in srgb, var(--accent-bright) 25%, transparent);
   box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.5);
 }
 
@@ -2115,7 +2104,7 @@
   position: relative;
   width: 48px;
   height: 68px;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: linear-gradient(160deg, #fffdf7, #efe8d8);
   color: #1b1b1f;
   border: 1px solid rgba(0, 0, 0, 0.25);
@@ -2123,13 +2112,13 @@
   animation: alth-pcard-in 300ms var(--ease-out, ease-out) both;
   transform-origin: center bottom;
 }
-.alth-pcard--red { color: #c0392b; }
+.alth-pcard--red { color: var(--danger); }
 .alth-pcard__corner {
   position: absolute;
   top: 3px;
   left: 4px;
   font-family: var(--font-label);
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 700;
   line-height: 1.05;
   text-align: center;
@@ -2143,11 +2132,11 @@
   padding-top: 6px;
 }
 .alth-pcard--joker { color: #6d3fb0; }
-.alth-pcard--joker .alth-pcard__center { font-family: var(--font-label); font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.alth-pcard--joker .alth-pcard__center { font-family: var(--font-label); font-size: var(--text-2xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
 .alth-pcard--miss { filter: saturate(0.6) brightness(0.82); }
-.alth-pcard--hit { box-shadow: 0 0 0 2px var(--accent-bright), 0 0 12px rgba(255, 193, 116, 0.55); }
+.alth-pcard--hit { box-shadow: 0 0 0 2px var(--accent-bright), 0 0 12px color-mix(in srgb, var(--accent-bright) 55%, transparent); }
 .alth-pcard--instant {
-  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent-bright), 0 0 22px rgba(255, 193, 116, 0.9);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent-bright), 0 0 22px color-mix(in srgb, var(--accent-bright) 90%, transparent);
   animation: alth-pcard-in 300ms var(--ease-out, ease-out) both, alth-pcard-glow 1.4s ease-in-out 300ms infinite;
 }
 .alth-pcard__badge {
@@ -2159,17 +2148,17 @@
   background: var(--accent-bright);
   color: #2a1700;
   font-family: var(--font-label);
-  font-size: 10px;
+  font-size: var(--text-xs);
   font-weight: 800;
   text-align: center;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
 }
 @keyframes alth-pcard-in {
   from { opacity: 0; transform: translateY(-14px) rotateY(80deg) scale(0.9); }
   to   { opacity: 1; transform: none; }
 }
 @keyframes alth-pcard-glow {
-  50% { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent-bright), 0 0 32px rgba(255, 193, 116, 1); }
+  50% { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent-bright), 0 0 32px color-mix(in srgb, var(--accent-bright) 100%, transparent); }
 }
 
 .alth-pilar-result {
@@ -2183,13 +2172,13 @@
 }
 .alth-pilar-result strong { font-size: var(--text-md); }
 .alth-pilar-result--ok {
-  background: rgba(212, 175, 55, 0.12);
+  background: color-mix(in srgb, var(--accent-bright) 12%, transparent);
   border: 1px solid var(--accent-bright);
   color: var(--accent-bright);
 }
 .alth-pilar-result--fail {
-  background: rgba(255, 180, 171, 0.07);
-  border: 1px solid rgba(255, 180, 171, 0.45);
+  background: color-mix(in srgb, var(--danger) 7%, transparent);
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
   color: var(--danger);
 }
 .alth-pilar-result span { color: var(--text-secondary); }
@@ -2231,7 +2220,10 @@
    Uma cor só (o dourado da ficha): a separação já está nos cabeçalhos com
    N cartinhas em leque. Acima de tudo, "Recentes". */
 .alth-pilar-tier { --tier: var(--gilded-bright); display: flex; flex-direction: column; gap: var(--space-3); }
-.alth-pilar-tier + .alth-pilar-tier { margin-top: var(--space-4); }
+.alth-pilar-tier + .alth-pilar-tier { margin-top: var(--space-2); }
+/* Cada faixa é um Disclosure: o título leva o leque de cartas + "N combinações". */
+.alth-pilar-tier > .disclosure__trigger { padding-block: 2px; }
+.alth-pilar-tier .disclosure__title { display: flex; align-items: center; gap: var(--space-3); padding-left: 6px; }
 
 .alth-pilar-tier__head {
   display: flex;
@@ -2259,7 +2251,7 @@
   color: #1c1a17;
   background: #f5f0e4;
   border: 1px solid rgba(0, 0, 0, 0.35);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
   transform-origin: bottom center;
   transform: rotate(calc((var(--i) - (var(--n) - 1) / 2) * 9deg));
@@ -2312,11 +2304,11 @@
 }
 .alth-genesis__book span {
   font-family: var(--font-label);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--accent-dim);
+  color: var(--accent); /* QA-1-11: --accent-dim é filete, não texto (2.1) */
 }
 .alth-genesis__list { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .alth-genesis__item {
@@ -2359,7 +2351,7 @@
 }
 .alth-test__field { display: flex; flex-direction: column; gap: var(--space-1); }
 .alth-test__label {
-  font-family: var(--font-label); font-size: 10px; font-weight: 700;
+  font-family: var(--font-label); font-size: var(--text-2xs); font-weight: 700;
   letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted);
 }
 .alth-test__hint { font-size: var(--text-xs); color: var(--text-muted); }
@@ -2455,7 +2447,7 @@
 
 /* ── Integridade e aba Ofício ── */
 .alth-integrity {
-  font-family: var(--font-mono); font-size: 10px; padding: 0 5px;
+  font-family: var(--font-mono); font-size: var(--text-xs); padding: 0 5px;
   border-radius: var(--radius-sm); border: 1px solid var(--border-dim); color: var(--alth-resource);
 }
 .alth-integrity--gasta { color: var(--accent-bright); border-color: var(--accent-dim); }
@@ -2493,7 +2485,7 @@
   font-size: var(--text-xs); color: var(--text-secondary); cursor: var(--cursor-hand, pointer);
   transition: border-color var(--transition-fast), color var(--transition-fast), background var(--transition-fast);
 }
-.alth-inv-tab b { font-family: var(--font-label); font-size: 10px; color: var(--text-muted); }
+.alth-inv-tab b { font-family: var(--font-label); font-size: var(--text-xs); color: var(--text-muted); }
 .alth-inv-tab:hover { border-color: var(--gilded-bright); color: var(--text-primary); }
 .alth-inv-tab.is-on { border-color: var(--accent-bright); background: var(--bg-overlay); color: var(--accent-bright); }
 .alth-inv-tab.is-on b { color: var(--accent-bright); }
@@ -2509,7 +2501,7 @@
 .alth-icard__name { margin: 0; font-size: var(--text-sm); font-weight: 700; color: var(--text-primary); overflow-wrap: anywhere; }
 .alth-icard__badges { display: flex; flex-wrap: wrap; gap: 5px; }
 .alth-icard__kind, .alth-icard__badge {
-  font-family: var(--font-label); font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase;
+  font-family: var(--font-label); font-size: var(--text-2xs); letter-spacing: 0.04em; text-transform: uppercase;
   padding: 1px 6px; border-radius: var(--radius-sm); border: 1px solid var(--border-dim); color: var(--text-muted);
 }
 .alth-icard__badge { color: var(--accent-bright); border-color: var(--gilded); }
@@ -2525,13 +2517,13 @@
   color: var(--accent-bright); cursor: var(--cursor-hand, pointer);
 }
 .alth-icard__integrity { display: flex; align-items: center; gap: var(--space-2); }
-.alth-icard__zone { min-width: 52px; font-family: var(--font-label); font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+.alth-icard__zone { min-width: 52px; font-family: var(--font-label); font-size: var(--text-2xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
 .alth-icard__takeoff {
   padding: 1px 8px; background: transparent; border: 1px solid var(--border-base); border-radius: var(--radius-sm);
   font-family: var(--font-label); font-size: var(--text-xs); color: var(--text-secondary); cursor: var(--cursor-hand, pointer);
 }
 .alth-icard__takeoff:hover:not(:disabled) { border-color: var(--danger); color: var(--danger); }
-.alth-icard__bar { flex: 1; height: 5px; border-radius: 3px; background: var(--bg-void); overflow: hidden; }
+.alth-icard__bar { flex: 1; height: 5px; border-radius: var(--radius-sm); background: var(--bg-void); overflow: hidden; }
 .alth-icard__fill { display: block; height: 100%; background: var(--accent-bright); }
 .alth-icard__fill--gasta { background: var(--gilded-bright); }
 .alth-icard__fill--danificada, .alth-icard__fill--quebrada { background: var(--danger-bright); }
@@ -2549,7 +2541,7 @@
 .alth-catalog__top { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border-dim); }
 .alth-catalog__list { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) var(--space-4); overflow-y: auto; min-height: 0; flex: 1; }
 .alth-catalog__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border-dim); }
-.alth-catalog__have { font-family: var(--font-label); font-size: 10px; font-weight: 400; color: var(--accent-bright); }
+.alth-catalog__have { font-family: var(--font-label); font-size: var(--text-xs); font-weight: 400; color: var(--accent-bright); }
 @media (max-width: 520px) { .alth-icards { grid-template-columns: 1fr; } }
 
 /* ── Janela do item personalizado: formulário + cartão de prévia ── */
@@ -2612,3 +2604,9 @@
 .alth-notes { font-family: var(--font-quill); font-size: calc(1em + 1px); line-height: 1.5; }
 .alth-attr-pop p:not([class]) { font-size: var(--text-sm); }
 .alth-notes { font-size: var(--text-md); line-height: 1.6; }
+
+/* Fichas compactas (17/12): os selos e os botões de ação do topo ganharam 1 px com a letra de 12 px; o respiro de dentro
+   cede esse pixel para a parte fixa ficar do tamanho de antes da repaginação */
+.alth-badges .alth-badge { padding-block: 3px; }
+.alth-acts--main .alth-act { padding-top: 11px; }
+.alth-hero { row-gap: 11px; }

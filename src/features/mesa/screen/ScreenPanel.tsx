@@ -390,11 +390,14 @@ function MasterView() {
         </p>
       )}
       {!sharing && canShare && (
-        <p className="mesa-hint">
-          Para o som ir junto, marque <strong>Compartilhar áudio</strong> na janela do navegador. Uma
-          <strong> aba</strong> transmite o som dela; a <strong>tela inteira</strong> transmite o som do
-          computador (Windows). Chrome e Edge mandam som; Firefox e Safari, só a imagem.
-        </p>
+        <details className="mesa-howto">
+          <summary>Como mandar o som junto</summary>
+          <p className="mesa-hint">
+            Marque <strong>Compartilhar áudio</strong> na janela do navegador. Uma
+            <strong> aba</strong> transmite o som dela; a <strong>tela inteira</strong> transmite o som do
+            computador (Windows). Chrome e Edge mandam som; Firefox e Safari, só a imagem.
+          </p>
+        </details>
       )}
 
       {sharing && mesa.viewers.length > 0 && (

@@ -29,35 +29,34 @@
   height: var(--touch-stick);
   display: grid;
   place-items: center;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   pointer-events: auto;
   cursor: grab;
 }
 /* a zona de toque passa um pouco do círculo */
-.touch__stick::after { content: ''; position: absolute; inset: -18px; border-radius: 50%; }
+.touch__stick::after { content: ''; position: absolute; inset: -18px; border-radius: var(--radius-round); }
 .touch__ring {
   position: absolute;
   inset: 0;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(212, 175, 55, 0.1), rgba(14, 18, 28, 0.55));
-  border: 2px solid rgba(255, 193, 116, 0.5);
+  border-radius: var(--radius-round);
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent-bright) 10%, transparent), rgba(14, 18, 28, 0.55));
+  border: 2px solid color-mix(in srgb, var(--accent-bright) 50%, transparent);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4), inset 0 0 18px rgba(0, 0, 0, 0.35);
-  backdrop-filter: blur(2px);
   transition: background 120ms ease, border-color 120ms ease;
 }
 .touch__knob {
   position: relative;
   width: var(--touch-knob);
   height: var(--touch-knob);
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, rgba(255, 221, 184, 0.95), rgba(245, 158, 11, 0.85) 70%);
+  border-radius: var(--radius-round);
+  background: radial-gradient(circle at 35% 30%, rgba(255, 221, 184, 0.95), color-mix(in srgb, var(--warning) 85%, transparent) 70%);
   border: 2px solid rgba(255, 221, 184, 0.9);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
   opacity: 0.8;
   will-change: transform;
   transition: transform 90ms ease-out, opacity 120ms ease;
 }
-.touch__stick--active .touch__ring { background: radial-gradient(circle, rgba(212, 175, 55, 0.22), rgba(14, 18, 28, 0.5)); border-color: var(--accent-bright); }
+.touch__stick--active .touch__ring { background: radial-gradient(circle, color-mix(in srgb, var(--accent-bright) 22%, transparent), rgba(14, 18, 28, 0.5)); border-color: var(--accent-bright); }
 .touch__stick--active .touch__knob { opacity: 1; transition: none; }
 
 /* ── botões (direita embaixo) ── */
@@ -81,16 +80,15 @@
   gap: 2px;
   padding: 0;
   font-family: var(--font-label);
-  font-size: 10px;
+  font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--accent-bright);
   background: rgba(14, 18, 28, 0.7);
-  border: 2px solid rgba(255, 193, 116, 0.55);
-  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--accent-bright) 55%, transparent);
+  border-radius: var(--radius-round);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(3px);
   cursor: pointer;
   transition: transform 80ms ease, background 120ms ease, color 120ms ease, border-color 120ms ease;
 }
@@ -111,7 +109,6 @@
   background: rgba(14, 18, 28, 0.62);
   border: 1px solid var(--border-base);
   border-radius: var(--radius-lg);
-  backdrop-filter: blur(3px);
   pointer-events: auto;
 }
 .touch__mini {
@@ -144,8 +141,7 @@
   color: var(--text-secondary);
   background: rgba(14, 18, 28, 0.7);
   border: 1px solid var(--border-base);
-  border-radius: 50%;
-  backdrop-filter: blur(3px);
+  border-radius: var(--radius-round);
   cursor: pointer;
 }
 .touch__show:active { color: var(--accent-bright); border-color: var(--accent); }

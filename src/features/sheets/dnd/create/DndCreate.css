@@ -17,14 +17,14 @@
 .dcr__opt--quick { border-color: rgba(217, 54, 62, 0.45); }
 .dcr__opt--story { border-color: rgba(232, 184, 92, 0.55); }
 
-.dcr__bar { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.dcr__bar { height: 4px; border-radius: var(--radius-sm); background: rgba(255, 255, 255, 0.08); overflow: hidden; }
 .dcr__bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--dimp-accent, #d9363e), var(--dimp-gold, #e8b85c)); transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
 
 .dcr__why { display: grid; gap: 10px; }
 .dcr__why small { display: block; margin-top: 2px; color: var(--text-muted); font-size: var(--text-xs, 12px); }
 
 .dimp__chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.dimp__chip { padding: 4px 10px; font-size: var(--text-xs, 12px); color: var(--text-secondary); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-base, rgba(255, 255, 255, 0.14)); border-radius: 6px; cursor: pointer; transition: border-color 0.15s, color 0.15s, transform 0.15s; }
+.dimp__chip { padding: 4px 10px; font-size: var(--text-xs, 12px); color: var(--text-secondary); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-base, rgba(255, 255, 255, 0.14)); border-radius: var(--radius-md); cursor: pointer; transition: border-color 0.15s, color 0.15s, transform 0.15s; }
 .dimp__chip:hover { color: var(--text-primary); border-color: var(--dimp-gold, #e8b85c); transform: translateY(-1px); }
 
 /* as perguntas entram deslizando, em sequência */

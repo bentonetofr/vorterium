@@ -7,6 +7,7 @@
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import '../src/index.css'
+import '../src/shared/theme/cartografo.css' // variante Cartógrafo (data-palette), por cima dos tokens
 import { supabase } from '../src/shared/lib/supabase'
 import { WikiPanel } from '../src/features/wiki/components/WikiPanel'
 import { GraphPanel } from '../src/features/wiki/components/GraphPanel'

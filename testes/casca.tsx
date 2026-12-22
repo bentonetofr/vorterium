@@ -11,7 +11,16 @@ import { createRoot } from 'react-dom/client'
 import '../src/styles' // todo o CSS do site, na ordem do site
 import { AppLogo } from '../src/shared/components/AppLogo'
 import { NavIcon } from '../src/shared/components/NavIcon'
-import { SITE_NAV, TOOL_NAV } from '../src/app/navigation'
+
+// os mesmos ícones da doca da casca real (DockIcon em PrivateLayout.tsx): tela, livro aberto, calendário e ☰ (QA-1-14)
+const DOCK_PATHS: Record<string, JSX.Element> = {
+  '#sessao': <><rect x="3" y="4.5" width="18" height="12" rx="1.5" /><path d="M8 20h8M12 16.5V20" /></>,
+  '#wiki': <><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z" /><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z" /></>,
+  '#episodios': <><rect x="4" y="5" width="16" height="15" rx="1.5" /><path d="M4 9.5h16M8.5 3v4M15.5 3v4" /></>,
+  '#ferramentas': <><path d="M4 7h16M4 12h16M4 17h16" /></>,
+}
+import { SiteRail, CampaignNavHead } from '../src/app/layouts/ShellParts'
+import { CAMPAIGN_SECTIONS, CAMPAIGN_SECTION_GROUPS } from '../src/features/campaigns/campaignSections'
 import { NewsPage } from '../src/features/news/pages/NewsPage'
 import { FirstSteps } from '../src/features/campaigns/components/FirstSteps'
 import { MemoryRouter } from 'react-router-dom'
@@ -22,59 +31,50 @@ if (params.get('tema') === 'light') document.documentElement.setAttribute('data-
 
 const CAPA = 'linear-gradient(135deg, #2c4a7a, #7a3b2c 55%, #c9983a)'
 
-const MAIN = [
-  { to: '/campanhas',     label: 'Campanhas' },
-  { to: '/minhas-fichas', label: 'Minhas fichas' },
-  { to: '/atividade',     label: 'Atividade' },
-  { to: '/perfil',        label: 'Perfil' },
-]
-const DOCK = [
-  { to: '/campanhas', label: 'Campanhas' }, { to: '/minhas-fichas', label: 'Fichas' },
-  { to: '/atividade', label: 'Atividade' }, { to: '/perfil', label: 'Perfil' }, { to: '/mais', label: 'Mais' },
-]
-const ativo = pagina === 'ferramenta' ? '/biblioteca' : '/campanhas'
+// A casca de verdade (trilho + menu da campanha + doca) com as peças reais de src/app/layouts/ShellParts.
+// A versão completa, com as páginas reais e o banco falso, é /testes/app.html.
+const DOCK = pagina === 'campanha'
+  ? [{ to: '/campanhas', label: 'Campanhas' }, { to: '#sessao', label: 'Sessão' }, { to: '#wiki', label: 'Wiki' }, { to: '#ferramentas', label: 'Ferramentas' }, { to: '/mais', label: 'Mais' }]
+  : [{ to: '/campanhas', label: 'Campanhas' }, { to: '/minhas-fichas', label: 'Fichas' }, { to: '/atividade', label: 'Atividade' }, { to: '#ferramentas', label: 'Ferramentas' }, { to: '/mais', label: 'Mais' }]
 
 function Sidebar() {
   return (
     <aside className="sidebar">
-      <div className="sidebar__brand"><AppLogo size="sm" showText /></div>
-      <a className="sidebar__user sidebar__user--link" href="#">
-        <div className="sidebar__avatar">F</div>
-        <div className="sidebar__user-info">
-          <span className="sidebar__user-name">Fulano de Tal</span>
-          <span className="sidebar__user-email">fulano@exemplo.com</span>
-        </div>
-      </a>
-      <nav className="sidebar__nav">
-        {MAIN.map((i) => (
-          <a key={i.to} href="#" className={`sidebar__link${i.to === ativo ? ' sidebar__link--active' : ''}`}>
-            <span className="sidebar__link-icon"><NavIcon to={i.to} /></span>{i.label}
-          </a>
-        ))}
-        <span className="sidebar__group">Ferramentas</span>
-        {TOOL_NAV.map((i) => (
-          <a key={i.to} href="#" className={`sidebar__link${i.to === ativo ? ' sidebar__link--active' : ''}`}>
-            <span className="sidebar__link-icon"><NavIcon to={i.to} /></span>{i.label}
-          </a>
-        ))}
-        <span className="sidebar__group">Vorterium</span>
-        {SITE_NAV.map((i) => (
-          <a key={i.to} href="#" className="sidebar__link">
-            <span className="sidebar__link-icon"><NavIcon to={i.to} /></span>{i.label}
-            {i.to === '/novidades' && <span className="sidebar__dot" />}
-          </a>
-        ))}
-      </nav>
-      <div className="sidebar__footer">
-        <div className="sidebar__footer-actions">
-          <button className="btn btn-ghost sidebar__signout">Sair</button>
-        </div>
-        <nav className="sidebar__legal">
-          <a className="sidebar__legal-link" href="#">Sobre</a>
-          <a className="sidebar__legal-link" href="#">Termos</a>
-          <a className="sidebar__legal-link" href="#">Privacidade</a>
+      <SiteRail
+        unseenNews
+        campaign={pagina === 'campanha' ? { name: 'A Coroa de Cinzas', cover_url: null } : null}
+        campnavOpen={pagina === 'campanha'}
+        onToggleCampnav={() => {}}
+        onSearch={() => {}}
+        settings={null}
+        avatar={<a href="#" className="rail__btn rail__avatar" aria-label="Perfil"><span className="sidebar__avatar">F</span></a>}
+        onSignOut={() => {}}
+      />
+      {pagina === 'campanha' && (
+        <nav className="campnav">
+          <CampaignNavHead name="A Coroa de Cinzas" cover_url={null} system="Altherium" role="mestre" onCollapse={() => {}} />
+          <div className="campnav__body">
+            <div className="campaign-submenu">
+              {CAMPAIGN_SECTION_GROUPS.map((g) => {
+                const items = CAMPAIGN_SECTIONS.filter((s) => s.group === g.id)
+                const links = items.map((s) => (
+                  <a key={s.id} href="#" className={`campaign-submenu__item${s.id === 'visao-geral' ? ' campaign-submenu__item--active' : ''}`}>
+                    <span className="campaign-submenu__label">{s.label}</span>
+                    {s.id === 'mesa-sessao' && <span className="campaign-submenu__live">ao vivo</span>}
+                  </a>
+                ))
+                if (g.id === 'config') return <div key={g.id} className="campaign-submenu__tail">{links}</div>
+                return (
+                  <div key={g.id} className="campaign-submenu__group">
+                    <button type="button" className="campaign-submenu__group-head" aria-expanded="true"><span>{g.label}</span></button>
+                    <div className="campaign-submenu__items">{links}</div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
         </nav>
-      </div>
+      )}
     </aside>
   )
 }
@@ -84,68 +84,32 @@ function Topbar() {
     <header className="topbar">
       <div className="topbar__row">
         <AppLogo size="sm" showText />
-        <div className="topbar__actions">
-          <button className="topbar__btn"><span aria-hidden="true">↩</span> Sair</button>
-        </div>
       </div>
-      {pagina === 'campanha' && (
-        <div className="topbar__campaign-row">
-          <button type="button" className="topbar__campaign-toggle" aria-expanded="false">
-            <span className="topbar__campaign-name">A Coroa de Cinzas</span>
-            <span className="topbar__campaign-chevron" aria-hidden="true">▼</span>
-          </button>
-        </div>
-      )}
     </header>
   )
 }
 
-function Row({ nome, papel, capa, desc }: { nome: string; papel: 'master' | 'player'; capa?: boolean; desc?: string }) {
+function Card({ nome, papel, capa, desc }: { nome: string; papel: 'master' | 'player'; capa?: boolean; desc?: string }) {
   return (
-    <div className="campaign-line">
-      <div className="campaign-card-row">
-        <div className={`campaign-card-row__cover${capa ? '' : ' campaign-card-row__cover--empty'}`} style={capa ? { backgroundImage: CAPA } : undefined}>
-          {!capa && '◈'}
+    <>
+      <article className="ccard casca-so-desktop">
+        <a href="#" className="ccard__cover-link">
+          <span className={`ccard__cover${capa ? '' : ' ccard__cover--empty'}`} style={capa ? { backgroundImage: CAPA } : undefined}>{!capa && <span className="ccard__crest">◈</span>}</span>
+          <span className="ccard__over"><span className="ccard__badges"><span className="ccard__badge">D&amp;D 5e</span></span><span className="ccard__name">{nome}</span></span>
+        </a>
+        <div className="ccard__body">
+          <p className="ccard__meta"><span className={`campaign-card-role campaign-card-role--${papel}`}>{papel === 'master' ? 'Mestre' : 'Jogador'}</span><span className="campaign-status campaign-status--active">Ativa</span></p>
+          <p className={`ccard__desc${desc ? '' : ' ccard__desc--empty'}`}>{desc ?? 'Sem descrição.'}</p>
+          <div className="ccard__actions"><a href="#" className="btn btn-ghost ccard__enter">Entrar</a>{papel === 'master' && <button className="btn btn-quiet btn-icon btn-sm menu__trigger" aria-label="Mais ações">⋯</button>}</div>
         </div>
-        <div className="campaign-card-row__info">
-          <span className="campaign-card-row__name">{nome}</span>
-          <div className="campaign-card-row__meta">
-            <span className="badge">D&amp;D 5e</span>
-            <span className={`campaign-card-role campaign-card-role--${papel}`}>{papel === 'master' ? 'Mestre' : 'Jogador'}</span>
-            <span className="campaign-status campaign-status--active">Ativa</span>
-          </div>
-          {desc && <p className="campaign-card-row__desc">{desc}</p>}
-        </div>
-        <a href="#" className="btn btn-ghost campaign-card-row__enter">Entrar →</a>
-      </div>
-      {papel === 'master' && <button className="campaign-line__archive" aria-label="Arquivar">✉</button>}
-    </div>
-  )
-}
-
-function MCard({ nome, aberto }: { nome: string; aberto?: boolean }) {
-  return (
-    <div className={`mcard${aberto ? ' mcard--open' : ''}`}>
-      <button type="button" className="mcard__head">
-        <span className="mcard__cover" style={{ backgroundImage: CAPA }} />
-        <span className="mcard__main">
-          <span className="mcard__name">{nome}</span>
-          <span className="mcard__sub">
-            <span className="campaign-card-role campaign-card-role--master">Mestre</span>
-            <span className="campaign-status campaign-status--active">Ativa</span>
-          </span>
-        </span>
-        <span className="mcard__chev" aria-hidden="true">▾</span>
-      </button>
-      <div className="mcard__body">
-        <div className="mcard__inner">
-          <div className="mcard__banner" style={{ backgroundImage: CAPA }} />
-          <div className="mcard__meta"><span className="badge">Altherium</span></div>
-          <p className="mcard__desc">Jovens em busca de salvar o seu povo e as suas histórias.</p>
-          <div className="mcard__actions"><a href="#" className="btn btn-primary mcard__enter">Entrar →</a></div>
-        </div>
-      </div>
-    </div>
+      </article>
+      <article className="crow casca-so-celular">
+        <span className={`crow__cover${capa ? '' : ' crow__cover--empty'}`} style={capa ? { backgroundImage: CAPA } : undefined}>{!capa && '◈'}</span>
+        <span className="crow__main"><span className="crow__name">{nome}</span><span className="crow__meta">D&amp;D 5e · {papel === 'master' ? 'mestre' : 'jogador'}</span></span>
+        <a href="#" className="btn btn-ghost btn-sm crow__open">Abrir</a>
+        {papel === 'master' && <button className="btn btn-quiet btn-icon btn-sm menu__trigger" aria-label="Mais ações">⋯</button>}
+      </article>
+    </>
   )
 }
 
@@ -154,7 +118,7 @@ function Campanhas() {
     <div className="page">
       <header className="page__header">
         <div>
-          <h2 className="page__title" style={{ fontSize: 'var(--text-3xl)' }}>Olá, Fulano de Tal</h2>
+          <h2 className="page__title">Olá, Fulano de Tal</h2>
           <p className="page__meta">Escolha uma campanha para continuar ou crie uma nova.</p>
         </div>
         <div className="campaigns-header-actions">
@@ -162,71 +126,56 @@ function Campanhas() {
           <button className="btn btn-ghost campaigns-archived-btn">Arquivadas (2)</button>
         </div>
       </header>
+      <section className="resume-card">
+        <div className="resume-card__cover" style={{ backgroundImage: CAPA }} />
+        <div className="resume-card__body">
+          <span className="resume-card__kicker">Continuar de onde parou</span>
+          <h3 className="resume-card__name">A Coroa de Cinzas</h3>
+          <p className="resume-card__where">Você estava em <strong>Sessão</strong> · Mestre</p>
+        </div>
+        <div className="resume-card__actions"><a href="#" className="btn btn-primary">Continuar →</a></div>
+      </section>
       <div className="campaigns-list">
         <section>
           <h3 className="campaigns-section__title"><span className="campaigns-section__title-icon">◈</span>Campanhas como mestre</h3>
-          <div className="campaign-cards casca-so-desktop">
-            <Row nome="A Coroa de Cinzas" papel="master" capa desc="Jovens em busca de salvar o seu povo e as suas histórias." />
-            <Row nome="teste" papel="master" />
-          </div>
-          <div className="campaign-cards casca-so-celular">
-            <MCard nome="A Coroa de Cinzas" aberto />
-            <MCard nome="teste" />
+          <div className="campaign-cards">
+            <Card nome="A Coroa de Cinzas" papel="master" capa desc="Jovens em busca de salvar o seu povo e as suas histórias." />
+            <Card nome="teste" papel="master" />
           </div>
         </section>
         <section>
           <h3 className="campaigns-section__title"><span className="campaigns-section__title-icon">◈</span>Campanhas como jogador</h3>
-          <div className="campaign-cards casca-so-desktop"><Row nome="O Legado" papel="player" capa /></div>
-          <div className="campaign-cards casca-so-celular"><MCard nome="O Legado" /></div>
+          <div className="campaign-cards"><Card nome="O Legado" papel="player" capa /></div>
         </section>
-      </div>
-      <div className="page__empty">
-        <span className="page__empty-icon">◈</span>
-        <h3 className="page__empty-title">Nenhuma campanha ainda</h3>
-        <p className="page__empty-text">Crie a primeira ou peça o link de convite ao mestre.</p>
       </div>
     </div>
   )
 }
 
 function Campanha() {
-  const abas = ['Mesa', 'Fichas', 'Atividade', 'Iniciativa', 'Bestiário', 'Lores', 'Livro']
   return (
     <div className="page campaign-area-page">
-      <header className="page__header campaign-area__page-header">
-        <div className="campaign-area__cover" style={{ backgroundImage: CAPA }} />
-        <div>
-          <a href="#" className="page__back"><span className="page__back-arrow">←</span> Campanhas</a>
-          <h2 className="page__title">A Coroa de Cinzas</h2>
+      <header className="page__header campaign-area__page-header campaign-hero">
+        <div className="campaign-hero__art" style={{ backgroundImage: CAPA }} />
+        <div className="campaign-hero__body">
           <div className="campaign-area__header-meta">
             <span className="badge">Altherium</span>
-            <span className="campaign-card-role campaign-card-role--master">Mestre</span>
+            <span className="campaign-card-role campaign-card-role--master campaign-area__role">Mestre</span>
             <span className="campaign-status campaign-status--active">Ativa</span>
+          </div>
+          <h2 className="page__title campaign-hero__title">A Coroa de Cinzas</h2>
+          <p className="campaign-hero__pitch">Jovens em busca de salvar o seu povo e as suas histórias.</p>
+          <div className="campaign-hero__actions">
+            <a href="#" className="btn btn-primary btn-lg">Continuar sessão</a>
+            <button className="btn btn-ghost btn-lg campaign-hero__vortable">Entrar no Vortable</button>
           </div>
         </div>
       </header>
-      <div className="session-table">
-        <div className="campaign-tabs session-table__subtabs" role="tablist">
-          {abas.map((a, i) => (
-            <button key={a} role="tab" aria-selected={i === 1} className={`campaign-tab${i === 1 ? ' campaign-tab--active' : ''}`}>
-              <span className="campaign-tab__label">{a}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="ov-description">
-        <span className="ov-description__label">Descrição</span>
-        <p className="ov-description__text">Jovens em busca de salvar o seu povo e as suas histórias.</p>
-      </div>
-      <div className="ov-stats">
-        {['Sessão', 'Membros', 'Episódios'].map((t, i) => (
-          <div className="ov-stat" key={t}>
-            <div className="ov-stat__header"><span className="ov-stat__icon">⚜</span><span className="ov-stat__title">{t}</span></div>
-            <div className="ov-stat__body"><span className="ov-stat__num">{[6, 7, 22][i]}</span><span className="ov-stat__detail">resumo da seção</span></div>
-            <button className="btn btn-ghost ov-stat__action">Abrir →</button>
-          </div>
+      <dl className="ov-strip">
+        {[['Próxima sessão', 'hoje'], ['Episódios', '22'], ['Online agora', '3 de 5'], ['Notas', '6']].map(([t, v]) => (
+          <div className="ov-strip__item" key={t}><dt>{t}</dt><dd>{v}</dd></div>
         ))}
-      </div>
+      </dl>
     </div>
   )
 }
@@ -275,7 +224,7 @@ function Casca() {
         .casca-so-celular { display: none; }
         @media (max-width: 900px) { .casca-so-celular { display: flex; } .casca-so-desktop { display: none; } }
       `}</style>
-      <div className="private-layout">
+      <div className={`private-layout${pagina === 'campanha' ? ' private-layout--campaign private-layout--campnav' : ''}`}>
         <Sidebar />
         <Topbar />
         <main className="private-layout__main">
@@ -289,19 +238,17 @@ function Casca() {
         </main>
         <nav className="bottom-nav">
           {DOCK.map((i) => (
-            <a key={i.to} href="#" className={`bottom-nav__link${i.to === '/campanhas' ? ' bottom-nav__link--active' : ''}`}>
-              <span className="bottom-nav__icon"><NavIcon to={i.to} size={22} /></span>
+            <a key={i.to} href="#" className={`bottom-nav__link${i.to === (pagina === 'campanha' ? '#sessao' : '/campanhas') ? ' bottom-nav__link--active' : ''}`}>
+              <span className="bottom-nav__icon">
+                {i.to.startsWith('#') ? <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{DOCK_PATHS[i.to] ?? DOCK_PATHS['#ferramentas']}</svg> : <NavIcon to={i.to} size={22} />}
+                {i.to === '#ferramentas' && <span className="bottom-nav__badge">3</span>}
+              </span>
               <span className="bottom-nav__label">{i.label}</span>
             </a>
           ))}
         </nav>
       </div>
-      <div className="dice-fab-wrapper site-tools">
-        <button type="button" className="site-tools__toggle" aria-label="Ferramentas">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
-          <span className="site-tools__badge">3</span>
-        </button>
-      </div>
+
     </>
   )
 }

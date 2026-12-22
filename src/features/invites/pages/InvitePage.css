@@ -10,8 +10,6 @@
   width: 100%;
   max-width: 380px;
   background: rgba(19, 27, 46, 0.75);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--gilded);
   border-radius: var(--radius-xl);
   padding: var(--space-10) var(--space-8);

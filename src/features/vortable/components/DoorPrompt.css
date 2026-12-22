@@ -71,7 +71,7 @@
   position: absolute;
   left: 50%;
   bottom: 24px;
-  z-index: 40;
+  z-index: var(--z-dock);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -83,14 +83,13 @@
   background: color-mix(in srgb, var(--bg-surface) 90%, transparent);
   color: var(--text-primary);
   font-size: 0.85rem;
-  backdrop-filter: blur(4px);
   animation: doorprompt-in 220ms ease both;
 }
 .doorwait__dot {
   flex: none;
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--accent-bright);
   animation: doorwait-pulse 1s ease-in-out infinite;
 }

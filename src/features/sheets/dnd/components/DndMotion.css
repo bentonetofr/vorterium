@@ -203,7 +203,7 @@
 @keyframes dsh-focus { from { box-shadow: 0 0 0 4px var(--dsh-accent-soft); } }
 
 /* Abas da ficha: o fio do destaque deslizante em vermelho, a cor da ficha */
-.dsh-tabs .tab-indicator::after { background: linear-gradient(90deg, transparent, var(--dsh-accent), transparent); }
+/* (fio da aba ativa da D&D na cor da ficha: refine.css, seção "Abas") */
 
 /* ── Livro de magias e de itens ── */
 .dsh-bookgrid > li { animation: m-item-in 360ms var(--ease-out) backwards; }

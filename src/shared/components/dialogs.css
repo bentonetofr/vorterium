@@ -6,7 +6,7 @@
   gap: var(--space-3);
   padding: var(--space-5);
   background:
-    radial-gradient(420px 140px at 50% -20%, rgba(212, 175, 55, 0.12), transparent 70%),
+    radial-gradient(420px 140px at 50% -20%, color-mix(in srgb, var(--accent-bright) 12%, transparent), transparent 70%),
     var(--bg-surface);
   border: 1px solid var(--gilded);
   border-radius: var(--radius-xl);
@@ -23,9 +23,9 @@
   flex: none;
   width: 40px; height: 40px;
   display: grid; place-items: center;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   color: var(--accent-bright);
-  background: rgba(245, 158, 11, 0.12);
+  background: color-mix(in srgb, var(--warning) 12%, transparent);
   border: 1px solid var(--gilded);
 }
 .dlg__icon--danger { color: #ff6b70; background: rgba(229, 72, 77, 0.14); border-color: rgba(229, 72, 77, 0.5); }

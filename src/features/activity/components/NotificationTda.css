@@ -20,8 +20,8 @@
   --n-rust:    #c9803a;
   --n-amber:   #e2b05f;
   --n-hand:    'Reenie Beanie', 'Caveat', cursive;
-  --n-cond:    'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
-  --n-body:    'Barlow', system-ui, sans-serif;
+  --n-cond:    var(--font-label);
+  --n-body:    var(--font-body);
   --n-grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 .9  0 0 0 .55 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='.06'/></svg>");
 }
 [data-theme="light"] .notification-popup--tda,
@@ -45,7 +45,7 @@
   background: var(--n-grain), var(--n-bg);
   border: 1px solid var(--n-border);
   border-left: 3px solid var(--n-blood);
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
 }
 .notification-popup--tda .notification-popup__icon { color: var(--n-blood); }
@@ -84,7 +84,7 @@
   background: var(--n-grain), var(--n-bg);
   border: 1px solid var(--n-border);
   border-left: 3px solid var(--n-blood);
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
 }
 .dice-toast--tda .dice-toast__label {
@@ -105,7 +105,7 @@
   color: var(--n-text);
   background: var(--n-bg-void);
   border: 1px solid var(--n-edge);
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
 }
 .dice-toast--tda .dice-toast__total--max {
   border-color: var(--n-amber);

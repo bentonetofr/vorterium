@@ -15,6 +15,7 @@ import type { SessionSubTabId } from '../campaignSections'
 import { TabIndicator, useStableTabPanels, useTabDirection } from '../../../shared/components/TabIndicator'
 import { TabVisibleProvider, readScroll, writeScroll } from '../../../shared/components/TabVisible'
 import { useSwipe } from '../../../shared/lib/useSwipe'
+import { useMediaQuery } from '../../../shared/lib/useMediaQuery'
 import './SessionTablePanel.css'
 
 interface SessionTablePanelProps {
@@ -65,6 +66,11 @@ export function SessionTablePanel({ campaign, currentUserId }: SessionTablePanel
   // (aba interna aberta, janelas, o que digitou, a página do livro). A rolagem da página também é guardada por aba.
   const visited = useRef(new Set<SessionSubTabId>())
   visited.current.add(activeSubTab)
+  // Computador largo (≥ 1280 px) na Mesa: a Iniciativa e a Atividade (o registro) aparecem em colunas ao lado do palco,
+  // os mesmos painéis das sub-abas, sem cópia (13.2, item 3). Abaixo disso, só as sub-abas.
+  const wide = useMediaQuery('(min-width: 1280px)')
+  const wideMesa = wide && activeSubTab === 'mesa'
+  if (wideMesa) { visited.current.add('iniciativa'); visited.current.add('atividade') }
   const kept = (tab: SessionSubTabId) => activeSubTab === tab || visited.current.has(tab)
   const scrolls = useRef<Partial<Record<SessionSubTabId, number>>>({})
   const selectTab = (tab: SessionSubTabId) => {
@@ -111,7 +117,7 @@ export function SessionTablePanel({ campaign, currentUserId }: SessionTablePanel
   })
 
   return (
-    <div className="session-table" style={{ '--tab-dir': tabDir } as CSSProperties}>
+    <div className={`session-table${wideMesa ? ' session-table--wide' : ''}`} style={{ '--tab-dir': tabDir } as CSSProperties}>
       <nav ref={tabsRef} className="session-table__subtabs campaign-tabs" role="tablist" aria-label="Sessão">
         {subTabs.map((tab) => (
           <button
@@ -131,12 +137,12 @@ export function SessionTablePanel({ campaign, currentUserId }: SessionTablePanel
         <TabIndicator activeKey={activeSubTab} />
       </nav>
 
-      <div ref={panelsRef} style={panelsStyle}>
+      <div ref={panelsRef} className="session-table__panels" style={panelsStyle}>
       <div
         id="session-subtabpanel-mesa"
         role="tabpanel"
         hidden={activeSubTab !== 'mesa'}
-        className="anim-tab-panel"
+        className="anim-tab-panel session-table__mesa"
       >
         {activeSubTab === 'mesa' && <VortableMesa campaign={campaign} />}
       </div>
@@ -160,10 +166,10 @@ export function SessionTablePanel({ campaign, currentUserId }: SessionTablePanel
       <div
         id="session-subtabpanel-atividade"
         role="tabpanel"
-        hidden={activeSubTab !== 'atividade'}
-        className="anim-tab-panel"
+        hidden={activeSubTab !== 'atividade' && !wideMesa}
+        className={`anim-tab-panel${wideMesa ? ' session-table__side session-table__side--log' : ''}`}
       >
-        <TabVisibleProvider value={activeSubTab === 'atividade'}>
+        <TabVisibleProvider value={activeSubTab === 'atividade' || wideMesa}>
           {kept('atividade') && (
             <CampaignActivityPanel
               campaignId={campaign.id}
@@ -176,10 +182,10 @@ export function SessionTablePanel({ campaign, currentUserId }: SessionTablePanel
       <div
         id="session-subtabpanel-iniciativa"
         role="tabpanel"
-        hidden={activeSubTab !== 'iniciativa'}
-        className="anim-tab-panel"
+        hidden={activeSubTab !== 'iniciativa' && !wideMesa}
+        className={`anim-tab-panel${wideMesa ? ' session-table__side session-table__side--init' : ''}`}
       >
-        <TabVisibleProvider value={activeSubTab === 'iniciativa'}>
+        <TabVisibleProvider value={activeSubTab === 'iniciativa' || wideMesa}>
           {kept('iniciativa') && (
             <InitiativeTrackerPanel
               campaignId={campaign.id}

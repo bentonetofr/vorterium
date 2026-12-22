@@ -35,16 +35,16 @@
   flex-shrink: 0;
 }
 .sheet-filled-badge--filled {
-  background: rgba(77, 158, 120, 0.1);
-  border-color: rgba(77, 158, 120, 0.4);
-  color: #6ec99a;
+  background: color-mix(in srgb, var(--success) 10%, transparent);
+  border-color: color-mix(in srgb, var(--success) 40%, transparent);
+  color: var(--success);
 }
 .sheet-filled-badge--empty {
   background: transparent;
   border-color: var(--border-dim);
   color: var(--text-muted);
 }
-.sheet-filled-badge--sm { font-size: 0.6rem; padding: 1px var(--space-2); }
+.sheet-filled-badge--sm { font-size: var(--text-xs); padding: 1px var(--space-2); }
 
 .sheet-panel__body { padding: var(--space-6); }
 
@@ -66,10 +66,8 @@
   padding: var(--space-4) 0;
 }
 .sheet-empty--hint {
-  font-family: var(--font-label);
-  font-size: var(--text-xs);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
   padding-top: var(--space-5);
   border-top: 1px solid var(--border-dim);
 }
@@ -82,9 +80,9 @@
   border: 1px solid transparent;
 }
 .sheet-feedback--error {
-  background: rgba(255, 180, 171, 0.07);
-  border-color: rgba(255, 180, 171, 0.4);
-  color: #ffb4ab;
+  background: color-mix(in srgb, var(--danger) 7%, transparent);
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+  color: var(--danger);
 }
 
 /* ── Formulário da ficha ── */
@@ -96,7 +94,7 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  background: rgba(212, 175, 55, 0.06);
+  background: color-mix(in srgb, var(--accent-bright) 6%, transparent);
   border: 1px solid var(--gilded);
   border-radius: var(--radius-md);
 }
@@ -145,11 +143,11 @@
   gap: var(--space-3);
   flex-wrap: wrap;
 }
-.sheet-hp-input {
-  width: 90px !important;
-  text-align: center !important;
-  font-size: var(--text-xl) !important;
-  font-family: var(--font-display) !important;
+.input.sheet-hp-input {
+  width: 90px;
+  text-align: center;
+  font-size: var(--text-xl);
+  font-family: var(--font-display);
 }
 .sheet-hp-separator {
   font-family: var(--font-display);
@@ -165,19 +163,20 @@
   min-width: 80px;
   height: 8px;
   background: var(--bg-overlay);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   overflow: hidden;
   align-self: center;
   margin-bottom: var(--space-2);
 }
 .sheet-hp-bar__fill {
   height: 100%;
-  border-radius: 4px;
-  background: #6ec99a;
+  border-radius: var(--radius-sm);
+  background: var(--success);
   transition: width 0.3s ease, background 0.3s ease;
 }
-.sheet-hp-bar__fill--low      { background: #e6b86e; }
-.sheet-hp-bar__fill--critical { background: #e67e7e; }
+.sheet-hp-bar__fill--low      { background: var(--warning); }
+.sheet-hp-bar__fill--critical { background: var(--danger); }
+/* a largura vem do style (inline) do TSX: só o !important zera a barra de quem caiu */
 .sheet-hp-bar__fill--dead     { background: var(--danger); width: 0 !important; }
 
 /* Grid de atributos */
@@ -196,34 +195,33 @@
   border: 1px solid var(--border-dim);
   border-radius: var(--radius-md);
   padding: var(--space-3) var(--space-2);
-  transition: all var(--transition-fast);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 .sheet-attr:focus-within {
-  border-color: var(--gilded);
-  box-shadow: 0 0 8px rgba(212, 175, 55, 0.1);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
 }
 .sheet-attr__abbr {
   font-family: var(--font-label);
   font-size: var(--text-xs);
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   color: var(--accent-bright);
 }
 .sheet-attr__label {
   font-family: var(--font-label);
-  font-size: 0.6rem;
-  letter-spacing: 0.06em;
+  font-size: var(--text-xs);
   color: var(--text-muted);
-  text-transform: uppercase;
 }
-.sheet-attr__input {
-  width: 64px !important;
-  text-align: center !important;
-  font-size: var(--text-xl) !important;
-  font-family: var(--font-display) !important;
-  font-weight: 700 !important;
-  padding: var(--space-2) var(--space-1) !important;
-  background: var(--bg-surface) !important;
+/* vence o .input do index.css pela força do seletor (0,2,0), sem !important */
+.input.sheet-attr__input {
+  width: 64px;
+  text-align: center;
+  font-size: var(--text-xl);
+  font-family: var(--font-display);
+  font-weight: 700;
+  padding: var(--space-2) var(--space-1);
+  background: var(--bg-surface);
 }
 
 .sheet-notes {
@@ -241,7 +239,7 @@
   color: var(--text-muted);
   flex-shrink: 0;
 }
-.sheet-notes-count--over { color: #ffb4ab; }
+.sheet-notes-count--over { color: var(--danger); }
 
 .sheet-form__feedback {
   padding: var(--space-3) var(--space-4);
@@ -251,14 +249,14 @@
   border: 1px solid transparent;
 }
 .sheet-form__feedback--error {
-  background: rgba(255, 180, 171, 0.07);
-  border-color: rgba(255, 180, 171, 0.4);
-  color: #ffb4ab;
+  background: color-mix(in srgb, var(--danger) 7%, transparent);
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+  color: var(--danger);
 }
 .sheet-form__feedback--success {
-  background: rgba(77, 158, 120, 0.07);
-  border-color: rgba(77, 158, 120, 0.4);
-  color: #6ec99a;
+  background: color-mix(in srgb, var(--success) 7%, transparent);
+  border-color: color-mix(in srgb, var(--success) 40%, transparent);
+  color: var(--success);
 }
 .sheet-form__actions { display: flex; justify-content: flex-end; }
 
@@ -282,10 +280,10 @@
   border-radius: var(--radius-lg);
   cursor: var(--cursor-hand);
   text-align: left;
-  transition: all var(--transition-fast);
+  transition: color var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast), opacity var(--transition-fast), transform var(--transition-fast);
 }
 .sheet-card:hover   { border-color: var(--border-bright); background: var(--bg-overlay); }
-.sheet-card--active { border-color: var(--gilded); background: rgba(212, 175, 55, 0.05); }
+.sheet-card--active { border-color: var(--gilded); background: color-mix(in srgb, var(--accent-bright) 5%, transparent); }
 
 .sheet-card__top {
   display: flex;
@@ -380,9 +378,9 @@
   margin-top: var(--space-1);
 }
 .sheet-card__bar { --bar-color: var(--text-muted); --bar-glow: transparent; }
-.sheet-card__bar--vitality { --bar-color: var(--danger);        --bar-glow: rgba(255, 180, 171, 0.3); }
-.sheet-card__bar--mystic   { --bar-color: #5eead4;              --bar-glow: rgba(94, 234, 212, 0.25); }
-.sheet-card__bar--resource { --bar-color: #54ff9f;              --bar-glow: rgba(84, 255, 159, 0.3); }
+.sheet-card__bar--vitality { --bar-color: var(--danger);        --bar-glow: color-mix(in srgb, var(--danger) 30%, transparent); }
+.sheet-card__bar--mystic   { --bar-color: var(--accent-2);       --bar-glow: color-mix(in srgb, var(--accent-2) 25%, transparent); }
+.sheet-card__bar--resource { --bar-color: var(--success);        --bar-glow: color-mix(in srgb, var(--success) 30%, transparent); }
 .sheet-card__bar-top {
   display: flex;
   align-items: baseline;
@@ -406,13 +404,13 @@
 }
 .sheet-card__bar-track {
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--bg-void);
   overflow: hidden;
 }
 .sheet-card__bar-fill {
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--bar-color);
   box-shadow: 0 0 6px var(--bar-glow);
   transition: width 600ms var(--ease-out);
@@ -452,7 +450,7 @@
   line-height: 20px;
   text-align: center;
   color: var(--accent-bright);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
 }
 .npc-section__hint {
   margin: 0;
@@ -501,7 +499,7 @@
   border-style: solid;
   border-color: var(--gilded);
   color: var(--accent-bright);
-  background: rgba(212, 175, 55, 0.08);
+  background: color-mix(in srgb, var(--accent-bright) 8%, transparent);
 }
 .npc-card__char { order: 3; flex: 1 1 100%; }
 .npc-card__del {
@@ -529,8 +527,25 @@
 .npc-readonly button:not([role="tab"]),
 .npc-readonly select,
 .npc-readonly label,
-.npc-readonly [role="slider"] { cursor: default !important; }
+.npc-readonly [role="slider"] { cursor: default; }
 .npc-readonly input[readonly], .npc-readonly textarea[readonly] { caret-color: transparent; }
 
 /* Botão "Exportar TXT" no topo de cada ficha */
 .sheet-export-row { display: flex; justify-content: flex-end; margin-bottom: var(--space-2); }
+
+/* ═══ Fichas compactas (pedido do dono, 17/12): D&D, DaggerHeart e Altherium ═══
+   A repaginação subiu botões e campos para 40 px no site todo; dentro das três fichas eles voltam à altura de antes
+   (32 px), para a ficha caber com pouca rolagem. No toque o alvo continua 44 px. */
+:is(form.dsh-sheet, .dh-sheet, form.alth-sheet) .btn:not(.btn-lg) { --btn-h: 32px; }
+:is(form.dsh-sheet, .dh-sheet, form.alth-sheet) :is(.input, .form-field input, .form-field select) { min-height: 32px; }
+@media (pointer: coarse) {
+  :is(form.dsh-sheet, .dh-sheet, form.alth-sheet) .btn:not(.btn-lg) { --btn-h: 44px; }
+  :is(form.dsh-sheet, .dh-sheet, form.alth-sheet) :is(.input, .form-field input, .form-field select) { min-height: 44px; }
+}
+
+/* Coluna da ficha na Sessão (aba Ficha): estreita e encostada à esquerda, até 840 px, para sobrar espaço à direita para
+   o chat, as notificações e as janelas da bolinha, que abrem desse lado e não devem cobrir a ficha. Só aqui: o painel de
+   ficha do Vortable (SheetFab) e as janelas flutuantes seguem a largura deles. */
+#session-subtabpanel-ficha :is(form.dsh-sheet, .dh-sheet, form.alth-sheet) { max-width: 840px; margin-inline: 0 auto; }
+/* o cartão que envolve a ficha do jogador acompanha a coluna (840 + o respiro de 24 px de cada lado), também à esquerda */
+#session-subtabpanel-ficha > .sheet-panel:has(:is(form.dsh-sheet, .dh-sheet, form.alth-sheet)) { max-width: calc(840px + 2 * var(--space-6) + 2px); margin-inline: 0 auto; }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Loader } from '../../../../shared/components/Loader'
+import { Menu } from '../../../../shared/components/Menu'
 import { confirmDialog } from '../../../../shared/components/dialogs'
 import { RANGE_INFO, RANGE_ORDER } from '../catalog/rules'
 import { ADVERSARY_KINDS, ENVIRONMENT_KINDS, ENVIRONMENT_PRESETS, duplicateGm, emptyAdversary, emptyEnvironment, newFeature, nextCopyName, visibleToViewer, type DhAdversary, type DhEnvironment, type DhGmFeature, type DhGmKind } from '../model/gm'
@@ -104,9 +105,24 @@ export function DhGmSection({ campaignId, isMaster }: { campaignId: string; isMa
                 </button>
                 {isMaster && (
                   <span className="dh-gm__tools">
-                    <button type="button" className="dh-link" onClick={() => void duplicate(r)} title="Cria uma cópia pronta para usar (Vida e marcadores zerados)">Duplicar</button>
-                    <button type="button" className="dh-link" onClick={() => void toggleVisible(r)}>{r.visible ? 'Esconder' : 'Mostrar aos jogadores'}</button>
-                    <button type="button" className="dh-link" onClick={() => void remove(r)}>Apagar</button>
+                    {/* o olho fica à vista na linha (5.3): ligado = os jogadores veem */}
+                    <button
+                      type="button"
+                      className="btn btn-quiet btn-icon btn-sm dh-gm__eye"
+                      onClick={() => void toggleVisible(r)}
+                      aria-pressed={r.visible}
+                      aria-label={r.visible ? `${r.data.name}: visível aos jogadores (clique para esconder)` : `${r.data.name}: escondido (clique para mostrar aos jogadores)`}
+                      title={r.visible ? 'Visível aos jogadores' : 'Escondido'}
+                    >
+                      <EyeIcon open={r.visible} />
+                    </button>
+                    <Menu
+                      label={`Mais ações de ${r.data.name}`}
+                      items={[
+                        { id: 'duplicar', label: 'Duplicar', onSelect: () => void duplicate(r) },
+                        { id: 'apagar', label: 'Apagar', danger: true, onSelect: () => void remove(r) },
+                      ]}
+                    />
                   </span>
                 )}
                 {isMaster && r.visible && <i className="dh-gm__badge">visível</i>}
@@ -120,6 +136,16 @@ export function DhGmSection({ campaignId, isMaster }: { campaignId: string; isMa
         </>
       )}
     </section>
+  )
+}
+
+function EyeIcon({ open }: { open: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z" />
+      <circle cx="12" cy="12" r="2.8" />
+      {!open && <path d="M4 20 20 4" />}
+    </svg>
   )
 }
 

@@ -157,7 +157,7 @@ export function RegisterPage() {
         <Link to="/login" className="auth-card__footer-link">← Retornar ao Login</Link>
       </footer>
 
-      <nav className="auth-card__legal" aria-label="Links institucionais">
+      <nav className="auth-card__legal" aria-label="Termos e privacidade">
         <Link to="/termos"      className="auth-card__legal-link">Termos de uso</Link>
         <Link to="/privacidade" className="auth-card__legal-link">Privacidade</Link>
       </nav>

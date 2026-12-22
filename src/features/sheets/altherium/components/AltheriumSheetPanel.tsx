@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   getOrCreateMyAltheriumSheet,
   getCampaignAltheriumSheets,
@@ -40,6 +40,8 @@ import { QteSheetButton } from '../../../qte/QteSetup'
 import '../../components/SheetPanel.css'
 import './AltheriumSheet.css'
 import { Loader } from '../../../../shared/components/Loader'
+import { FloatingWindow } from '../../../../shared/components/floating/FloatingWindow'
+import { FloatingProvider, useFloatingStore, useOpenIds } from '../../../../shared/components/floating/FloatingProvider'
 
 interface AltheriumSheetPanelProps {
   campaignId: string
@@ -48,6 +50,7 @@ interface AltheriumSheetPanelProps {
 
 export function AltheriumSheetPanel({ campaignId, userRole }: AltheriumSheetPanelProps) {
   return (
+    <FloatingProvider scope={campaignId}>
     <section className="sheet-panel">
       <header className="sheet-panel__header qte-header-row">
         <div className="sheet-panel__title-row">
@@ -68,6 +71,7 @@ export function AltheriumSheetPanel({ campaignId, userRole }: AltheriumSheetPane
           table="altherium_character_sheets"
           campaignId={campaignId}
           userRole={userRole}
+          floating
           summary={(s) => ({
             line:     `${s.raiz ? raizLabel(s.raiz) ?? '-' : 'Sem raiz'} · Nv ${s.level}`,
             portrait: s.portrait_url,
@@ -84,6 +88,7 @@ export function AltheriumSheetPanel({ campaignId, userRole }: AltheriumSheetPane
         />
       </div>
     </section>
+    </FloatingProvider>
   )
 }
 
@@ -352,28 +357,18 @@ function PlayerAltheriumView({ campaignId }: { campaignId: string }) {
 }
 
 // ────────────────────────────────────────────────────────
-// Mestre — cards de resumo + ficha selecionada
+// Mestre — cards de resumo + a ficha de cada jogador em janelas flutuantes
+// (arrastam, recolhem e minimizam; várias ao mesmo tempo), como na DaggerHeart
 // ────────────────────────────────────────────────────────
+
+const WIN = 'alt:'
 
 function MasterAltheriumView({ campaignId }: { campaignId: string }) {
   const [sheets, setSheets]     = useState<AltheriumSheetWithProfile[]>([])
   const [loading, setLoading]   = useState(true)
   const [error, setError]       = useState<string | null>(null)
-  // A ficha aberta no editor é uma cópia tirada ao selecionar: os cards
-  // acompanham o Realtime, mas o editor só muda com os saves do próprio
-  // mestre. Se o jogador salvar nesse meio tempo, aparece um aviso pra
-  // recarregar em vez de trocar a ficha por baixo das edições do mestre.
-  const [editing, setEditing]   = useState<AltheriumSheetWithProfile | null>(null)
-  // Muda quando a ficha aberta é trocada de uma vez no banco (desfazer a
-  // recusa): o editor monta de novo, com domínios e runas novos.
-  const formRef = useRef<HTMLDivElement>(null)
-
-  // No celular os cards ficam empilhados e a ficha abre bem abaixo deles —
-  // ao escolher um card, rola até a ficha pra não precisar procurar.
-  useEffect(() => {
-    if (!editing || !window.matchMedia('(max-width: 768px)').matches) return
-    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [editing?.id])
+  const fw = useFloatingStore()
+  const openIds = useOpenIds(WIN)
 
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true)
@@ -398,8 +393,13 @@ function MasterAltheriumView({ campaignId }: { campaignId: string }) {
 
   function handleSheetUpdated(updated: AltheriumSheet) {
     setSheets((prev) => prev.map((s) => (s.id === updated.id ? { ...s, ...updated } : s)))
-    setEditing((prev) => (prev && prev.id === updated.id ? { ...prev, ...updated } : prev))
   }
+
+  // uma ficha que sumiu leva a janela junto (só depois de carregar, para não fechar o que foi lembrado)
+  useEffect(() => {
+    if (loading) return
+    for (const wid of openIds) if (!sheets.some((s) => `${WIN}${s.id}` === wid)) fw.close(wid)
+  }, [loading, sheets, openIds, fw])
 
   if (loading) {
     return (
@@ -415,12 +415,6 @@ function MasterAltheriumView({ campaignId }: { campaignId: string }) {
     return <p className="sheet-empty">Nenhum jogador criou ficha de Altherium ainda.</p>
   }
 
-  const selectedId = editing?.id ?? null
-  const selected = editing
-  // Versão mais nova da ficha aberta (chegou pelo Realtime, salva por outra pessoa).
-  const latest = editing ? sheets.find((s) => s.id === editing.id) ?? null : null
-  const outdated = !!(latest && editing && Date.parse(latest.updated_at) > Date.parse(editing.updated_at))
-
   return (
     <div className="sheets-list-wrapper">
       <div className="sheets-cards anim-stagger">
@@ -432,9 +426,9 @@ function MasterAltheriumView({ campaignId }: { campaignId: string }) {
           return (
             <button
               key={s.id}
-              className={`sheet-card ${selectedId === s.id ? 'sheet-card--active' : ''}`}
-              onClick={() => setEditing(s)}
-              aria-pressed={selectedId === s.id}
+              className={`sheet-card ${openIds.includes(`${WIN}${s.id}`) ? 'sheet-card--active' : ''}`}
+              onClick={() => fw.open(`${WIN}${s.id}`)}
+              aria-pressed={openIds.includes(`${WIN}${s.id}`)}
             >
               <div className="sheet-card__top">
                 <span className="sheet-card__avatar" aria-hidden={s.portrait_url ? undefined : true}>
@@ -471,30 +465,51 @@ function MasterAltheriumView({ campaignId }: { campaignId: string }) {
         })}
       </div>
 
-      {selected ? (
-        <div className="sheets-list__form" ref={formRef}>
-          {outdated && latest && (
-            <div className="sheet-outdated" role="status">
-              <span>O jogador atualizou a ficha. Recarregar?</span>
-              <button type="button" className="btn btn-ghost sheet-outdated__btn" onClick={() => setEditing(latest)}>
-                Recarregar
-              </button>
-            </div>
-          )}
-          <div key={selected.id} className="anim-page">
-            <SheetEditor
-              sheet={selected}
-              ownerName={selected.profile?.display_name ?? 'Jogador removido'}
-              onSheetUpdated={handleSheetUpdated}
-            />
-          </div>
-        </div>
-      ) : (
+      {openIds.map((wid) => {
+        const live = sheets.find((x) => `${WIN}${x.id}` === wid)
+        if (!live) return null
+        return <PlayerWindow key={wid} winId={wid} live={live} onSheetUpdated={handleSheetUpdated} />
+      })}
+      {openIds.length === 0 && (
         <p className="sheet-empty sheet-empty--hint">
-          Selecione um jogador acima para ver e editar a ficha.
+          Clique num jogador para abrir a ficha numa janela. Dá para arrastar, recolher e abrir várias ao mesmo tempo.
         </p>
       )}
     </div>
+  )
+}
+
+/**
+ * A ficha de um jogador numa janela do mestre. A janela guarda uma cópia tirada ao abrir: os cards acompanham o Realtime, mas o
+ * editor só muda com os saves do próprio mestre. Se o jogador salvar nesse meio tempo, aparece um aviso pra recarregar em vez de
+ * trocar a ficha por baixo das edições do mestre.
+ */
+function PlayerWindow({ winId, live, onSheetUpdated }: {
+  winId: string; live: AltheriumSheetWithProfile; onSheetUpdated: (s: AltheriumSheet) => void
+}) {
+  const [snap, setSnap] = useState<AltheriumSheetWithProfile>(live)
+  const outdated = Date.parse(live.updated_at) > Date.parse(snap.updated_at)
+  const owner = live.profile?.display_name ?? 'Jogador removido'
+  const name = live.character_name?.trim() || 'Sem nome'
+  const raizName = live.raiz ? raizLabel(live.raiz) ?? '-' : 'Sem raiz'
+  return (
+    <FloatingWindow
+      id={winId} title={name} subtitle={`${raizName} · Nv ${live.level} · ${owner}`}
+      avatar={live.portrait_url ? <img src={live.portrait_url} alt="" /> : name.charAt(0).toUpperCase()}
+      badge={`PV ${live.vitality_current}/${live.vitality_max}`}
+      mini={<div className="alt-minibars"><span>PV {live.vitality_current}/{live.vitality_max}</span><span>PE {live.equilibrio_current}/{live.equilibrio_max}</span></div>}
+    >
+      {outdated && (
+        <div className="sheet-outdated" role="status">
+          <span>O jogador atualizou a ficha. Recarregar?</span>
+          <button type="button" className="btn btn-ghost sheet-outdated__btn" onClick={() => setSnap(live)}>Recarregar</button>
+        </div>
+      )}
+      <SheetEditor
+        sheet={snap} ownerName={owner}
+        onSheetUpdated={(u) => { setSnap((p) => ({ ...p, ...u })); onSheetUpdated(u) }}
+      />
+    </FloatingWindow>
   )
 }
 

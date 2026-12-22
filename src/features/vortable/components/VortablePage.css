@@ -5,7 +5,7 @@
 .vortable-page {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: var(--z-fab);
   display: flex;
   flex-direction: column;
   background: var(--bg-void);
@@ -144,9 +144,8 @@
   color: var(--accent-bright);
   background: color-mix(in srgb, var(--bg-surface) 82%, transparent);
   border: 1px solid var(--gilded);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
-  backdrop-filter: blur(6px);
   cursor: pointer;
 }
 .vortable-tools__toggle--open { color: var(--text-inverse); background: var(--accent-bright); }
@@ -158,11 +157,11 @@
   min-width: 18px;
   height: 18px;
   padding: 0 4px;
-  border-radius: 9px;
+  border-radius: var(--radius-lg);
   background: var(--danger);
   color: var(--text-inverse);
   font-family: var(--font-label);
-  font-size: 10px;
+  font-size: var(--text-xs);
   font-weight: 700;
   line-height: 18px;
   text-align: center;

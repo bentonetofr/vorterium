@@ -20,8 +20,7 @@
   .td-stepper__btn { width: 40px; height: 40px; }
   .td-track__box.td-track__box { height: 34px; }
 
-  /* abas de dentro das fichas e das telas */
-  .campaign-tab { min-height: 38px; }
+  /* (abas: 44 px no toque, pintado no refine.css) */
 
   /* Feedback, Episódios, Quadro, Ajuda */
   .feedback-kind { min-height: 38px; }

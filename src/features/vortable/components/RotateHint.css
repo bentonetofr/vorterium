@@ -6,7 +6,6 @@
   place-items: center;
   padding: var(--space-5, 20px);
   background: color-mix(in srgb, var(--bg-void) 94%, transparent);
-  backdrop-filter: blur(4px);
 }
 .rotate-hint__card { max-width: 320px; display: flex; flex-direction: column; align-items: center; gap: var(--space-3, 12px); text-align: center; }
 .rotate-hint__icon { color: var(--accent-bright); animation: rotate-hint-turn 2.4s ease-in-out infinite; }

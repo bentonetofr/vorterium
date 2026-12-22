@@ -22,10 +22,26 @@
   --font-label: var(--dsb-title);
 }
 
+/* Tema claro (QA-1-03): o painel de rolagem é palco, fica escuro nos dois temas (ilha de arte do index.css).
+   Quando ele também leva .dsh-sheet, o "[data-theme=light] .dsh-sheet" do DndBook.css trocava o papel para creme e o texto
+   (que lê os tokens da ilha) sumia. Aqui os tokens do papel voltam aos do escuro, com especificidade maior. Só cor. */
+[data-theme="light"] .dsh-sheet:is(.dcp, .dcnotice) {
+  --dsb-band: #0f0d10;
+  --dsb-paper: #1c1a1e;
+  --dsb-paper2: #26232a;
+  --dsb-field: #131114;
+  --dsb-hover: #302c34;
+  --dsb-ink: #efe6d2;
+  --dsb-soft: #b3a892;
+  --dsb-line: #4f4755;
+  --dsh-ink: #efe6d2;
+  --dsh-accent: #d9363e;
+}
+
 /* ── Cartão do teste ── */
 .dcp {
   background: radial-gradient(ellipse at 50% 0%, rgba(217, 54, 62, 0.10), transparent 60%), linear-gradient(180deg, var(--dsb-paper2), var(--dsb-band));
-  border: 1px solid var(--dsb-line); border-radius: 18px;
+  border: 1px solid var(--dsb-line); border-radius: var(--radius-xl);
   box-shadow: 0 0 0 3px var(--dsb-band), 0 0 0 4px var(--dsb-line), 0 30px 80px rgba(0, 0, 0, 0.7);
   font-family: var(--dsb-text);
 }
@@ -71,7 +87,7 @@
 
 /* ── Fichas pequenas (bônus, reações) e campos ── */
 .dcp__tile {
-  background: var(--dsb-paper2); border: 1.5px solid var(--dsb-line); border-radius: 12px;
+  background: var(--dsb-paper2); border: 1.5px solid var(--dsb-line); border-radius: var(--radius-lg);
   box-shadow: 0 0 0 2px var(--dsb-paper), 0 0 0 3px var(--dsb-line);
 }
 .dcp__tile-value, .dcp__tile-label { color: var(--dsb-ink); }
@@ -80,7 +96,7 @@
 }
 .dcp__tile--reaction .dcp__tile-badge { color: #fff; background: radial-gradient(circle at 35% 30%, #ff8a90, var(--dsh-accent, #d9363e) 72%); }
 .dcp__situ-label { color: var(--dsb-soft); }
-.dcp__situ-input { color: var(--dsb-ink); background: var(--dsb-field); border: 1.5px solid var(--dsb-line); border-radius: 8px; }
+.dcp__situ-input { color: var(--dsb-ink); background: var(--dsb-field); border: 1.5px solid var(--dsb-line); border-radius: var(--radius-lg); }
 .dcp__situ-input:focus { border-color: var(--dsh-accent, #d9363e); }
 .dcp__nodcnote { color: var(--dsb-soft); }
 
@@ -94,12 +110,12 @@
   box-shadow: 0 0 0 2px var(--dsb-band), 0 0 0 3px var(--dsb-line);
 }
 /* a bolinha vermelha que pulsa (o símbolo de letra não existe na fonte de livro e aparecia como um quadrado) */
-.dcp__watchtag > span:first-child { display: inline-block; width: 8px; height: 8px; overflow: hidden; font-size: 0; border-radius: 50%; background: var(--dsh-accent, #d9363e); }
+.dcp__watchtag > span:first-child { display: inline-block; width: 8px; height: 8px; overflow: hidden; font-size: 0; border-radius: var(--radius-round); background: var(--dsh-accent, #d9363e); }
 
 /* ── Aviso de pedido de teste ── */
 .dcnotice {
   background: radial-gradient(ellipse at 50% 0%, rgba(217, 54, 62, 0.12), transparent 70%), linear-gradient(180deg, var(--dsb-paper2), var(--dsb-band));
-  border: 1px solid var(--dsb-line); border-radius: 14px; box-shadow: 0 0 0 3px var(--dsb-band), 0 0 0 4px var(--dsb-line), 0 18px 50px rgba(0, 0, 0, 0.6);
+  border: 1px solid var(--dsb-line); border-radius: var(--radius-xl); box-shadow: 0 0 0 3px var(--dsb-band), 0 0 0 4px var(--dsb-line), 0 18px 50px rgba(0, 0, 0, 0.6);
 }
 .dcnotice__kicker { color: var(--dsb-soft); }
 .dcnotice__label { color: var(--dsb-ink); }
@@ -107,12 +123,12 @@
 
 /* ── Mestre: pedir teste ── */
 .dcq {
-  background: var(--dsb-paper); border: 1px solid var(--dsb-line); border-radius: 12px;
+  background: var(--dsb-paper); border: 1px solid var(--dsb-line); border-radius: var(--radius-lg);
   box-shadow: inset 0 0 0 3px var(--dsb-paper), inset 0 0 0 4px var(--dsb-line);
 }
 .dcq__title { color: var(--dsb-ink); letter-spacing: 0.05em; }
 .dcq__hint { color: var(--dsb-soft); }
-.dcq__req { background: var(--dsb-paper2); border: 1px solid var(--dsb-line); border-left: 3px solid var(--dsh-accent, #d9363e); border-radius: 8px; }
+.dcq__req { background: var(--dsb-paper2); border: 1px solid var(--dsb-line); border-left: 3px solid var(--dsh-accent, #d9363e); border-radius: var(--radius-lg); }
 .dcq__req-head strong { color: var(--dsb-ink); }
 .dcq__answer { background: rgba(239, 230, 210, 0.04); color: var(--dsb-soft); }
 .dcq__answer.is-success { background: rgba(230, 201, 122, 0.09); }
@@ -122,15 +138,15 @@
 .dcq__answer.is-failure em { color: var(--dsb-bad); }
 
 /* ── Rolagem em grupo ── */
-.dcp--group .dcp__frame { border-radius: 14px; }
-.dgrp__table { background: radial-gradient(circle at 50% 55%, #2d2832, #141216 78%); border: 1px solid var(--dsb-line); box-shadow: inset 0 0 0 3px var(--dsb-paper), inset 0 0 0 4px var(--dsb-line); border-radius: 12px; }
+.dcp--group .dcp__frame { border-radius: var(--radius-xl); }
+.dgrp__table { background: radial-gradient(circle at 50% 55%, #2d2832, #141216 78%); border: 1px solid var(--dsb-line); box-shadow: inset 0 0 0 3px var(--dsb-paper), inset 0 0 0 4px var(--dsb-line); border-radius: var(--radius-lg); }
 .dgrp__tag { color: var(--dsb-ink); background: var(--dsb-band); border: 1px solid var(--dsb-line); }
 .dgrp__tag.is-success { color: var(--dsb-gold); border-color: var(--dsb-gold); }
 .dgrp__tag.is-failure { color: var(--dsb-bad); border-color: var(--dsb-bad); }
 .dgrp__summary { color: var(--dsb-soft); }
 .dgrp__summary .is-success { color: var(--dsb-gold); }
 .dgrp__summary .is-failure { color: var(--dsb-bad); }
-.dgrp__row { background: var(--dsb-paper2); border: 1px solid var(--dsb-line); border-left-width: 3px; border-radius: 8px; }
+.dgrp__row { background: var(--dsb-paper2); border: 1px solid var(--dsb-line); border-left-width: 3px; border-radius: var(--radius-lg); }
 .dgrp__row.is-success { border-left-color: var(--dsb-gold); }
 .dgrp__row.is-failure { border-left-color: var(--dsb-bad); }
 .dgrp__who b { color: var(--dsb-ink); font-family: var(--dsb-title); font-size: 14px; letter-spacing: 0.03em; }
@@ -153,7 +169,7 @@
 .ddw-vitrine__intro { color: var(--dsb-soft); font-size: 16px; }
 .ddw-skin {
   background: radial-gradient(ellipse at 50% 34%, rgba(239, 230, 210, 0.06), transparent 62%), linear-gradient(180deg, var(--dsb-paper2), var(--dsb-band));
-  border: 1.5px solid var(--dsb-line); border-radius: 12px;
+  border: 1.5px solid var(--dsb-line); border-radius: var(--radius-lg);
 }
 .ddw-skin.is-on { border-color: var(--dsb-gold); box-shadow: 0 0 0 2px var(--dsb-band), 0 0 0 3px var(--dsb-gold); }
 .ddw-skin__name { color: var(--dsb-ink); letter-spacing: 0.04em; }

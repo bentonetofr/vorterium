@@ -7,7 +7,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--bg-elevated);
   border: 1px solid var(--gilded);
   color: var(--accent-bright);

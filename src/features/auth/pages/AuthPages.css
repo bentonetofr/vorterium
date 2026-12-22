@@ -10,15 +10,13 @@
 
   /* Glass panel */
   background: rgba(19, 27, 46, 0.75);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(212, 175, 55, 0.3);
+  border: 1px solid color-mix(in srgb, var(--accent-bright) 30%, transparent);
   border-radius: var(--radius-xl);
   padding: var(--space-8) var(--space-8);
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  box-shadow: 0 0 40px rgba(0,0,0,0.7), inset 0 1px 1px rgba(255, 193, 116, 0.08);
+  box-shadow: 0 0 40px rgba(0,0,0,0.7), inset 0 1px 1px color-mix(in srgb, var(--accent-bright) 8%, transparent);
 }
 
 /* Linha dourada no topo */
@@ -57,7 +55,7 @@
 .auth-card__sigil {
   width: 52px;
   height: 52px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--bg-overlay);
   border: 1px solid var(--gilded);
   display: flex;
@@ -66,7 +64,7 @@
   font-size: var(--text-xl);
   color: var(--accent-bright);
   margin-bottom: var(--space-1);
-  box-shadow: 0 0 16px rgba(212, 175, 55, 0.15);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent-bright) 15%, transparent);
   animation: glowPulse 4s ease-in-out infinite;
 }
 
@@ -139,14 +137,14 @@
   z-index: 1;
 }
 .auth-feedback--error {
-  background: rgba(255, 180, 171, 0.07);
-  border-color: rgba(255, 180, 171, 0.4);
-  color: #ffb4ab;
+  background: color-mix(in srgb, var(--danger) 7%, transparent);
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+  color: var(--danger);
 }
 .auth-feedback--success {
-  background: rgba(77, 158, 120, 0.07);
-  border-color: rgba(77, 158, 120, 0.4);
-  color: #6ec99a;
+  background: color-mix(in srgb, var(--success) 7%, transparent);
+  border-color: color-mix(in srgb, var(--success) 40%, transparent);
+  color: var(--success);
 }
 
 /* ── Rodapé do card ── */
@@ -214,24 +212,23 @@
 }
 
 /* Labels */
-[data-theme="light"] .label {
+[data-theme="light"] .public-layout .label {
   color: var(--text-secondary);
 }
 
 /* Inputs */
-[data-theme="light"] .auth-input-wrap .input,
-[data-theme="light"] .input {
+[data-theme="light"] .public-layout .input {
   background: rgba(236, 228, 204, 0.8);
   border-color: rgba(120, 88, 18, 0.35);
   color: var(--text-primary);
 }
 
-[data-theme="light"] .input::placeholder {
+[data-theme="light"] .public-layout .input::placeholder {
   color: var(--text-muted);
   opacity: 0.65;
 }
 
-[data-theme="light"] .input:focus {
+[data-theme="light"] .public-layout .input:focus {
   border-color: var(--accent-bright);
   box-shadow: 0 0 0 2px rgba(160, 110, 0, 0.2);
   background: rgba(245, 238, 216, 0.95);
@@ -243,23 +240,23 @@
 }
 
 /* Botão primário (já usa --accent-bright que está redefinido no light) */
-[data-theme="light"] .btn-primary {
+[data-theme="light"] .public-layout .btn-primary {
   border-color: rgba(120, 88, 18, 0.4);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 
-[data-theme="light"] .btn-primary:hover:not(:disabled) {
+[data-theme="light"] .public-layout .btn-primary:hover:not(:disabled) {
   box-shadow: 0 0 16px rgba(160, 110, 0, 0.3);
 }
 
 /* Botão ghost (Google) */
-[data-theme="light"] .btn-ghost {
+[data-theme="light"] .public-layout .btn-ghost {
   background: rgba(236, 228, 204, 0.7);
   color: var(--text-primary);
   border-color: rgba(120, 88, 18, 0.3);
 }
 
-[data-theme="light"] .btn-ghost:hover:not(:disabled) {
+[data-theme="light"] .public-layout .btn-ghost:hover:not(:disabled) {
   background: rgba(225, 216, 190, 0.9);
   border-color: rgba(120, 88, 18, 0.55);
 }

@@ -1,44 +1,45 @@
-import { useNavigate } from 'react-router-dom'
 import type { CampaignWithRole } from '../../../shared/types'
 import { MesaArts } from '../../mesa/components/MesaArts'
 import { useMesaStream } from '../../mesa/MesaStreamProvider'
+import { useScreenShare } from '../../mesa/screen/ScreenShareProvider'
 import { ScreenPanel } from '../../mesa/screen/ScreenPanel'
-import { enterFullscreen } from '../fullscreen'
+import { VortableEnterButton } from './VortableEnterButton'
 import './VortableMesa.css'
 
 /**
- * Aba Mesa da Sessão: a transmissão de tela do mestre, as artes recentes e,
- * por último, a porta de entrada do Vortable (que abre em tela cheia, numa
- * página própria).
+ * Aba Mesa da Sessão (proposta 5.3): primeiro a barra do Vortable (a porta de
+ * entrada, que abre em tela cheia numa página própria), logo abaixo o palco da
+ * transmissão de tela do mestre e, por último, as artes recentes.
+ * O ScreenPanel continua filho direto desta seção: a transmissão mora no
+ * ScreenShareProvider e não cai ao trocar de sub-aba.
  */
 export function VortableMesa({ campaign }: { campaign: CampaignWithRole }) {
-  const navigate = useNavigate()
   const mesa = useMesaStream()
+  const screen = useScreenShare()
+  const master = campaign.role === 'master'
   // jogador só entra depois que o mestre inicia a sessão
-  const locked = campaign.role !== 'master' && !mesa.live
-
-  function enter() {
-    enterFullscreen() // precisa vir do clique
-    navigate(`/campanhas/${campaign.id}/vortable`)
-  }
+  const locked = !master && !mesa.live
 
   return (
-    <section className="vortable-mesa">
-      <ScreenPanel />
-      <MesaArts campaignId={campaign.id} />
+    <section className={`vortable-mesa${locked && !screen.live ? ' vortable-mesa--idle' : ''}`}>
       <div className="vortable-mesa__hero">
-        <div>
-          <h3 className="vortable-mesa__title">Vortable</h3>
+        <div className="vortable-mesa__id">
+          <h3 className="vortable-mesa__title">
+            Vortable
+            {mesa.live && <span className="vortable-mesa__state vortable-mesa__state--live">Ao vivo</span>}
+          </h3>
           <p className="vortable-mesa__text">
-            {campaign.role === 'master'
+            {master
               ? 'Monte o mundo. Os jogadores entram quando você inicia a sessão.'
-              : locked ? 'Aguardando o mestre liberar o Vortable.' : 'O mestre liberou! Entre no mundo com o seu boneco.'}
+              : locked
+                ? (screen.live ? 'Aguardando o mestre liberar o Vortable.' : 'O mestre ainda não abriu o Vortable nem está transmitindo.')
+                : 'O mestre liberou! Entre no mundo com o seu boneco.'}
           </p>
         </div>
-        <button type="button" className="btn btn-primary vortable-mesa__enter" onClick={enter} disabled={locked}>
-          {locked ? 'Bloqueado' : 'Entrar no Vortable'}
-        </button>
+        <VortableEnterButton campaign={campaign} className="btn btn-primary btn-lg vortable-mesa__enter" />
       </div>
+      <ScreenPanel />
+      <MesaArts campaignId={campaign.id} />
     </section>
   )
 }

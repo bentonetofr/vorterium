@@ -4,6 +4,7 @@
 // ────────────────────────────────────────────────────────
 import { createRoot } from 'react-dom/client'
 import '../src/index.css'
+import '../src/shared/theme/cartografo.css' // variante Cartógrafo (data-palette), por cima dos tokens
 import { PatchCard } from '../src/features/patch/PatchNotice'
 
 createRoot(document.getElementById('root')!).render(

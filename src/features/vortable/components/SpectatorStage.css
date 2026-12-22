@@ -58,7 +58,7 @@
   text-align: center;
   color: var(--bg-base);
   background: var(--accent);
-  border-radius: 9px;
+  border-radius: var(--radius-lg);
 }
 
 .spectator__row--players { gap: 4px; }
@@ -95,7 +95,6 @@
   background: color-mix(in srgb, var(--bg-surface) 86%, transparent);
   border: 1px solid var(--border-base);
   border-radius: var(--radius-lg);
-  backdrop-filter: blur(6px);
 }
 .spectator__emoji {
   width: 38px;

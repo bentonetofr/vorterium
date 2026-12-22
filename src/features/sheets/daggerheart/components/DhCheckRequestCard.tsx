@@ -182,7 +182,7 @@ export function DhCheckRequestCard({ campaignId, players }: { campaignId: string
 
   return (
     <div className="dhq-bar">
-      <button type="button" className="dhq-btn dhq-btn--primary" onClick={() => setShown(true)} aria-haspopup="dialog">Pedir teste</button>
+      <button type="button" className="btn btn-primary dhq-ask" onClick={() => setShown(true)} aria-haspopup="dialog">Pedir teste</button>
       {open.length > 0 && <button type="button" className="dhq-link" onClick={() => setShown(true)}>{open.length === 1 ? '1 pedido aberto' : `${open.length} pedidos abertos`}</button>}
       <Presence show={shown}>
         {() => <DhCheckRequestDialog campaignId={campaignId} players={players} open={open} answers={answers} hiddenDc={hiddenDc} refresh={refresh} onClose={() => setShown(false)} />}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Select } from '../../../../shared/components/Select'
+import { Disclosure } from '../../../../shared/components/Disclosure'
 import type { DndCharacterFeature, DndCharacterResource, DndFeatureSource, DndRecharge } from '../../../../shared/types'
 import { DND_TEXT_LIMITS } from '../model/sheetForm'
 import { homebrewKeyFromName } from '../catalog/homebrewKey'
@@ -239,6 +240,8 @@ export function DndCaracteristicasTab({ ctx }: { ctx: SheetCtx }) {
 
   const useCount = resources.length + usable.length
 
+  const filledNotes = NOTES.filter((n) => form[n.key].trim().length > 0).length
+
   return (
     <div className="dsh-tab dsh-cols anim-tab-panel">
       <section className="dsh-card dsh-wide dfp">
@@ -459,21 +462,24 @@ export function DndCaracteristicasTab({ ctx }: { ctx: SheetCtx }) {
         ))}
       </section>
 
-      <div className="dsh-notes dsh-wide">
-        {NOTES.map((n) => {
-          const used = form[n.key].length
-          const limit = DND_TEXT_LIMITS[n.key]
-          return (
-            <section className="dsh-card dsh-notecard" key={n.key}>
-              <div className="dsh-card__header"><h4 className="dsh-card__title">{n.title}</h4></div>
-              <p className="dsh-notecard__hint">{n.hint}</p>
-              <textarea className="dsh-notearea" maxLength={limit} value={form[n.key]} readOnly={readOnly}
-                placeholder="Escreva aqui..." aria-label={n.title} onChange={(e) => set(n.key, e.target.value)} />
-              <span className={`dsh-notecard__count${used >= limit * 0.9 ? ' is-near' : ''}`} title="Caracteres usados / limite">{used.toLocaleString('pt-BR')} / {limit.toLocaleString('pt-BR')}</span>
-            </section>
-          )
-        })}
-      </div>
+      <Disclosure className="dsh-wide" title="Traços e anotações"
+        meta={filledNotes > 0 ? `${filledNotes} de ${NOTES.length} escritas` : undefined} defaultOpen={filledNotes > 0}>
+        <div className="dsh-notes dsh-wide">
+          {NOTES.map((n) => {
+            const used = form[n.key].length
+            const limit = DND_TEXT_LIMITS[n.key]
+            return (
+              <section className="dsh-card dsh-notecard" key={n.key}>
+                <div className="dsh-card__header"><h4 className="dsh-card__title">{n.title}</h4></div>
+                <p className="dsh-notecard__hint">{n.hint}</p>
+                <textarea className="dsh-notearea" maxLength={limit} value={form[n.key]} readOnly={readOnly}
+                  placeholder="Escreva aqui..." aria-label={n.title} onChange={(e) => set(n.key, e.target.value)} />
+                <span className={`dsh-notecard__count${used >= limit * 0.9 ? ' is-near' : ''}`} title="Caracteres usados / limite">{used.toLocaleString('pt-BR')} / {limit.toLocaleString('pt-BR')}</span>
+              </section>
+            )
+          })}
+        </div>
+      </Disclosure>
     </div>
   )
 }

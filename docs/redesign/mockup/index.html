@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vorterium — reformulação (exemplo)</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..800&family=Figtree:wght@400..700&family=Newsreader:opsz,wght@6..72,500..700&family=Schibsted+Grotesk:wght@400..700&family=Alegreya:wght@500..800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ── Direções ─────────────────────────────────────────── */
+[data-d="A"]{--void:#070c18;--base:#0b1222;--surf:#111a2e;--elev:#17223a;--over:#1e2b46;--brt:#283754;
+  --tx:#e7eaf3;--tx2:#b5bdd0;--tx3:#97a1b8;--inv:#231503;--ac:#e8b04a;--ac2:#f2c975;--ac3:#7fb0e6;
+  --ok:#7ccf9a;--bad:#f08a80;--line:rgba(196,208,240,.14);--line2:rgba(196,208,240,.32);
+  --fd:'Fraunces',Georgia,serif;--fb:'Figtree',sans-serif;--r:6px;
+  --tex:radial-gradient(1px 1px at 20% 30%,rgba(255,236,190,.5),transparent 60%),radial-gradient(1px 1px at 70% 80%,rgba(255,236,190,.35),transparent 60%),radial-gradient(1.5px 1.5px at 45% 60%,rgba(255,236,190,.3),transparent 60%);
+  --art1:#1b2a4a;--art2:#2d4372;--art3:#e8b04a;--art4:#0b1222;--art5:#3a5488}
+[data-d="B"]{--void:#0d0b09;--base:#13110e;--surf:#1a1714;--elev:#221e1a;--over:#2b2621;--brt:#36302a;
+  --tx:#eee7da;--tx2:#c5baa7;--tx3:#a69a87;--inv:#1e0b05;--ac:#ec7e63;--ac2:#d9b66c;--ac3:#8fb3e0;
+  --ok:#93c37f;--bad:#f2738c;--line:rgba(237,226,206,.13);--line2:rgba(237,226,206,.32);
+  --fd:'Newsreader',Georgia,serif;--fb:'Schibsted Grotesk',sans-serif;--r:2px;
+  --tex:repeating-linear-gradient(0deg,transparent 0 31px,rgba(237,226,206,.025) 31px 32px);
+  --art1:#2a1d16;--art2:#4a2c1f;--art3:#ec7e63;--art4:#13110e;--art5:#7a4430}
+[data-d="C"]{--void:#061012;--base:#0a1619;--surf:#0f1f23;--elev:#15292e;--over:#1c343a;--brt:#254047;
+  --tx:#e2ebe8;--tx2:#afc1bc;--tx3:#94aea8;--inv:#1d1303;--ac:#d8aa52;--ac2:#ee9068;--ac3:#8cbcef;
+  --ok:#8fcf86;--bad:#f48a84;--line:rgba(205,232,226,.13);--line2:rgba(205,232,226,.32);
+  --fd:'Alegreya',Georgia,serif;--fb:'Alegreya Sans',sans-serif;--r:4px;
+  --tex:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cg fill='none' stroke='%23cde8e2' stroke-opacity='.05'%3E%3Cpath d='M-20 210c60-70 140-90 210-40s150 40 250-30'/%3E%3Cpath d='M-20 240c70-70 150-80 215-30s150 40 245-25'/%3E%3Cpath d='M-20 270c80-65 160-70 220-20s150 40 240-20'/%3E%3Cpath d='M-20 120c90-40 160-30 230 10s140 30 230-20'/%3E%3Cpath d='M-20 90c90-40 170-30 235 10s140 25 225-25'/%3E%3Cellipse cx='300' cy='330' rx='60' ry='30'/%3E%3Cellipse cx='300' cy='330' rx='90' ry='48'/%3E%3C/g%3E%3C/svg%3E");
+  --art1:#0f2a2e;--art2:#1d4a4c;--art3:#d8aa52;--art4:#0a1619;--art5:#2f6b68}
+
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--base);background-image:var(--tex);color:var(--tx);font:15px/1.55 var(--fb);-webkit-font-smoothing:antialiased}
+h1,h2,h3,.disp{font-family:var(--fd);font-weight:650;letter-spacing:-.01em;line-height:1.1}
+.scr{display:none}.scr.on{display:grid}
+.k{font:600 11.5px/1 var(--fb);letter-spacing:.09em;text-transform:uppercase;color:var(--tx3)}
+.btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:var(--r);font:600 14px var(--fb);border:1px solid var(--line2);background:var(--elev);color:var(--tx);cursor:pointer}
+.btn.p{background:var(--ac);border-color:var(--ac);color:var(--inv)}
+.btn.lg{height:48px;padding:0 22px;font-size:15px}
+.tag{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:3px;font:600 12px var(--fb);border:1px solid var(--line2);color:var(--tx2)}
+.tag.live{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.tag.live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 25%,transparent)}
+.av{width:36px;height:36px;border-radius:var(--r);display:grid;place-items:center;font:700 15px var(--fd);color:var(--inv);flex:none}
+.bar{height:6px;border-radius:2px;background:var(--brt);overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.bar.mid i{background:var(--ac)}.bar.low i{background:var(--bad)}
+
+/* ── Casca: trilho + menu da campanha ─────────────────── */
+.app{grid-template-columns:68px 248px 1fr;min-height:100vh}
+.rail{background:var(--void);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:6px}
+.logo{width:28px;height:28px;margin-top:8px;border:1.5px solid var(--ac);transform:rotate(45deg);margin-bottom:18px;display:grid;place-items:center}
+.logo i{width:12px;height:12px;background:var(--ac)}
+.ri{width:44px;height:44px;border-radius:var(--r);display:grid;place-items:center;color:var(--tx3)}
+.ri svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.6}
+.ri.on{background:var(--elev);color:var(--ac);box-shadow:inset 2px 0 0 var(--ac)}
+.rail .sp{flex:1}
+.cnav{background:var(--surf);border-right:1px solid var(--line);padding:18px 14px;display:flex;flex-direction:column;gap:18px}
+.cnav .cv{display:flex;gap:10px;align-items:center;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.cnav .cv .mini{width:44px;height:44px;border-radius:var(--r);background:linear-gradient(160deg,var(--art2),var(--art1));position:relative;overflow:hidden}
+.cnav .cv .mini::after{content:"";position:absolute;inset:auto 0 0 0;height:55%;background:var(--art4);clip-path:polygon(0 60%,30% 10%,55% 55%,75% 25%,100% 70%,100% 100%,0 100%)}
+.cnav b{font:650 16px var(--fd);display:block}.cnav small{color:var(--tx3);font-size:12.5px}
+.grp .k{margin:0 8px 6px}
+.ni{display:flex;align-items:center;justify-content:space-between;height:36px;padding:0 10px;border-radius:var(--r);color:var(--tx2);font-size:14.5px}
+.ni.on{background:var(--elev);color:var(--tx);font-weight:600}
+.ni em{font-style:normal;font-size:12px;color:var(--tx3)}
+.ni .dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+
+/* ── Visão geral (hub) ────────────────────────────────── */
+.main{padding:22px 28px 28px;display:grid;grid-template-columns:1fr 340px;gap:22px;align-content:start}
+.hero{grid-column:1/-1;position:relative;border-radius:calc(var(--r)*2);overflow:hidden;min-height:290px;border:1px solid var(--line);
+  background:linear-gradient(180deg,var(--art2) 0%,var(--art1) 60%)}
+.hero svg.land{position:absolute;inset:0;width:100%;height:100%}
+.hero .veil{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.7) 0%,rgba(0,0,0,.3) 50%,transparent 72%)}
+.hero .in{position:relative;padding:34px 36px;display:flex;flex-direction:column;gap:14px;max-width:640px;color:#f4f1ea}
+.hero h1{font-size:54px;color:#fff6e4}
+.hero p{color:rgba(244,241,234,.82);font-size:16px}
+.hero .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.hero .tag{color:#f4f1ea;border-color:rgba(255,255,255,.35)}
+.hero .when{display:flex;gap:28px;margin-top:6px;padding-top:14px;border-top:1px solid rgba(255,255,255,.18)}
+.hero .when div{display:flex;flex-direction:column;gap:2px}.hero .when .k{color:rgba(244,241,234,.65)}
+.hero .when b{font:650 19px var(--fd);color:#fff6e4}
+.sec{background:var(--surf);border:1px solid var(--line);border-radius:calc(var(--r)*1.5);padding:18px 20px}
+.sec header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}
+.sec h2{font-size:21px}.sec header a{font-size:13.5px;color:var(--ac);font-weight:600}
+.party{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.pc{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:var(--r);background:var(--elev)}
+.pc .top{display:flex;gap:10px;align-items:center}.pc b{font-size:15px;display:block}.pc small{color:var(--tx3);font-size:12.5px}
+.pc .hp{display:flex;justify-content:space-between;font-size:12.5px;color:var(--tx2)}
+.cond{font-size:12px;color:var(--ac2);font-weight:600}
+.recap{display:grid;grid-template-columns:1.25fr 1fr;gap:22px}
+.story p{font:17px/1.65 var(--fd);font-weight:450;color:var(--tx2);max-width:62ch}
+.story p::first-letter{float:left;font:700 52px/0.9 var(--fd);color:var(--ac);margin:4px 10px 0 0}
+.threads li{list-style:none;display:flex;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.threads li:first-child{border-top:0;padding-top:0}
+.threads .n{font:700 15px var(--fd);color:var(--ac);width:22px}
+.threads b{display:block;font-size:14.5px}.threads small{color:var(--tx3);font-size:12.5px}
+.side{display:flex;flex-direction:column;gap:22px}
+.log li{list-style:none;display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.log li:first-child{border-top:0}
+.log .av{width:34px;height:34px;font-size:13px}
+.log b{font-size:14px}.log small{display:block;color:var(--tx3);font-size:12.5px}
+.roll{font:700 22px var(--fd);min-width:44px;text-align:right}
+.roll.crit{color:var(--ac)}.roll.fail{color:var(--bad)}
+.rl{font:700 11px var(--fb);letter-spacing:.08em;display:block;text-align:right}
+.wk{display:flex;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}.wk:first-of-type{border-top:0}
+.wk i{width:40px;height:40px;border-radius:var(--r);flex:none;background:linear-gradient(150deg,var(--art2),var(--art1))}
+.wk b{font-size:14.5px;display:block}.wk small{color:var(--tx3);font-size:12.5px}
+
+/* ── Sessão ───────────────────────────────────────────── */
+.ses{grid-template-columns:68px 1fr;min-height:100vh}
+.sw{display:grid;grid-template-rows:auto auto 1fr auto;min-height:100vh}
+.stop{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid var(--line);background:var(--surf)}
+.stop h1{font-size:24px}.stop .sp{flex:1}.stop .clock{font:600 14px var(--fb);color:var(--tx2)}
+.init{display:flex;gap:8px;padding:12px 24px;border-bottom:1px solid var(--line);align-items:center;background:var(--base)}
+.init .k{margin-right:8px}
+.ic{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px 0 4px;border-radius:var(--r);border:1px solid var(--line);background:var(--surf);font-size:14px}
+.ic .av{width:34px;height:34px;font-size:13px}.ic em{font-style:normal;font:700 14px var(--fd);color:var(--tx3)}
+.ic.now{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac);background:var(--elev)}.ic.now em{color:var(--ac)}
+.ic.foe .av{background:var(--bad)!important}
+.cols{display:grid;grid-template-columns:270px 1fr 340px;gap:18px;padding:18px 24px;min-height:0}
+.stage{border-radius:calc(var(--r)*1.5);border:1px solid var(--line);overflow:hidden;position:relative;background:var(--void);min-height:470px}
+.stage svg{position:absolute;inset:0;width:100%;height:100%;opacity:.85}
+.stage::after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 120px rgba(0,0,0,.6);pointer-events:none}
+.stage .cap{position:absolute;left:0;right:0;bottom:0;padding:20px 22px;background:linear-gradient(0deg,rgba(0,0,0,.8),transparent);color:#f4f1ea;display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+.stage .cap h2{font-size:28px;color:#fff6e4}.stage .cap p{color:rgba(244,241,234,.8);font-size:14px}
+.stage .tl{position:absolute;left:16px;top:16px;display:flex;gap:8px}
+.stage .tl .tag{background:rgba(0,0,0,.55);color:#f4f1ea;border-color:rgba(255,255,255,.3)}
+.plist{display:flex;flex-direction:column;gap:10px}
+.dice{display:flex;gap:8px;padding:12px 24px;border-top:1px solid var(--line);background:var(--surf);align-items:center}
+.die{width:52px;height:44px;border-radius:var(--r);border:1px solid var(--line2);background:var(--elev);display:grid;place-items:center;font:700 14px var(--fb);color:var(--tx)}
+.die.d20{background:var(--ac);color:var(--inv);border-color:var(--ac);width:64px}
+.dice .sp{flex:1}
+.chatin{margin-top:auto;display:flex;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.chatin span{flex:1;height:40px;border-radius:var(--r);border:1px solid var(--line2);background:var(--elev);display:flex;align-items:center;padding:0 12px;color:var(--tx3);font-size:14px}
+.logcol{display:flex;flex-direction:column}
+.critc{border:1px solid color-mix(in srgb,var(--ac) 55%,transparent);background:color-mix(in srgb,var(--ac) 9%,var(--surf));border-radius:var(--r);padding:12px 14px;margin:6px 0 4px;display:flex;justify-content:space-between;align-items:center}
+.critc .big{font:800 40px/1 var(--fd);color:var(--ac)}
+.critc small{color:var(--tx2);font-size:12.5px;display:block}
+
+/* ── Celular ──────────────────────────────────────────── */
+.mob{width:390px;min-height:844px;display:flex;flex-direction:column;background:var(--base);background-image:var(--tex);position:relative}
+.mh{padding:20px 18px 6px;display:flex;justify-content:space-between;align-items:center}
+.mh h1{font-size:30px}
+.mtabs{display:flex;gap:18px;padding:10px 18px 14px;border-bottom:1px solid var(--line)}
+.mtabs span{font-weight:600;font-size:14.5px;color:var(--tx3);padding-bottom:8px}
+.mtabs span.on{color:var(--tx);box-shadow:inset 0 -2px 0 var(--ac)}
+.poster{margin:14px 18px 0;border-radius:calc(var(--r)*2);overflow:hidden;position:relative;height:250px;border:1px solid var(--line);background:linear-gradient(180deg,var(--art2),var(--art1))}
+.poster svg{position:absolute;inset:0;width:100%;height:100%}
+.poster .in{position:absolute;left:0;right:0;bottom:0;padding:16px;background:linear-gradient(0deg,rgba(0,0,0,.85),transparent);color:#f4f1ea;display:flex;flex-direction:column;gap:8px}
+.poster h2{font-size:26px;color:#fff6e4}.poster .tag{color:#f4f1ea;border-color:rgba(255,255,255,.35)}
+.poster .row{display:flex;justify-content:space-between;align-items:center}
+.mrow{margin:12px 18px 0;display:flex;gap:12px;align-items:center;padding:12px;border-radius:calc(var(--r)*1.5);background:var(--surf);border:1px solid var(--line)}
+.mrow i{width:58px;height:58px;border-radius:var(--r);flex:none;background:linear-gradient(150deg,var(--art2),var(--art1))}
+.mrow b{font:650 17px var(--fd);display:block}.mrow small{color:var(--tx3);font-size:13px}
+.mrow .btn{margin-left:auto;height:40px}
+.dock{position:absolute;left:0;right:0;bottom:0;height:72px;background:var(--void);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr)}
+.dock span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:600 12px var(--fb);color:var(--tx3)}
+.dock span.on{color:var(--ac)}
+.dock svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="land" viewBox="0 0 1200 400" preserveAspectRatio="xMidYMid slice">
+    <circle cx="930" cy="120" r="46" fill="var(--art3)" opacity=".9"/>
+    <circle cx="930" cy="120" r="80" fill="var(--art3)" opacity=".12"/>
+    <path d="M0 220 L180 110 L300 170 L430 60 L560 150 L690 80 L820 160 L1000 70 L1200 150 L1200 400 L0 400Z" style="fill:var(--art5)" opacity=".7"/>
+    <path d="M0 260 L140 150 L230 220 L360 90 L470 210 L560 160 L700 250 L820 140 L960 240 L1080 170 L1200 230 L1200 400 L0 400Z" fill="var(--art1)" opacity=".95"/>
+    <path d="M0 310 L120 250 L260 300 L400 220 L520 290 L660 240 L790 300 L930 250 L1060 300 L1200 270 L1200 400 L0 400Z" fill="var(--art4)"/>
+    <g transform="translate(420,0)"><path d="M610 245 l18 -40 l18 40 z M640 245 v-55 h8 v55z" fill="var(--art4)"/>
+    <path d="M660 190 h6 v-26 h-6z" fill="var(--art3)" opacity=".8"/></g>
+  </symbol>
+  <symbol id="i-camp" viewBox="0 0 24 24"><path d="M12 3l8 9-8 9-8-9z"/><path d="M12 8l4 4-4 4-4-4z"/></symbol>
+  <symbol id="i-ficha" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></symbol>
+  <symbol id="i-ativ" viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9"/></symbol>
+  <symbol id="i-livro" viewBox="0 0 24 24"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z"/><path d="M12 6v14"/></symbol>
+  <symbol id="i-best" viewBox="0 0 24 24"><path d="M5 11a7 7 0 0114 0v4l-2 2v3h-3v-2h-4v2H7v-3l-2-2z"/><circle cx="9.5" cy="12" r="1.5"/><circle cx="14.5" cy="12" r="1.5"/></symbol>
+  <symbol id="i-gal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/></symbol>
+  <symbol id="i-nov" viewBox="0 0 24 24"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></symbol>
+  <symbol id="i-dado" viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+  <symbol id="i-mais" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/></symbol>
+  <symbol id="i-mesa" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+</defs></svg>
+
+<!-- ═════════ VISÃO GERAL ═════════ -->
+<div class="scr app" id="hub">
+  <nav class="rail">
+    <div class="logo"><i></i></div>
+    <span class="ri on"><svg><use href="#i-camp"/></svg></span>
+    <span class="ri"><svg><use href="#i-ficha"/></svg></span>
+    <span class="ri"><svg><use href="#i-ativ"/></svg></span>
+    <span class="ri"><svg><use href="#i-livro"/></svg></span>
+    <span class="ri"><svg><use href="#i-best"/></svg></span>
+    <span class="ri"><svg><use href="#i-gal"/></svg></span>
+    <span class="sp"></span>
+    <span class="ri"><svg><use href="#i-nov"/></svg></span>
+    <span class="av" style="background:var(--ac2)">F</span>
+  </nav>
+  <aside class="cnav">
+    <div class="cv"><span class="mini"></span><div><b>A Coroa de Cinzas</b><small>D&amp;D 5e · você é o mestre</small></div></div>
+    <div class="grp"><div class="k">Jogar</div>
+      <div class="ni"><span>Sessão</span><span class="dot"></span></div>
+      <div class="ni"><span>Vortable</span></div>
+      <div class="ni"><span>Fichas</span><em>4</em></div></div>
+    <div class="grp"><div class="k">Campanha</div>
+      <div class="ni on"><span>Visão geral</span></div>
+      <div class="ni"><span>Episódios</span><em>22</em></div>
+      <div class="ni"><span>Membros</span><em>5</em></div>
+      <div class="ni"><span>Notas e Quadro</span></div></div>
+    <div class="grp"><div class="k">Mundo</div>
+      <div class="ni"><span>Wiki</span><em>48</em></div>
+      <div class="ni"><span>Cenas</span><em>9</em></div>
+      <div class="ni"><span>Cronos e calendário</span></div>
+      <div class="ni"><span>Genealogia e grafo</span></div></div>
+    <div class="grp" style="margin-top:auto"><div class="ni"><span>Configurações</span></div></div>
+  </aside>
+  <main class="main">
+    <section class="hero">
+      <svg class="land"><use href="#land"/></svg><div class="veil"></div>
+      <div class="in">
+        <div class="row"><span class="tag">D&amp;D 5e</span><span class="tag">Nível 6</span><span class="tag live">Sessão aberta</span></div>
+        <h1>A Coroa de Cinzas</h1>
+        <p>Quatro herdeiros de um reino queimado atravessam o Vale de Cinzaforte atrás da coroa que incendiou o mundo.</p>
+        <div class="row"><span class="btn p lg">Continuar sessão</span><span class="btn lg">Entrar no Vortable</span></div>
+        <div class="when"><div><span class="k">Hoje</span><b>Episódio 23 · 20h</b></div><div><span class="k">Último</span><b>A Ponte de Ossos</b></div><div><span class="k">Online</span><b>3 de 5</b></div></div>
+      </div>
+    </section>
+    <div style="display:flex;flex-direction:column;gap:22px">
+      <section class="sec"><header><h2>O grupo</h2><a>Abrir fichas</a></header>
+        <div class="party">
+          <div class="pc"><div class="top"><span class="av" style="background:#c9a25a">T</span><div><b>Thaela</b><small>Patrulheira 6</small></div></div><div class="hp"><span>PV</span><span>31/38</span></div><div class="bar"><i style="width:82%"></i></div><span class="cond" style="color:var(--tx3)">Sem condições</span></div>
+          <div class="pc"><div class="top"><span class="av" style="background:#8fb3e0">B</span><div><b>Borin</b><small>Clérigo 6</small></div></div><div class="hp"><span>PV</span><span>22/40</span></div><div class="bar mid"><i style="width:55%"></i></div><span class="cond">Envenenado</span></div>
+          <div class="pc"><div class="top"><span class="av" style="background:#93c37f">M</span><div><b>Mirela</b><small>Ladina 6</small></div></div><div class="hp"><span>PV</span><span>27/27</span></div><div class="bar"><i style="width:100%"></i></div><span class="cond" style="color:var(--tx3)">Sem condições</span></div>
+          <div class="pc"><div class="top"><span class="av" style="background:#ee9068">K</span><div><b>Kael</b><small>Mago 6</small></div></div><div class="hp"><span>PV</span><span>9/24</span></div><div class="bar low"><i style="width:38%"></i></div><span class="cond">Concentrando</span></div>
+        </div></section>
+      <section class="sec recap"><div class="story"><div class="k" style="margin-bottom:10px">Episódio 22 · A Ponte de Ossos</div>
+        <p>O grupo cruzou a ponte sob a chuva de cinzas, mas Borin bebeu do cálice do Barão Ulric antes de perceber o veneno. Kael leu no mapa rasgado o nome de uma torre que não existe em nenhum outro mapa.</p></div>
+        <div><div class="k" style="margin-bottom:12px">Fios em aberto</div><ul class="threads">
+          <li><span class="n">1</span><div><b>Quem envenenou o Barão Ulric?</b><small>3 suspeitos · desde o episódio 19</small></div></li>
+          <li><span class="n">2</span><div><b>A torre que não está no mapa</b><small>Kael tem a pista</small></div></li>
+          <li><span class="n">3</span><div><b>Dívida com a Guilda dos Corvos</b><small>vence em 4 dias no jogo</small></div></li></ul></div></section>
+    </div>
+    <div class="side">
+      <section class="sec"><header><h2>Registro</h2><a>Tudo</a></header><ul class="log">
+        <li><span class="av" style="background:#c9a25a">T</span><div><b>Ataque com arco</b><small>Thaela · d20+7</small></div><div><span class="roll crit">27</span><span class="rl" style="color:var(--ac)">CRÍTICO</span></div></li>
+        <li><span class="av" style="background:#ee9068">K</span><div><b>Bola de Fogo</b><small>Kael · 8d6</small></div><span class="roll">31</span></li>
+        <li><span class="av" style="background:#8fb3e0">B</span><div><b>Salvaguarda de CON</b><small>Borin · d20+3</small></div><div><span class="roll fail">4</span><span class="rl" style="color:var(--bad)">FALHA</span></div></li>
+        <li><span class="av" style="background:#93c37f">M</span><div><b>Furtividade</b><small>Mirela · d20+9</small></div><span class="roll">19</span></li></ul></section>
+      <section class="sec"><header><h2>Wiki recente</h2><a>Abrir</a></header>
+        <div class="wk"><i></i><div><b>Porto de Alvorada</b><small>Local · editado há 2 dias</small></div></div>
+        <div class="wk"><i></i><div><b>Barão Ulric</b><small>Personagem · escondido</small></div></div>
+        <div class="wk"><i></i><div><b>Guilda dos Corvos</b><small>Organização</small></div></div></section>
+    </div>
+  </main>
+</div>
+
+<!-- ═════════ SESSÃO ═════════ -->
+<div class="scr ses" id="sessao">
+  <nav class="rail"><div class="logo"><i></i></div>
+    <span class="ri"><svg><use href="#i-camp"/></svg></span><span class="ri on"><svg><use href="#i-mesa"/></svg></span><span class="ri"><svg><use href="#i-ficha"/></svg></span><span class="ri"><svg><use href="#i-livro"/></svg></span><span class="ri"><svg><use href="#i-best"/></svg></span><span class="sp"></span><span class="av" style="background:var(--ac2)">F</span></nav>
+  <div class="sw">
+    <div class="stop"><span class="tag live">Ao vivo</span><h1>Episódio 23 · O Salão do Barão</h1><span class="clock">1h 42min</span><span class="sp"></span><span class="btn">Transmitir tela</span><span class="btn p">Entrar no Vortable</span></div>
+    <div class="init"><span class="k">Iniciativa · rodada 3</span>
+      <span class="ic"><span class="av" style="background:#93c37f">M</span>Mirela<em>21</em></span>
+      <span class="ic now"><span class="av" style="background:#c9a25a">T</span>Thaela<em>18</em></span>
+      <span class="ic foe"><span class="av">C</span>Carniçal<em>15</em></span>
+      <span class="ic"><span class="av" style="background:#ee9068">K</span>Kael<em>12</em></span>
+      <span class="ic foe"><span class="av">U</span>Barão Ulric<em>9</em></span>
+      <span class="ic"><span class="av" style="background:#8fb3e0">B</span>Borin<em>6</em></span></div>
+    <div class="cols">
+      <div class="plist">
+        <div class="k">Grupo</div>
+        <div class="pc"><div class="top"><span class="av" style="background:#c9a25a">T</span><div><b>Thaela</b><small>CA 16 · Percepção 15</small></div></div><div class="hp"><span>PV</span><span>31/38</span></div><div class="bar"><i style="width:82%"></i></div></div>
+        <div class="pc"><div class="top"><span class="av" style="background:#8fb3e0">B</span><div><b>Borin</b><small>CA 18 · Percepção 14</small></div></div><div class="hp"><span>PV</span><span>22/40</span></div><div class="bar mid"><i style="width:55%"></i></div><span class="cond">Envenenado · desvantagem</span></div>
+        <div class="pc"><div class="top"><span class="av" style="background:#93c37f">M</span><div><b>Mirela</b><small>CA 15 · Percepção 16</small></div></div><div class="hp"><span>PV</span><span>27/27</span></div><div class="bar"><i style="width:100%"></i></div></div>
+        <div class="pc"><div class="top"><span class="av" style="background:#ee9068">K</span><div><b>Kael</b><small>CA 12 · Percepção 11</small></div></div><div class="hp"><span>PV</span><span>9/24</span></div><div class="bar low"><i style="width:38%"></i></div><span class="cond">Concentrando: Muralha de Fogo</span></div>
+      </div>
+      <div class="stage"><svg><use href="#land"/></svg>
+        <div class="tl"><span class="tag">Cena 4 de 6</span><span class="tag">Noite · chuva de cinzas</span></div>
+        <div class="cap"><div><h2>O Salão do Barão</h2><p>Os carniçais saem das tapeçarias. O Barão ri, com o cálice ainda na mão.</p></div><span class="btn">Próxima cena</span></div></div>
+      <div class="sec logcol"><header><h2>Registro</h2><a>Chat</a></header>
+        <div class="critc"><div><small>Thaela · Ataque com arco · d20+7</small><b class="disp" style="font-size:17px">Acerto crítico no Carniçal</b><small>dano 2d8+4 = 15</small></div><span class="big">27</span></div>
+        <ul class="log">
+          <li><span class="av" style="background:#ee9068">K</span><div><b>Bola de Fogo</b><small>Kael · 8d6</small></div><span class="roll">31</span></li>
+          <li><span class="av" style="background:#8fb3e0">B</span><div><b>Salvaguarda de CON</b><small>Borin · d20+3</small></div><div><span class="roll fail">4</span><span class="rl" style="color:var(--bad)">FALHA</span></div></li>
+          <li><span class="av" style="background:var(--brt);color:var(--tx)">♜</span><div><b>Mestre</b><small>"Ele sabe que vocês viram o cálice."</small></div><span></span></li></ul>
+        <div class="chatin"><span>Escrever no chat…</span><span class="btn" style="flex:none">Enviar</span></div></div>
+    </div>
+    <div class="dice"><span class="k" style="margin-right:6px">Rolar</span><span class="die">d4</span><span class="die">d6</span><span class="die">d8</span><span class="die">d10</span><span class="die">d12</span><span class="die d20">d20</span><span class="die">d100</span><span class="sp"></span><span class="btn">Pedir teste</span><span class="btn">Rolagem oculta</span></div>
+  </div>
+</div>
+
+<!-- ═════════ CELULAR: CAMPANHAS ═════════ -->
+<div class="scr" id="cel" style="display:none">
+  <div class="mob">
+    <div class="mh"><h1>Campanhas</h1><span class="btn p" style="height:40px">+ Nova</span></div>
+    <div class="mtabs"><span class="on">Mestre · 2</span><span>Jogador · 1</span><span>Arquivadas</span></div>
+    <div class="poster"><svg><use href="#land"/></svg><div class="in">
+      <div style="display:flex;gap:8px"><span class="tag live">Sessão hoje 20h</span><span class="tag">D&amp;D 5e</span></div>
+      <h2>A Coroa de Cinzas</h2>
+      <div class="row"><small style="color:rgba(244,241,234,.8)">Episódio 23 · 3 de 5 online</small><span class="btn p" style="height:40px">Entrar</span></div></div></div>
+    <div class="mrow"><i></i><div><b>O Legado</b><small>Altherium · jogador · sáb 18h</small></div><span class="btn">Abrir</span></div>
+    <div class="mrow"><i></i><div><b>Teste de Mesa</b><small>DaggerHeart · mestre</small></div><span class="btn">Abrir</span></div>
+    <div class="dock"><span class="on"><svg><use href="#i-camp"/></svg>Campanhas</span><span><svg><use href="#i-mesa"/></svg>Sessão</span><span><svg><use href="#i-dado"/></svg>Dados</span><span><svg><use href="#i-ficha"/></svg>Fichas</span><span><svg><use href="#i-mais"/></svg>Mais</span></div>
+  </div>
+</div>
+<script>
+const q=new URLSearchParams(location.search);document.documentElement.dataset.d=q.get('d')||'A';
+const t=q.get('t')||'hub';const el=document.getElementById(t);el.classList.add('on');if(t==='cel')el.style.display='block';
+</script>
+</body></html>

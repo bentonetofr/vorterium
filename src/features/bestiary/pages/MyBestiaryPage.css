@@ -14,7 +14,7 @@
   color: var(--accent-bright);
   background: var(--accent-glow);
   border: 1px solid var(--gilded);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
 }
 .my-creature__stats { display: flex; gap: var(--space-3); }
 .my-creature__stat {
@@ -48,7 +48,7 @@
 }
 .my-creature__copy > :first-child { flex: 1; min-width: 160px; }
 .my-creature__primary { color: var(--accent-bright); border-color: var(--gilded); }
-.my-creature__danger { color: var(--danger); border-color: rgba(255, 180, 171, 0.4); }
+.my-creature__danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
 
 .my-creature-form { max-width: 560px; }
 .my-creature-form label { display: flex; flex-direction: column; }

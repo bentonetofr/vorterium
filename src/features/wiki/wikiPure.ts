@@ -15,7 +15,7 @@ export interface WikiKindInfo {
   /** Singular ("Personagem") e plural ("Personagens"). */
   label: string
   plural: string
-  /** Cor do tipo (RGB "r, g, b", pra usar em rgba()). */
+  /** Cor do tipo: var(--cat-*) com o triplo "r, g, b" do tema (use em rgb()/rgba() no CSS, via --kind). */
   color: string
   /** Símbolo de uma letra só (cai no cartão e nos filtros). */
   glyph: string
@@ -28,16 +28,16 @@ export interface WikiKindInfo {
 }
 
 export const WIKI_KINDS: WikiKindInfo[] = [
-  { id: 'personagem',  label: 'Personagem',  plural: 'Personagens',  color: '255, 193, 116', glyph: '♞', hint: 'Heróis, vilões e NPCs.', example: 'Capitã Ysolde', facts: ['Título', 'Idade', 'Ocupação', 'Aparência'] },
-  { id: 'local',       label: 'Local',       plural: 'Locais',       color: '96, 165, 250',  glyph: '⚑', hint: 'Cidades, fortalezas, tavernas, ruínas.', example: 'Porto de Alvorada', facts: ['Região', 'Clima', 'População', 'Governante'] },
-  { id: 'organizacao', label: 'Organização', plural: 'Organizações', color: '192, 132, 252', glyph: '♜', hint: 'Casas nobres, guildas, ordens, cultos.', example: 'Guilda dos Corvos', facts: ['Líder', 'Sede', 'Objetivo', 'Membros'] },
-  { id: 'evento',      label: 'Evento',      plural: 'Eventos',      color: '248, 113, 113', glyph: '⚔', hint: 'Guerras, coroações, desastres.', example: 'A Queda do Rei', facts: ['Data', 'Local', 'Consequência'] },
-  { id: 'item',        label: 'Item',        plural: 'Itens',        color: '74, 222, 128',  glyph: '✦', hint: 'Armas lendárias, relíquias, mapas.', example: 'Espada de Cinzas', facts: ['Dono', 'Origem', 'Poder'] },
-  { id: 'criatura',    label: 'Criatura',    plural: 'Criaturas',    color: '251, 146, 60',  glyph: '☠', hint: 'Monstros, feras e espíritos.', example: 'Lobo-de-sal', facts: ['Habitat', 'Ameaça', 'Tamanho'] },
-  { id: 'divindade',   label: 'Divindade',   plural: 'Divindades',   color: '244, 114, 182', glyph: '☀', hint: 'Deuses e entidades cósmicas.', example: 'Maren, Senhora das Marés', facts: ['Domínio', 'Símbolo', 'Culto'] },
-  { id: 'povo',        label: 'Povo',        plural: 'Povos',        color: '45, 212, 191',  glyph: '⚘', hint: 'Raças e culturas do mundo.', example: 'Anões do Norte', facts: ['Terras', 'Vida média', 'Traços'] },
-  { id: 'conceito',    label: 'Conceito',    plural: 'Conceitos',    color: '148, 163, 184', glyph: '✧', hint: 'Magia, religiões, leis, costumes.', example: 'Magia de sangue', facts: ['Categoria', 'Origem'] },
-  { id: 'sessao',      label: 'Sessão',      plural: 'Sessões',      color: '163, 230, 53',  glyph: '✎', hint: 'Resumo do que aconteceu na mesa.', example: 'Sessão 3: a emboscada', facts: ['Data', 'Episódio'] },
+  { id: 'personagem',  label: 'Personagem',  plural: 'Personagens',  color: 'var(--cat-personagem)', glyph: '♞', hint: 'Heróis, vilões e NPCs.', example: 'Capitã Ysolde', facts: ['Título', 'Idade', 'Ocupação', 'Aparência'] },
+  { id: 'local',       label: 'Local',       plural: 'Locais',       color: 'var(--cat-local)',  glyph: '⚑', hint: 'Cidades, fortalezas, tavernas, ruínas.', example: 'Porto de Alvorada', facts: ['Região', 'Clima', 'População', 'Governante'] },
+  { id: 'organizacao', label: 'Organização', plural: 'Organizações', color: 'var(--cat-organizacao)', glyph: '♜', hint: 'Casas nobres, guildas, ordens, cultos.', example: 'Guilda dos Corvos', facts: ['Líder', 'Sede', 'Objetivo', 'Membros'] },
+  { id: 'evento',      label: 'Evento',      plural: 'Eventos',      color: 'var(--cat-evento)', glyph: '⚔', hint: 'Guerras, coroações, desastres.', example: 'A Queda do Rei', facts: ['Data', 'Local', 'Consequência'] },
+  { id: 'item',        label: 'Item',        plural: 'Itens',        color: 'var(--cat-item)',  glyph: '✦', hint: 'Armas lendárias, relíquias, mapas.', example: 'Espada de Cinzas', facts: ['Dono', 'Origem', 'Poder'] },
+  { id: 'criatura',    label: 'Criatura',    plural: 'Criaturas',    color: 'var(--cat-criatura)',  glyph: '☠', hint: 'Monstros, feras e espíritos.', example: 'Lobo-de-sal', facts: ['Habitat', 'Ameaça', 'Tamanho'] },
+  { id: 'divindade',   label: 'Divindade',   plural: 'Divindades',   color: 'var(--cat-divindade)', glyph: '☀', hint: 'Deuses e entidades cósmicas.', example: 'Maren, Senhora das Marés', facts: ['Domínio', 'Símbolo', 'Culto'] },
+  { id: 'povo',        label: 'Povo',        plural: 'Povos',        color: 'var(--cat-povo)',  glyph: '⚘', hint: 'Raças e culturas do mundo.', example: 'Anões do Norte', facts: ['Terras', 'Vida média', 'Traços'] },
+  { id: 'conceito',    label: 'Conceito',    plural: 'Conceitos',    color: 'var(--cat-conceito)', glyph: '✧', hint: 'Magia, religiões, leis, costumes.', example: 'Magia de sangue', facts: ['Categoria', 'Origem'] },
+  { id: 'sessao',      label: 'Sessão',      plural: 'Sessões',      color: 'var(--cat-sessao)',  glyph: '✎', hint: 'Resumo do que aconteceu na mesa.', example: 'Sessão 3: a emboscada', facts: ['Data', 'Episódio'] },
 ]
 
 const KIND_BY_ID = new Map(WIKI_KINDS.map((k) => [k.id, k]))
