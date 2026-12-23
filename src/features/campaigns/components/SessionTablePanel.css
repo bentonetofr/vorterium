@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════
-   Sessão — sub-abas (Mesa / Ficha / Chat / Atividade / Iniciativa / ...)
+   Sessão — sub-abas (Ficha / Atividade / Iniciativa / ...)
    ═══════════════════════════════════════════════════════ */
 
 .session-table {
@@ -16,58 +16,3 @@
   align-self: flex-start;
   max-width: 100%; /* mais abas que largura: rola por dentro em vez de vazar */
 }
-
-/* ═══ Mesa em colunas (computador largo, ≥ 1280 px; 13.2 item 3) ═══
-   Palco no centro, Iniciativa à esquerda (a ordem da mesa) e Atividade (o registro) à direita. São os mesmos
-   painéis das sub-abas, só arrumados lado a lado. Com o menu da campanha aberto sobra menos largura: aí a
-   Iniciativa sobe para cima do registro, na coluna da direita. */
-.session-table--wide { container-type: inline-size; container-name: mesa; }
-.session-table--wide .session-table__panels {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 340px);
-  grid-template-areas: "mesa init" "mesa log";
-  grid-template-rows: auto 1fr;
-  gap: var(--space-4) var(--space-5);
-  align-items: start;
-}
-.session-table--wide .session-table__mesa { grid-area: mesa; min-width: 0; }
-.session-table--wide .session-table__side--init { grid-area: init; }
-.session-table--wide .session-table__side--log { grid-area: log; }
-@container mesa (min-width: 1240px) {
-  .session-table--wide .session-table__panels {
-    grid-template-columns: minmax(260px, 300px) minmax(0, 1fr) minmax(300px, 340px);
-    grid-template-areas: "init mesa log";
-    grid-template-rows: auto;
-  }
-}
-/* cada coluna é um painel só, com título; o que há dentro fica sem caixa extra */
-.session-table__side {
-  min-width: 0;
-  padding: var(--space-4);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-dim);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-}
-.session-table__side::before {
-  display: block;
-  margin-bottom: var(--space-3);
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: 700;
-  color: var(--text-primary);
-}
-.session-table__side--init::before { content: 'Iniciativa'; }
-.session-table__side--log::before { content: 'Registro'; }
-/* a Atividade na coluna: uma coluna só, sem o cabeçalho próprio e sem a caixa dela */
-.session-table__side--log .act-panel__title, .session-table__side--log .act-panel__subtitle, .session-table__side--log .act-panel__icon { display: none; }
-.session-table__side--log .act-panel__header { position: absolute; top: var(--space-4); right: var(--space-4); }
-.session-table__side--log { position: relative; }
-.session-table__side--log .act-layout { display: flex; flex-direction: column; gap: var(--space-4); }
-.session-table__side--log :is(.act-feed-card) { padding: 0; border: 0; background: none; box-shadow: none; }
-.session-table__side--log { max-height: calc(100dvh - 140px); overflow-y: auto; }
-/* palco do Vortable na coluna do meio: um pouco mais baixo para a barra caber na primeira tela */
-.session-table--wide .vortable-mesa .mesa-stage { max-height: 52vh; }
-.session-table__side--log .act-presence-card { display: none; }
-.session-table__side--log .act-panel__refresh { min-height: 32px; padding: 0 var(--space-3); font-size: var(--text-ui); }
-.session-table__side--log .act-filters { gap: var(--space-2); }

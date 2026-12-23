@@ -16,7 +16,6 @@ import { CHAT_MESSAGE_EVENT } from '../../chat/components/ChatMessagePopup'
 import { CAMPAIGN_SECTIONS, type TabId, type SessionSubTabId } from '../campaignSections'
 import { VortableEnterButton } from '../../vortable/components/VortableEnterButton'
 import { useMesaStream } from '../../mesa/MesaStreamProvider'
-import { useScreenShare } from '../../mesa/screen/ScreenShareProvider'
 import { CampaignOverviewPanel }  from '../components/CampaignOverviewPanel'
 import { CampaignMembersPanel }   from '../../members/components/CampaignMembersPanel'
 import { CampaignSessionsPanel }  from '../../sessions/components/CampaignSessionsPanel'
@@ -65,10 +64,8 @@ export function CampaignAreaLayout() {
   const genealogyVisible = useFeature(GENEALOGY_FEATURE).visible && wikiVisible
   const scenesFeature = useFeature(SCENES_FEATURE).visible && wikiVisible
   const chatOpen = campaign != null && activeChatCampaignId === campaign.id
-  // Mesa ou transmissão no ar: o atalho do topo da Visão geral vira "Continuar sessão"
-  const mesaLive = useMesaStream().live
-  const screenLive = useScreenShare().live
-  const liveNow = mesaLive || screenLive
+  // Vortable no ar: o atalho do topo da Visão geral vira "Continuar sessão"
+  const liveNow = useMesaStream().live
   // Seção atual (visao-geral, membros...) — a troca de seção anima.
   const section = location.pathname.split('/')[3] ?? ''
 

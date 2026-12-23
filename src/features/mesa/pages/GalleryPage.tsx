@@ -303,7 +303,7 @@ function Album({ campaign, images, otherCampaigns, onClose, onChanged }: AlbumPr
         {images.length === 0 ? (
           <p className="album__empty">
             {isMaster
-              ? 'Mostre mapas, retratos e cenas na aba Mesa da campanha (ou adicione aqui) e eles ficam guardados neste álbum.'
+              ? 'Adicione aqui mapas, retratos e cenas da campanha e eles ficam guardados neste álbum.'
               : 'Quando o mestre mostrar imagens na Mesa, ou alguém puser fotos no Quadro, elas aparecem aqui.'}
           </p>
         ) : (

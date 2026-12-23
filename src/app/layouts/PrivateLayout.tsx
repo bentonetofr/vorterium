@@ -41,7 +41,6 @@ import { DocumentOverlay } from '../../features/mesa/documents/DocumentOverlay'
 import { DocumentsFab } from '../../features/mesa/documents/DocumentsFab'
 import { AltheriumMasterFab } from '../../features/sheets/altherium/components/AltheriumMasterFab'
 import { VortablePip } from '../../features/vortable/components/VortablePip'
-import { ScreenShareProvider } from '../../features/mesa/screen/ScreenShareProvider'
 import { QteProvider } from '../../features/qte/QteProvider'
 import { QteNotice, QteOverlay } from '../../features/qte/QteOverlay'
 import { usePip } from '../../features/vortable/pip/pipStore'
@@ -68,13 +67,11 @@ export function PrivateLayout() {
     <DiceRollerProvider>
     <CurrentCampaignProvider>
     <MesaStreamProvider announce={pip?.role === 'master'}>
-    <ScreenShareProvider>
     <QteProvider>
     <RulebookHostProvider>
       <PrivateLayoutContent />
     </RulebookHostProvider>
     </QteProvider>
-    </ScreenShareProvider>
     </MesaStreamProvider>
     </CurrentCampaignProvider>
     </DiceRollerProvider>

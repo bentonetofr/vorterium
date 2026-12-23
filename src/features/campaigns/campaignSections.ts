@@ -7,7 +7,7 @@
 export type TabId = 'visao-geral' | 'membros' | 'sessoes' | 'notas' | 'quadro' | 'wiki' | 'grafo' | 'calendario' | 'cronos' | 'genealogia' | 'cenas' | 'anotacoes' | 'mesa-sessao' | 'configuracoes'
 
 /** Sub-abas dentro de "Sessão" (id mesa-sessao) — estado local (fora da URL), ver spec. */
-export type SessionSubTabId = 'mesa' | 'ficha' | 'atividade' | 'iniciativa' | 'bestiario' | 'lores' | 'livro'
+export type SessionSubTabId = 'ficha' | 'atividade' | 'iniciativa' | 'bestiario' | 'lores' | 'livro'
 
 /** Grupo do menu da campanha (barra lateral e folha "Mais" do celular). */
 export type CampaignSectionGroup = 'jogar' | 'mundo' | 'registro' | 'config'

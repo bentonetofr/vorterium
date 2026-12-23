@@ -66,7 +66,7 @@ export function VortableFab({ mode }: { mode: 'enter' | 'leave' }) {
           if (master) setHandoff(campaign.id, stage)
           openPip(campaign)
         }
-        navigate(`/campanhas/${campaign.id}/mesa-sessao`, { state: { initialSessionSubTab: 'mesa' } })
+        navigate(`/campanhas/${campaign.id}/mesa-sessao`)
       }}
       aria-label="Sair do Vortable"
       title="Sair do Vortable"

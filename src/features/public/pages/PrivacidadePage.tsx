@@ -30,7 +30,7 @@ export function PrivacidadePage() {
           <li><strong>Meu bestiário:</strong> criaturas que você guarda fora das campanhas (só você vê).</li>
           <li><strong>Feedback:</strong> o que você escreve na página Enviar feedback, a página indicada, a versão do site, o navegador usado e o print, se você anexar um. Só você e quem administra o site veem.</li>
           <li><strong>Mensagens:</strong> mensagens do chat da mesa e mensagens privadas entre membros.</li>
-          <li><strong>Imagens:</strong> foto de perfil, capa da campanha, retratos e imagens de runas das fichas, artes e referências enviadas na aba Mesa e fotos postas no Quadro.</li>
+          <li><strong>Imagens:</strong> foto de perfil, capa da campanha, retratos e imagens de runas das fichas, artes e referências enviadas na Galeria da campanha e fotos postas no Quadro.</li>
           <li><strong>Documentos da campanha:</strong> os arquivos (PDF, imagem ou texto) guardados na Biblioteca pelo mestre ou postos no Quadro pelos membros. Só os membros da campanha leem. Arquivos postos no Escudo do mestre ficam fora da Biblioteca e só os mestres abrem.</li>
           <li><strong>Caderno de anotações:</strong> pra quem tem o caderno ligado, as anotações por episódio e as imagens postas nelas. Só quem escreve e os mestres da campanha leem.</li>
           <li><strong>Rolagens:</strong> resultados de rolagens de dados registrados no sistema.</li>
@@ -88,8 +88,8 @@ export function PrivacidadePage() {
           ficam guardados na campanha e só os membros dela os veem.
         </p>
         <p className="public-page__text">
-          A transmissão de tela (aba Mesa da Sessão) vai direto do navegador do
-          mestre para o de cada jogador (WebRTC) e <strong>não é gravada nem armazenada</strong> pelo
+          A sessão ao vivo do Vortable pode usar uma conexão direta entre os navegadores
+          do mestre e dos jogadores (WebRTC), que <strong>não é gravada nem armazenada</strong> pelo
           Vorterium. Para abrir essa conexão direta, os navegadores dos participantes
           trocam entre si informações de rede, como o endereço IP, e podem consultar
           servidores públicos de conexão (STUN), como os do Google.

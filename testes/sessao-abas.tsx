@@ -9,7 +9,6 @@ import { AuthProvider } from '../src/features/auth/AuthProvider'
 import { CurrentCampaignProvider } from '../src/features/campaigns/CurrentCampaignContext'
 import { SessionTablePanel } from '../src/features/campaigns/components/SessionTablePanel'
 import { MesaStreamProvider } from '../src/features/mesa/MesaStreamProvider'
-import { ScreenShareProvider } from '../src/features/mesa/screen/ScreenShareProvider'
 import { RulebookHostProvider } from '../src/features/rulebook/RulebookHost'
 import { DialogHost } from '../src/shared/components/dialogs'
 import { emptySheet } from '../src/features/sheets/daggerheart/model/defaults'
@@ -46,14 +45,12 @@ createRoot(document.getElementById('root')!).render(
     <AuthProvider>
       <CurrentCampaignProvider initial={campaign}>
         <MesaStreamProvider>
-          <ScreenShareProvider>
-            <RulebookHostProvider>
-              <div style={{ padding: 16, width: '100%', maxWidth: 1100, margin: '0 auto', boxSizing: 'border-box' }}>
-                <SessionTablePanel campaign={campaign} currentUserId="m1" />
-              </div>
-              <DialogHost />
-            </RulebookHostProvider>
-          </ScreenShareProvider>
+          <RulebookHostProvider>
+            <div style={{ padding: 16, width: '100%', maxWidth: 1100, margin: '0 auto', boxSizing: 'border-box' }}>
+              <SessionTablePanel campaign={campaign} currentUserId="m1" />
+            </div>
+            <DialogHost />
+          </RulebookHostProvider>
         </MesaStreamProvider>
       </CurrentCampaignProvider>
     </AuthProvider>

@@ -4,7 +4,7 @@ import { useMesaStream } from '../../mesa/MesaStreamProvider'
 import { enterFullscreen } from '../fullscreen'
 
 /**
- * "Entrar no Vortable": o mesmo botão da aba Mesa, reaproveitado no topo da Visão geral.
+ * "Entrar no Vortable": o botão de entrada, usado no topo da Visão geral.
  * Abre em tela cheia, numa página própria. Jogador só entra depois que o mestre inicia a sessão.
  */
 export function VortableEnterButton({ campaign, className = 'btn btn-primary' }: { campaign: CampaignWithRole; className?: string }) {

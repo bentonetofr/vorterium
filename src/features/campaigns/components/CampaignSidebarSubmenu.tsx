@@ -3,7 +3,6 @@ import { NavLink } from 'react-router-dom'
 import { CAMPAIGN_SECTIONS, CAMPAIGN_SECTION_GROUPS, type CampaignSectionGroup } from '../campaignSections'
 import { useAuth } from '../../auth/AuthProvider'
 import { useMesaStream } from '../../mesa/MesaStreamProvider'
-import { useScreenShare } from '../../mesa/screen/ScreenShareProvider'
 import { useCurrentCampaign } from '../CurrentCampaignContext'
 import { useCampaignNotebookAuthors } from '../../notebook/services/notebookService'
 import { useFeature } from '../../control/siteFeatures'
@@ -23,9 +22,7 @@ interface CampaignSidebarSubmenuProps {
 
 /** Lista de seções da campanha — reaproveitada no acordeão da barra lateral (desktop) e no menu suspenso da barra de topo (mobile). */
 export function CampaignSidebarSubmenu({ campaignId, chatUnread, privateUnread, onNavigate }: CampaignSidebarSubmenuProps) {
-  const { live: vortableLive } = useMesaStream()
-  const screenLive = useScreenShare().live
-  const live = vortableLive || screenLive
+  const { live } = useMesaStream()
   const { campaign } = useCurrentCampaign()
   // Cadernos dos jogadores (ex.: "Anotações da Bruna") — só o mestre vê.
   const notebooks = useCampaignNotebookAuthors(campaignId, campaign?.id === campaignId && campaign.role === 'master')

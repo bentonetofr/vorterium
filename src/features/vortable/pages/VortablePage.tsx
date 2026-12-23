@@ -89,7 +89,7 @@ function VortablePageContent() {
 
   function exit() {
     leaveFullscreen()
-    navigate(`/campanhas/${campaignId}/mesa-sessao`, { state: { initialSessionSubTab: 'mesa' } })
+    navigate(`/campanhas/${campaignId}/mesa-sessao`)
   }
 
   return (

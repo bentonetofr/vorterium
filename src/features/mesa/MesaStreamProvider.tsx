@@ -14,7 +14,7 @@ import { peekHandoff, usePip } from '../vortable/pip/pipStore'
 interface MesaStreamValue extends MesaSnapshot {
   enabled:      boolean
   isMaster:     boolean
-  /** A aba Mesa está aberta agora (o aviso de "ao vivo" não aparece por cima dela). */
+  /** A pessoa está dentro do Vortable agora (o aviso de "ao vivo" não aparece por cima). */
   viewing:      boolean
   setViewing:   (v: boolean) => void
   /** Conversa de conexão do multiplayer (WebRTC) pelo canal da Mesa. */

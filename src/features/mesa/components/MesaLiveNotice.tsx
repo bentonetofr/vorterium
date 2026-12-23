@@ -7,27 +7,21 @@ import { useAuth } from '../../auth/AuthProvider'
 import { useCurrentCampaign } from '../../campaigns/CurrentCampaignContext'
 import { getMyCampaigns } from '../../campaigns/services/campaignService'
 import { useMesaStream } from '../MesaStreamProvider'
-import { useScreenShare } from '../screen/ScreenShareProvider'
 import { enterFullscreen } from '../../vortable/fullscreen'
 import './MesaLiveNotice.css'
 
 // ────────────────────────────────────────────────────────
-// Aviso "o mestre abriu o Vortable" (ou transmitiu a tela, ou pôs uma arte
-// na mesa) em QUALQUER página do site. Escuta o
+// Aviso "o mestre abriu o Vortable" em QUALQUER página do site. Escuta o
 // canal "mesa-aviso:<campanha>" de todas as campanhas em que a pessoa é
 // jogadora; ao entrar, pergunta "status?" (quem abriu o site no meio da
-// transmissão também é avisado). Cada transmissão avisa uma vez só.
+// sessão também é avisado). Cada sessão avisa uma vez só.
 // ────────────────────────────────────────────────────────
 
 interface Notice {
-  /** 'vortable' = sessão do Vortable; 'tela' = transmissão de tela. */
-  kind:         'vortable' | 'tela'
   liveId:       string
   campaignId:   string
   campaignName: string
   masterName:   string
-  /** Transmissão: é uma arte que o mestre pôs na mesa (não a tela). */
-  art?:         boolean
 }
 
 const NOTICE_MS    = 15_000
@@ -61,7 +55,6 @@ export function MesaLiveNotice() {
   const { user } = useAuth()
   const { campaign } = useCurrentCampaign()
   const { viewing } = useMesaStream()
-  const screen = useScreenShare()
   const navigate = useNavigate()
   const [notices, setNotices] = useState<Notice[]>([])
   const dismissedRef = useRef<Set<string>>(readDismissed())
@@ -94,29 +87,24 @@ export function MesaLiveNotice() {
       await supabase.realtime.setAuth()
       if (disposed) return
       for (const c of playerCampaigns) {
-        for (const kind of ['vortable', 'tela'] as const) {
-          const topic = kind === 'tela' ? `mesa-aviso:${c.id}:tela` : `mesa-aviso:${c.id}`
-          const channel = supabase.channel(topic, { config: { private: true, broadcast: { self: false } } })
-          channel.on('broadcast', { event: 'live' }, ({ payload }) => {
-            const liveId = String(payload?.liveId ?? '')
-            if (!liveId || dismissedRef.current.has(liveId)) return
-            setNotices((list) => list.some((n) => n.liveId === liveId) ? list : [...list, {
-              kind,
-              liveId,
-              campaignId:   c.id,
-              campaignName: c.name,
-              masterName:   String(payload?.masterName ?? 'O mestre'),
-              art:          payload?.art === true,
-            }])
-          })
-          channel.on('broadcast', { event: 'ended' }, () => {
-            setNotices((list) => list.filter((n) => !(n.campaignId === c.id && n.kind === kind)))
-          })
-          channel.subscribe((status) => {
-            if (status === 'SUBSCRIBED') void channel.send({ type: 'broadcast', event: 'status?', payload: {} })
-          })
-          channels.push(channel)
-        }
+        const channel = supabase.channel(`mesa-aviso:${c.id}`, { config: { private: true, broadcast: { self: false } } })
+        channel.on('broadcast', { event: 'live' }, ({ payload }) => {
+          const liveId = String(payload?.liveId ?? '')
+          if (!liveId || dismissedRef.current.has(liveId)) return
+          setNotices((list) => list.some((n) => n.liveId === liveId) ? list : [...list, {
+            liveId,
+            campaignId:   c.id,
+            campaignName: c.name,
+            masterName:   String(payload?.masterName ?? 'O mestre'),
+          }])
+        })
+        channel.on('broadcast', { event: 'ended' }, () => {
+          setNotices((list) => list.filter((n) => n.campaignId !== c.id))
+        })
+        channel.subscribe((status) => {
+          if (status === 'SUBSCRIBED') void channel.send({ type: 'broadcast', event: 'status?', payload: {} })
+        })
+        channels.push(channel)
       }
     })()
 
@@ -132,8 +120,8 @@ export function MesaLiveNotice() {
     setNotices((list) => list.filter((n) => n.liveId !== liveId))
   }
 
-  // Quem já está com a aba Mesa aberta nessa campanha não precisa do aviso.
-  const isViewing = (n: Notice) => n.campaignId === currentId && (n.kind === 'tela' ? screen.viewing : viewing)
+  // Quem já está dentro do Vortable nessa campanha não precisa do aviso.
+  const isViewing = (n: Notice) => n.campaignId === currentId && viewing
   const visible = notices.filter((n) => !isViewing(n))
   const current = visible[0] ?? null
 
@@ -142,7 +130,7 @@ export function MesaLiveNotice() {
     if (!currentId) return
     for (const n of notices) if (isViewing(n)) dismiss(n.liveId)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [viewing, screen.viewing, currentId, notices])
+  }, [viewing, currentId, notices])
 
   // Some sozinho depois de um tempo; som ao aparecer.
   const currentLiveId = current?.liveId
@@ -159,10 +147,6 @@ export function MesaLiveNotice() {
   function watch() {
     if (!current) return
     dismiss(current.liveId)
-    if (current.kind === 'tela') {
-      navigate(`/campanhas/${current.campaignId}/mesa-sessao`, { state: { initialSessionSubTab: 'mesa' } })
-      return
-    }
     enterFullscreen() // vem do clique
     navigate(`/campanhas/${current.campaignId}/vortable`)
   }
@@ -171,7 +155,7 @@ export function MesaLiveNotice() {
     <div key={current.liveId} className="mesa-notice" role="status" aria-live="polite">
       <span className="mesa-notice__live">Ao vivo</span>
       <div className="mesa-notice__body">
-        <p className="mesa-notice__message"><strong>{current.masterName}</strong> {current.kind === 'tela' ? (current.art ? 'pôs uma arte na mesa' : 'iniciou uma transmissão de tela') : 'iniciou a sessão no Vortable'}</p>
+        <p className="mesa-notice__message"><strong>{current.masterName}</strong> iniciou a sessão no Vortable</p>
         <p className="mesa-notice__campaign">{current.campaignName}</p>
       </div>
       <div className="mesa-notice__actions">

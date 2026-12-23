@@ -100,7 +100,7 @@ interface ToolbarProps {
   onPen:     (p: PenSettings) => void
   onUpload:  () => void
   onLibrary: () => void
-  /** Abre as artes e referências da campanha (aba Mesa). */
+  /** Abre as artes e referências da campanha (Galeria). */
   onArts:    () => void
   /** Põe um componente (página HTML) no quadro. */
   onComponent: () => void
@@ -614,7 +614,7 @@ interface ArtsPickerProps {
   onClose:    () => void
 }
 
-/** As artes e referências da aba Mesa (de todos da campanha): clicar põe no quadro. */
+/** As artes e referências da Galeria (de todos da campanha): clicar põe no quadro. */
 export function ArtsPicker({ campaignId, onPick, onClose }: ArtsPickerProps) {
   const [arts, setArts] = useState<MesaArt[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -638,7 +638,7 @@ export function ArtsPicker({ campaignId, onPick, onClose }: ArtsPickerProps) {
           {error && <p className="board-modal__error" role="alert">{error}</p>}
           {!arts && !error && <div className="board-modal__loading"><Loader small /></div>}
           {arts && arts.length === 0 && (
-            <p className="board-modal__hint">Ainda não há artes nem referências. Envie imagens na aba Mesa da Sessão.</p>
+            <p className="board-modal__hint">Ainda não há artes nem referências. Envie imagens na Galeria da campanha.</p>
           )}
           {arts && arts.length > 0 && (
             <div className="board-lib-grid">
@@ -655,7 +655,7 @@ export function ArtsPicker({ campaignId, onPick, onClose }: ArtsPickerProps) {
           )}
         </div>
         <footer className="board-modal__foot">
-          <span className="board-modal__hint">Clique pra colocar no quadro. As artes são enviadas na aba Mesa da Sessão.</span>
+          <span className="board-modal__hint">Clique pra colocar no quadro. As artes são enviadas na Galeria da campanha.</span>
         </footer>
       </div>
     </ModalOverlay>

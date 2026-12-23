@@ -25,7 +25,6 @@ import type { TabId, SessionSubTabId } from '../campaignSections'
 import { AnimatedNumber } from '../../../shared/components/AnimatedNumber'
 import './CampaignOverviewPanel.css'
 import { useMesaStream } from '../../mesa/MesaStreamProvider'
-import { useScreenShare } from '../../mesa/screen/ScreenShareProvider'
 import { Loader } from '../../../shared/components/Loader'
 
 // ────────────────────────────────────────────────────────
@@ -90,7 +89,7 @@ function StatCard({ icon, title, action, children, className = '' }: StatCardPro
 }
 
 // ────────────────────────────────────────────────────────
-// SessionTableCard — resumo da Sessão: transmissão da Mesa, combate (ao
+// SessionTableCard — resumo da Sessão: Vortable ao vivo, combate (ao
 // vivo, pelo Realtime da iniciativa), fichas na mesa e mensagens novas.
 // ────────────────────────────────────────────────────────
 
@@ -182,7 +181,6 @@ async function loadSheetsSummary(campaign: CampaignWithRole): Promise<SheetsSumm
 function SessionTableCard({ campaign, onNavigate, sheets }: SessionTableCardProps & { sheets: SheetsSummary | null }) {
   const { chatUnread } = useCurrentCampaign()
   const mesa = useMesaStream()
-  const screen = useScreenShare()
   const [combat, setCombat]             = useState<InitiativeState | null>(null)
   const [participants, setParticipants] = useState<InitiativeParticipant[]>([])
 
@@ -205,12 +203,8 @@ function SessionTableCard({ campaign, onNavigate, sheets }: SessionTableCardProp
     <StatCard
       icon="⚜"
       title="Sessão"
-      className={`ov-stat--session${mesa.live || screen.live ? ' ov-stat--live' : ''}`}
-      action={mesa.live
-        ? { label: 'Abrir a Mesa', onClick: () => onNavigate('mesa-sessao', 'mesa'), primary: true }
-        : screen.live
-          ? { label: 'Ver a transmissão', onClick: () => onNavigate('mesa-sessao', 'mesa'), primary: true }
-          : { label: 'Abrir sessão', onClick: () => onNavigate('mesa-sessao') }}
+      className={`ov-stat--session${mesa.live ? ' ov-stat--live' : ''}`}
+      action={{ label: 'Abrir sessão', onClick: () => onNavigate('mesa-sessao'), primary: mesa.live }}
     >
       <div className="ov-stat__num ov-stat__num--sm">
         <span className={`ov-table-badge ${combat ? 'ov-table-badge--combat' : 'ov-table-badge--idle'}`}>
@@ -220,12 +214,7 @@ function SessionTableCard({ campaign, onNavigate, sheets }: SessionTableCardProp
       <div className="ov-stat__details">
         {mesa.live && (
           <span className="ov-stat__detail--live">
-            Ao vivo na Mesa
-          </span>
-        )}
-        {screen.live && (
-          <span className="ov-stat__detail--live">
-            {screen.stage.screenId ? 'Transmissão de tela ao vivo' : 'Arte na mesa'}
+            Ao vivo no Vortable
           </span>
         )}
         {combat && (
