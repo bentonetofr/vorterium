@@ -15,6 +15,7 @@ import { useActiveChat } from '../../chat/ActiveChatContext'
 import { CHAT_MESSAGE_EVENT } from '../../chat/components/ChatMessagePopup'
 import { CAMPAIGN_SECTIONS, type TabId, type SessionSubTabId } from '../campaignSections'
 import { VortableEnterButton } from '../../vortable/components/VortableEnterButton'
+import { VORTABLE_ENABLED } from '../../vortable/vortableEnabled'
 import { useMesaStream } from '../../mesa/MesaStreamProvider'
 import { CampaignOverviewPanel }  from '../components/CampaignOverviewPanel'
 import { CampaignMembersPanel }   from '../../members/components/CampaignMembersPanel'
@@ -65,7 +66,7 @@ export function CampaignAreaLayout() {
   const scenesFeature = useFeature(SCENES_FEATURE).visible && wikiVisible
   const chatOpen = campaign != null && activeChatCampaignId === campaign.id
   // Vortable no ar: o atalho do topo da Visão geral vira "Continuar sessão"
-  const liveNow = useMesaStream().live
+  const liveNow = useMesaStream().live && VORTABLE_ENABLED
   // Seção atual (visao-geral, membros...) — a troca de seção anima.
   const section = location.pathname.split('/')[3] ?? ''
 
@@ -238,7 +239,7 @@ export function CampaignAreaLayout() {
               <Link to={`/campanhas/${campaign.id}/mesa-sessao`} className="btn btn-primary btn-lg">
                 {liveNow ? 'Continuar sessão' : 'Abrir a Sessão'}
               </Link>
-              {!campaign.observer && <VortableEnterButton campaign={campaign} className="btn btn-ghost btn-lg campaign-hero__vortable" />}
+              {VORTABLE_ENABLED && !campaign.observer && <VortableEnterButton campaign={campaign} className="btn btn-ghost btn-lg campaign-hero__vortable" />}
             </div>
           </div>
         </header>

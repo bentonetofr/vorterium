@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../../auth/AuthProvider'
 import { getMyCharacter, isCampaignMaster } from '../services/vortableService'
 import { CharacterStudio } from './CharacterStudio'
+import { VORTABLE_ENABLED } from '../vortableEnabled'
 import './CharacterStudio.css'
 
 /**
@@ -11,12 +12,20 @@ import './CharacterStudio.css'
  * personagem ali dentro. Fica solto (absolute) embaixo do retrato, então o card em volta não muda de tamanho
  * — o pai do botão precisa ter `position: relative`.
  */
-export function CreateCharacterButton({ campaignId, ownerId, onCharacterSaved }: {
+export function CreateCharacterButton(props: CreateCharacterButtonProps) {
+  // Vortable desativado: o botão some de todas as fichas (um ponto só). Ver vortableEnabled.ts.
+  if (!VORTABLE_ENABLED) return null
+  return <CreateCharacterButtonImpl {...props} />
+}
+
+interface CreateCharacterButtonProps {
   campaignId: string
   ownerId: string
   /** Chamado depois que o criador salva o personagem (a ficha usa pra pôr as armas no boneco novo). */
   onCharacterSaved?: () => void
-}) {
+}
+
+function CreateCharacterButtonImpl({ campaignId, ownerId, onCharacterSaved }: CreateCharacterButtonProps) {
   const { user } = useAuth()
   const [open, setOpen] = useState(false)
   // undefined = descobrindo · false = ainda não criou

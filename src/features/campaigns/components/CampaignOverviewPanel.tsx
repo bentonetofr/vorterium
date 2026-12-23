@@ -25,6 +25,7 @@ import type { TabId, SessionSubTabId } from '../campaignSections'
 import { AnimatedNumber } from '../../../shared/components/AnimatedNumber'
 import './CampaignOverviewPanel.css'
 import { useMesaStream } from '../../mesa/MesaStreamProvider'
+import { VORTABLE_ENABLED } from '../../vortable/vortableEnabled'
 import { Loader } from '../../../shared/components/Loader'
 
 // ────────────────────────────────────────────────────────
@@ -180,7 +181,7 @@ async function loadSheetsSummary(campaign: CampaignWithRole): Promise<SheetsSumm
 
 function SessionTableCard({ campaign, onNavigate, sheets }: SessionTableCardProps & { sheets: SheetsSummary | null }) {
   const { chatUnread } = useCurrentCampaign()
-  const mesa = useMesaStream()
+  const vortableLive = useMesaStream().live && VORTABLE_ENABLED
   const [combat, setCombat]             = useState<InitiativeState | null>(null)
   const [participants, setParticipants] = useState<InitiativeParticipant[]>([])
 
@@ -203,8 +204,8 @@ function SessionTableCard({ campaign, onNavigate, sheets }: SessionTableCardProp
     <StatCard
       icon="⚜"
       title="Sessão"
-      className={`ov-stat--session${mesa.live ? ' ov-stat--live' : ''}`}
-      action={{ label: 'Abrir sessão', onClick: () => onNavigate('mesa-sessao'), primary: mesa.live }}
+      className={`ov-stat--session${vortableLive ? ' ov-stat--live' : ''}`}
+      action={{ label: 'Abrir sessão', onClick: () => onNavigate('mesa-sessao'), primary: vortableLive }}
     >
       <div className="ov-stat__num ov-stat__num--sm">
         <span className={`ov-table-badge ${combat ? 'ov-table-badge--combat' : 'ov-table-badge--idle'}`}>
@@ -212,7 +213,7 @@ function SessionTableCard({ campaign, onNavigate, sheets }: SessionTableCardProp
         </span>
       </div>
       <div className="ov-stat__details">
-        {mesa.live && (
+        {vortableLive && (
           <span className="ov-stat__detail--live">
             Ao vivo no Vortable
           </span>

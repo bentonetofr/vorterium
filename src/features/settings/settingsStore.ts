@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { VORTABLE_ENABLED } from '../vortable/vortableEnabled'
 
 // ────────────────────────────────────────────────────────
 // As configurações do site neste navegador: volume de cada tipo de som e
@@ -14,7 +15,9 @@ export const SOUND_CHANNELS: { id: SoundChannel; label: string; hint: string }[]
   { id: 'dice',   label: 'Dados',        hint: 'Batidas, rolagens e o som de crítico ou falha' },
   { id: 'notify', label: 'Notificações', hint: 'Avisos do site e da mesa ao vivo' },
   { id: 'chat',   label: 'Chat',         hint: 'Mensagens novas da campanha' },
-  { id: 'game',   label: 'Jogos e Vortable', hint: 'Criaturas, portas e os jogos do site' },
+  VORTABLE_ENABLED
+    ? { id: 'game', label: 'Jogos e Vortable', hint: 'Criaturas, portas e os jogos do site' }
+    : { id: 'game', label: 'Jogos',            hint: 'Os jogos do site' },
 ]
 
 export const TEXT_SCALES = [90, 100, 115, 130] as const

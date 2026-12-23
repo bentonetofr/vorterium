@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom'
+import { VORTABLE_ENABLED } from '../../features/vortable/vortableEnabled'
 
 import { PublicLayout }   from '../layouts/PublicLayout'
 import { ProtectedRoute } from '../../features/auth/ProtectedRoute'
@@ -46,6 +47,12 @@ const DevUsersPage     = lazyPage(() => import('../../features/dev/pages/DevUser
 const DevUserPage      = lazyPage(() => import('../../features/dev/pages/DevUsersPage'), 'DevUserPage')
 const DevErrorsPage    = lazyPage(() => import('../../features/dev/pages/DevErrorsPage'), 'DevErrorsPage')
 
+/** Vortable desativado: o link antigo leva pra Sessão da mesma campanha. */
+function VortableOffRedirect() {
+  const { campaignId } = useParams()
+  return <Navigate to={campaignId ? `/campanhas/${campaignId}/mesa-sessao` : '/campanhas'} replace />
+}
+
 export function AppRouter() {
   return (
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
@@ -84,7 +91,11 @@ export function AppRouter() {
         </Route>
 
         {/* ── Vortable em tela cheia: logado, mas sem o layout do site ── */}
-        <Route path="/campanhas/:campaignId/vortable" element={<ProtectedRoute><VortablePage /></ProtectedRoute>} />
+        {/* Vortable desativado (features/vortable/vortableEnabled.ts): quem chega por link antigo cai na Sessão */}
+        <Route
+          path="/campanhas/:campaignId/vortable"
+          element={<ProtectedRoute>{VORTABLE_ENABLED ? <VortablePage /> : <VortableOffRedirect />}</ProtectedRoute>}
+        />
 
         {/* ── Rotas privadas (requerem autenticação) ── */}
         <Route element={<ProtectedRoute><PrivateLayout /></ProtectedRoute>}>

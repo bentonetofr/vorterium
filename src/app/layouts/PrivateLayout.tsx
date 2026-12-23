@@ -44,6 +44,7 @@ import { VortablePip } from '../../features/vortable/components/VortablePip'
 import { QteProvider } from '../../features/qte/QteProvider'
 import { QteNotice, QteOverlay } from '../../features/qte/QteOverlay'
 import { usePip } from '../../features/vortable/pip/pipStore'
+import { VORTABLE_ENABLED } from '../../features/vortable/vortableEnabled'
 import { Presence } from '../../shared/components/Presence'
 import { FabToasts } from '../../shared/components/FabToasts'
 import { SessionOpenNotice } from '../../features/sessions/components/SessionOpenNotice'
@@ -305,7 +306,7 @@ function PrivateLayoutContent() {
             className={`bottom-nav__link${toolsOpen ? ' bottom-nav__link--active' : ''}`}
             onClick={() => setToolsOpen((v) => !v)}
             aria-expanded={toolsOpen}
-            aria-label={toolsOpen ? 'Fechar as ferramentas' : 'Ferramentas: chat, notificações, Vortable e mais'}
+            aria-label={toolsOpen ? 'Fechar as ferramentas' : VORTABLE_ENABLED ? 'Ferramentas: chat, notificações, Vortable e mais' : 'Ferramentas: chat, notificações e mais'}
           >
             <span className="bottom-nav__icon" aria-hidden="true">
               <DockIcon name="ferramentas" />
@@ -384,7 +385,7 @@ function PrivateLayoutContent() {
     {!observer && <PatchNotice />}
     {!observer && <BetaGiftNotice />}
     {!observer && <UnlockHost />}
-    {!observer && <VortablePip />}
+    {VORTABLE_ENABLED && !observer && <VortablePip />}
     <DocumentOverlay />
     {!observer && <LivroHost />}
     {!observer && <TorreHost />}
@@ -392,7 +393,7 @@ function PrivateLayoutContent() {
     <div className={`dice-fab-wrapper${compact ? ` site-tools${toolsFolded ? ' site-tools--folded' : ''}${toolsTucked ? ' site-tools--tucked' : ''}` : ''}${docked ? ' site-tools--docked' : ''}`}>
       {!observer && (
         <FabToasts>
-          <MesaLiveNotice />
+          {VORTABLE_ENABLED && <MesaLiveNotice />}
           <SessionOpenNotice />
           <QteNotice />
           <NotificationPopup />
@@ -434,7 +435,7 @@ function PrivateLayoutContent() {
       </div>
       {/* computador: o sino mora no trilho; celular e tablet: aqui, junto das ferramentas */}
       {!observer && compact && <NotificationBell />}
-      {!observer && <VortableFab mode="enter" />}
+      {VORTABLE_ENABLED && !observer && <VortableFab mode="enter" />}
       {!observer && <DiceFab />}
       <ChatFab />
       {!observer && <NotebookFab />}

@@ -12,6 +12,7 @@ import {
 } from '../services/npcService'
 import { CharacterFace } from '../../vortable/components/CharacterFace'
 import { CharacterStudio } from '../../vortable/components/CharacterStudio'
+import { VORTABLE_ENABLED } from '../../vortable/vortableEnabled'
 import { deleteNpcCharacter, listNpcCharacters, npcCharacterKey, watchCharacters } from '../../vortable/services/vortableService'
 import type { SpecialNpc } from '../../../vendor/vortable/vortable'
 import { useAuth } from '../../auth/AuthProvider'
@@ -74,7 +75,7 @@ export function NpcSection<T extends NpcSheetBase>({ table, campaignId, userRole
 
   // (só o mestre vê isso) os personagens do Vortable dos NPCs
   useEffect(() => {
-    if (!isMaster) return
+    if (!isMaster || !VORTABLE_ENABLED) return
     const reload = () => { listNpcCharacters(campaignId).then((list) => setChars(new Map(list.map((c) => [c.key, c])))).catch(() => {}) }
     reload()
     return watchCharacters(campaignId, reload)
@@ -221,14 +222,16 @@ export function NpcSection<T extends NpcSheetBase>({ table, campaignId, userRole
                       >
                         {npc.npc_visible ? '◉ Visível pros jogadores' : '◌ Escondido'}
                       </button>
-                      <button
-                        type="button"
-                        className={`npc-card__eye npc-card__char${chars.has(npcCharacterKey(table, npc.id)) ? ' is-on' : ''}`}
-                        onClick={() => setStudio(npc)}
-                        title="O personagem deste NPC no Vortable (criado por você, com o mesmo criador dos jogadores). Depois, ponha no mapa pela lista de NPCs especiais do editor."
-                      >
-                        {chars.has(npcCharacterKey(table, npc.id)) ? '✎ Editar personagem' : '+ Criar personagem'}
-                      </button>
+                      {VORTABLE_ENABLED && (
+                        <button
+                          type="button"
+                          className={`npc-card__eye npc-card__char${chars.has(npcCharacterKey(table, npc.id)) ? ' is-on' : ''}`}
+                          onClick={() => setStudio(npc)}
+                          title="O personagem deste NPC no Vortable (criado por você, com o mesmo criador dos jogadores). Depois, ponha no mapa pela lista de NPCs especiais do editor."
+                        >
+                          {chars.has(npcCharacterKey(table, npc.id)) ? '✎ Editar personagem' : '+ Criar personagem'}
+                        </button>
+                      )}
                       <button type="button" className="npc-card__del" onClick={() => remove(npc)} disabled={busy === npc.id} aria-label={`Apagar a ficha de ${name}`} title="Apagar">
                         ✕
                       </button>

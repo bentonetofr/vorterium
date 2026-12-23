@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { VORTABLE_ENABLED } from '../../vortable/vortableEnabled'
 import '../../../shared/theme/toolPage.css'
 import './HelpPage.css'
 
@@ -12,6 +13,8 @@ interface Topic {
   icon:  string
   title: string
   steps: string[]
+  /** Tópico do Vortable: só aparece com VORTABLE_ENABLED ligado. */
+  vortable?: boolean
 }
 
 const TOPICS: Topic[] = [
@@ -27,7 +30,7 @@ const TOPICS: Topic[] = [
   {
     id: 'sessao', icon: '✦', title: 'A aba Sessão',
     steps: [
-      'É onde o jogo acontece. Sub-abas: Mesa, Ficha (Fichas, pro mestre), Atividade e Iniciativa. O chat fica no botão branco de mensagem, ao lado do dado, em qualquer tela da campanha.',
+      'É onde o jogo acontece. Sub-abas: Ficha (Fichas, pro mestre), Atividade e Iniciativa. O chat fica no botão branco de mensagem, ao lado do dado, em qualquer tela da campanha.',
       'Em Altherium, o mestre também tem Bestiário, e todos têm o Livro de regras.',
       'Os episódios marcados ficam na aba Episódios da campanha. Notas guarda anotações do grupo: todos os membros veem e escrevem.',
     ],
@@ -42,7 +45,7 @@ const TOPICS: Topic[] = [
     ],
   },
   {
-    id: 'mesa', icon: '▣', title: 'Mesa (Vortable)',
+    id: 'mesa', icon: '▣', title: 'Mesa (Vortable)', vortable: true,
     steps: [
       'O botão redondo do Vortable (nos botões flutuantes, no canto da tela) abre o mundo 2D da campanha em tela cheia ("Sair" volta pro site). Mestre: entre e clique em "Iniciar sessão" pra liberar os jogadores e avisar todos. Jogador: o botão fica bloqueado até o mestre iniciar; na primeira vez, crie o seu boneco; depois é só andar (WASD ou setas, Shift corre). No celular e no tablet aparecem na tela um joystick (esquerda), o botão Correr (direita) e o zoom (embaixo); os dados, o chat e a ficha ficam no botão de menu da borda direita. O Vortable fica melhor com o celular deitado, e o site avisa quando ele está em pé.',
       'Mestre, Editar mundo: pinte terreno, ponha objetos, cômodos, luzes, clima e sons, e ligue as zonas por portas e saídas. Salva na campanha.',
@@ -84,7 +87,7 @@ const TOPICS: Topic[] = [
     steps: [
       'Biblioteca: uma estante com os livros de regras e uma por campanha, com os documentos que o mestre guardou (PDF, imagem ou texto) e os arquivos postos no Quadro. Clique num arquivo pra ler no próprio site. O mestre adiciona arrastando arquivos pra estante, e tudo que está na Biblioteca todos da campanha leem. O que é posto no Escudo do mestre fica só no Escudo.',
       'Meu bestiário: criaturas suas pra qualquer campanha. No bestiário de uma campanha, "Guardar" manda a criatura pra cá; daqui, "Copiar pra campanha" leva de volta.',
-      'Galeria: um álbum de lembranças por campanha, com as imagens que já passaram pela Mesa e as fotos postas no Quadro. Todos da campanha veem; clique numa foto pra ver grande. O mestre adiciona, exclui e leva fotos pra outra campanha.',
+      'Galeria: um álbum de lembranças por campanha, com as imagens enviadas à campanha e as fotos postas no Quadro. Todos da campanha veem; clique numa foto pra ver grande. O mestre adiciona, exclui e leva fotos pra outra campanha.',
       'O sino mostra as notificações (rolagens, episódios, membros); as mensagens do chat avisam só no botão de mensagem. Atividade junta o que aconteceu nas suas campanhas.',
     ],
   },
@@ -101,7 +104,7 @@ export function HelpPage() {
       </div>
 
       <div className="help-topics">
-        {TOPICS.map((t, i) => (
+        {TOPICS.filter((t) => VORTABLE_ENABLED || !t.vortable).map((t, i) => (
           <details key={t.id} className="help-topic anim-details" open={i === 0}>
             <summary className="help-topic__summary">
               <span className="help-topic__icon" aria-hidden="true">{t.icon}</span>
